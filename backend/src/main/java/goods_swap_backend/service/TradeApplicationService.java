@@ -3,24 +3,34 @@ package goods_swap_backend.service;
 
 import goods_swap_backend.entity.TradeApplication;
 import goods_swap_backend.entity.TradePost;
+import goods_swap_backend.entity.User;
 import goods_swap_backend.repository.TradeApplicationRepository;
 import goods_swap_backend.repository.TradePostRepository;
+import goods_swap_backend.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 @Service
 public class TradeApplicationService {
 
+        private static final DateTimeFormatter DATE_TIME_FORMATTER =
+                        DateTimeFormatter.ofPattern("yyyy년 M월 d일 HH:mm");
+
         private final TradeApplicationRepository applicationRepository;
         private final TradePostRepository postRepository;
+        private final UserRepository userRepository;
 
         public TradeApplicationService(
                         TradeApplicationRepository applicationRepository,
-                        TradePostRepository postRepository) {
+                        TradePostRepository postRepository,
+                        UserRepository userRepository) {
                 this.applicationRepository = applicationRepository;
                 this.postRepository = postRepository;
+                this.userRepository = userRepository;
         }
 
         // 특정 게시글의 신청 목록 조회
@@ -70,10 +80,24 @@ public class TradeApplicationService {
                                 .orElseThrow(() -> new IllegalArgumentException(
                                                 "게시글을 찾을 수 없습니다."));
 
+                // 숨김·삭제 처리된 게시글에는 신청할 수 없다.
+                if (post.hiddenOrDeleted()) {
+                        if ("deleted".equals(post.effectiveStatus())) {
+                                throw new IllegalArgumentException(
+                                                "삭제 처리된 게시글에는 교환을 신청할 수 없습니다.");
+                        }
+
+                        throw new IllegalArgumentException(
+                                        "신고 누적으로 숨김 처리된 게시글에는 교환을 신청할 수 없습니다.");
+                }
+
                 if (post.getUserId().equals(userId)) {
                         throw new IllegalArgumentException(
                                         "본인이 작성한 게시글에는 신청할 수 없습니다.");
                 }
+
+                // 정지·영구 정지 계정은 신청할 수 없다.
+                validateApplicantCanApply(userId);
 
                 if (applicationRepository.existsByPostIdAndUserId(postId, userId)) {
                         throw new IllegalArgumentException(
@@ -194,5 +218,42 @@ public class TradeApplicationService {
                 }
 
                 return application;
+        }
+
+        // 영구 정지 계정과 정지 기간이 남은 계정의 교환 신청을 차단한다.
+        // 정지 기간이 지난 계정은 자동으로 active 상태로 복구한다.
+        private void validateApplicantCanApply(Long userId) {
+                if (userId == null) {
+                        return;
+                }
+
+                User user = userRepository.findById(userId).orElse(null);
+
+                if (user == null) {
+                        return;
+                }
+
+                String accountStatus = user.effectiveAccountStatus();
+                LocalDateTime now = LocalDateTime.now();
+
+                if ("suspended".equals(accountStatus)) {
+                        if (user.getSuspendedUntil() == null
+                                        || !user.getSuspendedUntil().isAfter(now)) {
+                                user.setAccountStatus("active");
+                                user.setSuspendedUntil(null);
+                                userRepository.save(user);
+                                return;
+                        }
+
+                        throw new IllegalArgumentException(
+                                        "계정이 정지되어 교환을 신청할 수 없습니다. 정지 해제: "
+                                                        + user.getSuspendedUntil()
+                                                                        .format(DATE_TIME_FORMATTER));
+                }
+
+                if ("banned".equals(accountStatus)) {
+                        throw new IllegalArgumentException(
+                                        "영구 정지된 계정은 교환을 신청할 수 없습니다.");
+                }
         }
 }

@@ -15,6 +15,11 @@ export type TradePost = {
   location: string | null
   images: string[]
   createdAt: string
+  // 운영 상태: active(정상) / hidden(숨김) / deleted(삭제)
+  status?: string
+  reportCount?: number
+  moderationReason?: string | null
+  moderatedAt?: string | null
 }
 
 const STORAGE_KEY = 'goods-swap-posts'

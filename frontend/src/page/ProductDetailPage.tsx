@@ -13,6 +13,7 @@ import {
   deleteTradePost,
 } from '../utils/tradePostApi'
 import { getCurrentUser } from '../utils/authStorage'
+import { submitReportApi } from '../utils/reportApi'
 
 const categoryNames: Record<string, string> = {
   chiikawa: '치이카와',
@@ -24,6 +25,15 @@ const categoryNames: Record<string, string> = {
   쿠지: '쿠지',
   애니: '애니',
 }
+
+const reportReasons = [
+  '사기 의심 / 허위 매물',
+  '가품 · 비공식 굿즈',
+  '현금 거래 · 외부 연락처 유도',
+  '욕설 · 비매너 · 도배/광고',
+  '사진 도용',
+  '기타',
+]
 
 function ProductDetailPage() {
   const { productId } = useParams()
@@ -42,6 +52,11 @@ function ProductDetailPage() {
   const [activeImage, setActiveImage] = useState(0)
   const [applicationCount, setApplicationCount] = useState(0)
   const [applicationImages, setApplicationImages] = useState<string[]>([])
+
+  const [showReportPanel, setShowReportPanel] = useState(false)
+  const [reportReason, setReportReason] = useState('')
+  const [reportDetail, setReportDetail] = useState('')
+  const [isReporting, setIsReporting] = useState(false)
   useEffect(() => {
     const loadPost = async () => {
       try {
@@ -120,6 +135,91 @@ function ProductDetailPage() {
   const isMyPost =
     currentUser !== null &&
     Number(currentUser.id) === Number(post.userId)
+
+  const isModerated =
+    post.status === 'hidden' || post.status === 'deleted'
+
+  const formatModeratedAt = (date: string) => {
+    const parsed = new Date(date)
+
+    if (Number.isNaN(parsed.getTime())) {
+      return date
+    }
+
+    return parsed.toLocaleString('ko-KR', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    })
+  }
+
+  // 신고 패널 열기
+  const handleOpenReport = () => {
+    const user = getCurrentUser()
+
+    if (!user) {
+      alert('로그인 후 게시글을 신고할 수 있어요.')
+      navigate('/login')
+      return
+    }
+
+    if (isMyPost) {
+      alert('본인이 작성한 게시글은 신고할 수 없어요.')
+      return
+    }
+
+    setReportReason('')
+    setReportDetail('')
+    setShowReportPanel(true)
+  }
+
+  // 신고 접수
+  const handleSubmitReport = async () => {
+    if (!reportReason) {
+      alert('신고 사유를 선택해 주세요.')
+      return
+    }
+
+    if (isReporting) return
+
+    try {
+      setIsReporting(true)
+
+      const result = await submitReportApi(
+        post.id,
+        reportReason,
+        reportDetail.trim(),
+      )
+
+      alert(result.message || '신고가 접수되었습니다.')
+
+      setShowReportPanel(false)
+      setReportReason('')
+      setReportDetail('')
+
+      try {
+        const refreshed = await fetchTradePost(post.id)
+        setPost(refreshed)
+      } catch (error) {
+        console.error('게시글 상태 갱신 실패:', error)
+        setPost({
+          ...post,
+          status: result.postStatus,
+          reportCount: result.reportCount,
+        })
+      }
+    } catch (error) {
+      alert(
+        error instanceof Error
+          ? error.message
+          : '신고 접수에 실패했어요. 다시 시도해 주세요.',
+      )
+    } finally {
+      setIsReporting(false)
+    }
+  }
 
   // 내 게시글 삭제
   const handleDelete = async () => {
@@ -219,6 +319,11 @@ const removeApplicationImage = (index: number) => {
     return
   }
 
+  if (isModerated) {
+    alert('신고 누적으로 숨김·삭제 처리된 게시글에는 교환을 신청할 수 없어요.')
+    return
+  }
+
   if (!myItem.trim()) {
     alert('교환할 굿즈 이름을 입력해 주세요.')
     return
@@ -285,6 +390,11 @@ const removeApplicationImage = (index: number) => {
       return
     }
 
+    if (isModerated) {
+      alert('신고 누적으로 숨김·삭제 처리된 게시글에는 교환을 신청할 수 없어요.')
+      return
+    }
+
     try {
       const applications = await fetchMyApplications()
 
@@ -319,6 +429,25 @@ const removeApplicationImage = (index: number) => {
         >
           ← 목록으로 돌아가기
         </Link>
+
+        {isModerated && (
+          <div className="mb-6 rounded-2xl border border-pink-200 bg-pink-50 px-5 py-4">
+            <p className="text-sm font-bold text-pink-500">
+              {post.status === 'deleted'
+                ? '🚫 신고 누적으로 삭제 처리된 게시글이에요.'
+                : '🙈 신고 누적으로 숨김 처리된 게시글이에요.'}
+            </p>
+            <p className="mt-1 whitespace-pre-wrap text-sm text-[#493C42]">
+              {post.moderationReason ??
+                '운영정책에 따라 신고가 누적되어 노출이 제한되었어요.'}
+            </p>
+            {post.moderatedAt && (
+              <p className="mt-1 text-xs text-gray-400">
+                처리 시각: {formatModeratedAt(post.moderatedAt)}
+              </p>
+            )}
+          </div>
+        )}
 
         <div className="grid gap-8 md:grid-cols-2">
           <div>
@@ -517,6 +646,10 @@ const removeApplicationImage = (index: number) => {
                 신청자 관리하기 →
               </Link>
             </div>
+          ) : isModerated ? (
+            <div className="mt-5 rounded-xl bg-gray-100 p-4 text-center text-sm font-semibold text-gray-500">
+              신고 누적으로 숨김·삭제 처리된 게시글에는 교환을 신청할 수 없어요.
+            </div>
           ) : matched ? (
             <div className="mt-5 rounded-xl bg-gray-100 p-4 text-center text-sm font-semibold text-gray-500">
               이 게시글은 교환 상대가 결정되어 신청이 마감됐어요.
@@ -623,7 +756,93 @@ const removeApplicationImage = (index: number) => {
             </div>
           )}
         </section>
+
+        {!isMyPost && (
+          <div className="mt-6 flex justify-end">
+            <button
+              type="button"
+              onClick={handleOpenReport}
+              className="rounded-full border border-pink-200 bg-white px-5 py-2 text-xs font-semibold text-gray-400 transition hover:border-pink-300 hover:text-pink-500"
+            >
+              🚩 이 게시글 신고하기
+            </button>
+          </div>
+        )}
       </div>
+
+      {showReportPanel && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
+          <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-xl">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-bold text-[#493C42]">
+                게시글 신고하기
+              </h2>
+
+              <button
+                type="button"
+                onClick={() => setShowReportPanel(false)}
+                className="text-xl text-gray-300 hover:text-gray-500"
+                aria-label="신고 창 닫기"
+              >
+                ✕
+              </button>
+            </div>
+
+            <p className="mt-2 text-xs leading-5 text-gray-400">
+              허위 신고는 운영정책에 따라 제재될 수 있어요.
+              신고는 게시글당 1회만 접수됩니다.
+            </p>
+
+            <label className="mb-2 mt-5 block text-sm font-semibold text-gray-700">
+              신고 사유
+            </label>
+
+            <select
+              value={reportReason}
+              onChange={(e) => setReportReason(e.target.value)}
+              className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-pink-300"
+            >
+              <option value="">신고 사유를 선택해 주세요</option>
+              {reportReasons.map((reason) => (
+                <option key={reason} value={reason}>
+                  {reason}
+                </option>
+              ))}
+            </select>
+
+            <label className="mb-2 mt-4 block text-sm font-semibold text-gray-700">
+              상세 내용 (선택)
+            </label>
+
+            <textarea
+              value={reportDetail}
+              onChange={(e) => setReportDetail(e.target.value)}
+              placeholder="신고 사유를 구체적으로 작성해 주세요."
+              rows={4}
+              className="w-full resize-none rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-pink-300"
+            />
+
+            <div className="mt-5 flex gap-2">
+              <button
+                type="button"
+                onClick={() => setShowReportPanel(false)}
+                className="flex-1 rounded-xl bg-gray-100 py-3 text-sm font-semibold text-gray-500"
+              >
+                취소
+              </button>
+
+              <button
+                type="button"
+                onClick={handleSubmitReport}
+                disabled={isReporting}
+                className="flex-1 rounded-xl bg-pink-400 py-3 text-sm font-semibold text-white hover:bg-pink-500 disabled:opacity-50"
+              >
+                {isReporting ? '접수 중...' : '신고 접수'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

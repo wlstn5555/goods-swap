@@ -48,6 +48,20 @@ public class TradePost {
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 
+    // 운영 상태: active(정상) / hidden(숨김) / deleted(삭제)
+    // 기존 데이터는 NULL일 수 있으므로 서비스에서 null-safe로 처리한다.
+    @Column(length = 20)
+    private String status = "active";
+
+    @Column(name = "report_count")
+    private Integer reportCount = 0;
+
+    @Column(name = "moderation_reason", columnDefinition = "TEXT")
+    private String moderationReason;
+
+    @Column(name = "moderated_at")
+    private LocalDateTime moderatedAt;
+
     public TradePost() {
     }
 
@@ -158,5 +172,51 @@ public class TradePost {
 
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public void setStatus(String status) {
+        this.status = status;
+    }
+
+    public Integer getReportCount() {
+        return reportCount;
+    }
+
+    public void setReportCount(Integer reportCount) {
+        this.reportCount = reportCount;
+    }
+
+    public String getModerationReason() {
+        return moderationReason;
+    }
+
+    public void setModerationReason(String moderationReason) {
+        this.moderationReason = moderationReason;
+    }
+
+    public LocalDateTime getModeratedAt() {
+        return moderatedAt;
+    }
+
+    public void setModeratedAt(LocalDateTime moderatedAt) {
+        this.moderatedAt = moderatedAt;
+    }
+
+    // 기존 DB row의 NULL 값을 안전하게 처리하는 도우미들 (JSON에는 노출되지 않음)
+    public String effectiveStatus() {
+        return (status == null || status.isBlank()) ? "active" : status;
+    }
+
+    public int effectiveReportCount() {
+        return reportCount == null ? 0 : reportCount;
+    }
+
+    public boolean hiddenOrDeleted() {
+        String currentStatus = effectiveStatus();
+        return "hidden".equals(currentStatus) || "deleted".equals(currentStatus);
     }
 }
