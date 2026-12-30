@@ -83,6 +83,13 @@
 - 홈·카테고리·교환터·마이페이지 게시글 카드의 `신청 N명` 표시를 브라우저 `localStorage` 대신 서버가 내려준 `applicationCount`로 변경 (기존 `localStorage` 카운트는 다른 사용자의 신청이 보이지 않아 부정확했음)
 - 교환터(`UserShopPage`)·마이페이지(`MyPage`) 게시글 카드에도 `👥 신청 N명` 표시 추가, 상세 페이지는 응답의 `applicationCount`를 우선 사용하고 없을 때만 공개 count API 호출
 
+### 12. 교환 신청 거절 기능 (PR #19)
+- 게시글 작성자가 들어온 교환 신청을 개별 `거절`할 수 있음: `PUT /api/applications/post/{postId}/{applicationId}/reject` (수락 API와 동일한 경로·메서드 패턴)
+- 게시글 작성자만 거절 가능(그 외 `403`), `pending` 상태만 거절 가능(이미 `accepted`/`rejected`면 `409 Conflict`, `이미 처리된 신청입니다.`)
+- 거절 시 신청자에게 `application_rejected` 알림 1건 생성 (`교환 신청이 거절되었어요.`, 게시글 제목 포함, `/product/{postId}` 링크). 알림 저장 실패는 거절 처리에 영향을 주지 않음
+- `ManageApplicationsPage`: 대기 중인 신청 카드에 `거절` 버튼(확인 후 호출·목록 새로고침), 거절된 신청은 `거절됨` 배지로 표시하고 버튼 숨김
+- `MyPage`: 내가 신청한 교환 내역을 서버(`GET /api/applications/my`)에서 불러오고 `pending`·`accepted`·`rejected` 상태를 `교환 신청`·`수락됨`·`거절됨` 배지로 표시
+
 ---
 
 ## 🧱 기술 스택
@@ -146,6 +153,11 @@ goods-swap/
 | 비작성자 신청 목록 조회 차단 | 작성자가 아닌 사용자가 신청 목록 조회 시 예외 |
 | 신청 수락 시 나머지 자동 거절 | 선택한 신청은 `accepted`, 나머지는 `rejected` |
 | 교환 완료 글 신청 차단 | 매칭이 `completed`인 게시글에 신청 시 `이미 교환이 완료된 게시글입니다.` 예외 |
+| 작성자 거절 성공 | `pending` 신청을 거절하면 `rejected`로 바뀌고 신청자에게 `application_rejected` 알림 1건 저장 |
+| 수락된 신청 거절 차단 | `accepted` 신청 거절 시 `이미 처리된 신청입니다.` 예외, 알림 저장 없음 |
+| 이미 거절된 신청 거절 차단 | `rejected` 신청 재거절 시 `이미 처리된 신청입니다.` 예외, 알림 저장 없음 |
+| 비작성자 거절 차단 | 게시글 작성자가 아닌 사용자가 거절 시 예외 |
+| 알림 실패 시 거절 유지 | 알림 저장 예외에도 신청 상태는 `rejected` |
 
 ### `TradePostServiceTest`
 | 테스트 | 검증 내용 |

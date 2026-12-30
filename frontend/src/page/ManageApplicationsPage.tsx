@@ -1,7 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { getApplicationsByPost } from '../utils/applicationStorage'
-import { fetchApplicationsByPost } from '../utils/applicationApi'
+import {
+  getApplicationsByPost,
+  type TradeApplication,
+} from '../utils/applicationStorage'
+import {
+  fetchApplicationsByPost,
+  rejectApplicationApi,
+} from '../utils/applicationApi'
 import { getCurrentUser, getUserById } from '../utils/authStorage'
 import {
   confirmMatchApi,
@@ -222,6 +228,45 @@ function ManageApplicationsPage() {
     }
   }
 
+  const handleReject = async (application: TradeApplication) => {
+    if (!isOwner) {
+      alert('게시글 작성자만 신청을 거절할 수 있습니다.')
+      return
+    }
+
+    if (matched) {
+      alert('이미 매칭이 완료된 게시글입니다.')
+      return
+    }
+
+    if (application.status && application.status !== 'pending') {
+      alert('이미 처리된 신청입니다.')
+      return
+    }
+
+    const confirmed = window.confirm('이 교환 신청을 거절할까요?')
+
+    if (!confirmed) return
+
+    try {
+      await rejectApplicationApi(numericPostId, application.id)
+
+      const updatedApplications =
+        await fetchApplicationsByPost(numericPostId)
+
+      setApplications(updatedApplications)
+
+      if (selectedId === application.id) {
+        setSelectedId(null)
+      }
+    } catch (error) {
+      alert(
+        error instanceof Error
+          ? error.message
+          : '신청 거절 중 오류가 발생했습니다.',
+      )
+    }
+  }
 
   const ProfileImage = ({
     image,
@@ -387,12 +432,9 @@ function ManageApplicationsPage() {
                     : null
 
                 return (
-                  <button
+                  <div
                     key={application.id}
-                    type="button"
-                    disabled={!!matched || !isPending}
-                    onClick={() => setSelectedId(application.id)}
-                    className={`w-full rounded-3xl border-2 bg-white p-5 text-left transition ${
+                    className={`w-full rounded-3xl border-2 bg-white transition ${
                       isAccepted
                         ? 'border-green-300'
                         : isRejected
@@ -402,6 +444,12 @@ function ManageApplicationsPage() {
                             : 'border-transparent shadow-sm hover:border-pink-200'
                     }`}
                   >
+                    <button
+                      type="button"
+                      disabled={!!matched || !isPending}
+                      onClick={() => setSelectedId(application.id)}
+                      className="w-full rounded-3xl p-5 text-left disabled:cursor-default"
+                    >
                     <div className="flex items-start gap-4">
                       <ProfileImage
                         image={applicant?.profileImage}
@@ -419,7 +467,7 @@ function ManageApplicationsPage() {
                               isAccepted
                                 ? 'bg-green-100 text-green-700'
                                 : isRejected
-                                  ? 'bg-gray-100 text-gray-500'
+                                  ? 'bg-red-50 text-red-500'
                                   : selectedId === application.id
                                     ? 'bg-pink-100 text-pink-500'
                                     : 'bg-gray-100 text-gray-400'
@@ -428,7 +476,7 @@ function ManageApplicationsPage() {
                             {isAccepted
                               ? '교환 상대 확정'
                               : isRejected
-                                ? '마감'
+                                ? '거절됨'
                                 : selectedId === application.id
                                   ? '선택됨'
                                   : '선택하기'}
@@ -471,7 +519,20 @@ function ManageApplicationsPage() {
                         </p>
                       </div>
                     </div>
-                  </button>
+                    </button>
+
+                    {isPending && !matched && (
+                      <div className="flex justify-end px-5 pb-5">
+                        <button
+                          type="button"
+                          onClick={() => handleReject(application)}
+                          className="rounded-xl border border-red-200 bg-red-50 px-4 py-2 text-xs font-bold text-red-500 transition hover:bg-red-100"
+                        >
+                          거절
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 )
               })}
             </div>

@@ -15,6 +15,7 @@ import {
   getApplicationsByUser,
   type TradeApplication,
 } from '../utils/applicationStorage'
+import { fetchMyApplications } from '../utils/applicationApi'
 import {
   fetchMyJjimsApi,
   toggleJjimApi,
@@ -92,6 +93,20 @@ function MyPage() {
 
     loadMyPagePosts()
     setMyApplications(getApplicationsByUser(currentUser.id))
+
+    fetchMyApplications()
+      .then((applications) => {
+        setMyApplications(
+          applications.map((application) => ({
+            ...application,
+            postId: String(application.postId),
+            date: application.date ?? application.createdAt ?? '',
+          })),
+        )
+      })
+      .catch((error) => {
+        console.error('내 신청 내역 조회 실패:', error)
+      })
   }, [currentUser, navigate])
 
   useEffect(() => {
@@ -739,11 +754,23 @@ function MyPage() {
                   className="block rounded-3xl border border-pink-100 bg-white p-4 transition hover:shadow-md sm:p-6"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="shrink-0 whitespace-nowrap rounded-full bg-[#FCE8EF] px-2.5 py-1 text-[11px] font-semibold leading-none text-[#D9789D] sm:px-3 sm:text-xs">
-                      교환 신청
+                    <span
+                      className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold leading-none sm:px-3 sm:text-xs ${
+                        application.status === 'accepted'
+                          ? 'bg-green-100 text-green-700'
+                          : application.status === 'rejected'
+                            ? 'bg-gray-100 text-gray-500'
+                            : 'bg-[#FCE8EF] text-[#D9789D]'
+                      }`}
+                    >
+                      {application.status === 'accepted'
+                        ? '수락됨'
+                        : application.status === 'rejected'
+                          ? '거절됨'
+                          : '교환 신청'}
                     </span>
                     <span className="shrink-0 whitespace-nowrap text-[11px] text-gray-500 tabular-nums sm:text-xs">
-                      {formatDate(application.date)}
+                      {formatDate(application.date ?? application.createdAt ?? '')}
                     </span>
                   </div>
 

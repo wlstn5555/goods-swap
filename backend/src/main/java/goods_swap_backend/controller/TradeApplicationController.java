@@ -71,6 +71,7 @@ public class TradeApplicationController {
                 return HttpStatus.NOT_FOUND;
             case "이미 신청한 게시글입니다.":
             case "이미 교환이 완료된 게시글입니다.":
+            case "이미 처리된 신청입니다.":
                 return HttpStatus.CONFLICT;
             default:
                 return HttpStatus.BAD_REQUEST;
