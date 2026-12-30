@@ -1,0 +1,633 @@
+import { useEffect, useState, type ChangeEvent } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import {
+  fetchApplicationsByPost,
+  createApplicationApi,
+} from '../utils/applicationApi'
+import { getMatchByPostId } from '../utils/matchStorage'
+import { createNotification } from '../utils/notificationStorage'
+import type { TradePost } from '../utils/tradePostStorage'
+import {
+  fetchTradePost,
+  deleteTradePost,
+} from '../utils/tradePostApi'
+import { getCurrentUser } from '../utils/authStorage'
+
+const categoryNames: Record<string, string> = {
+  chiikawa: '치이카와',
+  idol: '아이돌',
+  kuji: '쿠지',
+  anime: '애니',
+  치이카와: '치이카와',
+  아이돌: '아이돌',
+  쿠지: '쿠지',
+  애니: '애니',
+}
+
+function ProductDetailPage() {
+  const { productId } = useParams()
+  const navigate = useNavigate()
+
+  const currentUser = getCurrentUser()
+
+  const [post, setPost] = useState<TradePost | null>(null)
+  const [isLoading, setIsLoading] = useState(true)
+  const [isDeleting, setIsDeleting] = useState(false)
+
+  const [showApplyMessage, setShowApplyMessage] = useState(false)
+  const [applyMessage, setApplyMessage] = useState('')
+  const [myItem, setMyItem] = useState('')
+  const [myCondition, setMyCondition] = useState('새상품')
+  const [activeImage, setActiveImage] = useState(0)
+  const [applicationCount, setApplicationCount] = useState(0)
+  const [applicationImages, setApplicationImages] = useState<string[]>([])
+  useEffect(() => {
+    const loadPost = async () => {
+      try {
+        if (!productId) {
+          setPost(null)
+          return
+        }
+
+        const data = await fetchTradePost(Number(productId))
+        setPost(data)
+      } catch (error) {
+        console.error('게시글 상세 조회 실패:', error)
+        setPost(null)
+      } finally {
+        setIsLoading(false)
+      }
+    }
+
+    setIsLoading(true)
+    loadPost()
+  }, [productId])
+
+  useEffect(() => {
+  if (!post) return
+
+  const loadApplications = async () => {
+    try {
+      const applications = await fetchApplicationsByPost(post.id)
+      setApplicationCount(applications.length)
+    } catch (error) {
+      console.error('교환 신청 목록 조회 실패:', error)
+      setApplicationCount(0)
+    }
+  }
+
+  loadApplications()
+}, [post])
+
+  const matched = post
+    ? !!getMatchByPostId(post.id)
+    : false
+
+  if (isLoading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#FFF9F7]">
+        <p className="font-bold text-pink-500">
+          게시글을 불러오는 중이에요... 🌸
+        </p>
+      </div>
+    )
+  }
+
+  if (!post) {
+    return (
+      <div className="min-h-screen bg-[#FFF9F7] px-4 py-20 text-center">
+        <p className="text-5xl">🔎</p>
+        <h1 className="mt-5 text-xl font-bold text-[#493C42]">
+          게시글을 찾을 수 없어요.
+        </h1>
+        <p className="mt-2 text-sm text-gray-400">
+          삭제되었거나 존재하지 않는 게시글입니다.
+        </p>
+        <Link
+          to="/"
+          className="mt-6 inline-block rounded-full bg-pink-400 px-6 py-3 text-sm font-semibold text-white"
+        >
+          홈으로 돌아가기
+        </Link>
+      </div>
+    )
+  }
+
+  const authorNickname =
+    post.authorNickname ?? '굿즈 스왑 회원'
+
+  const isMyPost =
+    currentUser !== null &&
+    Number(currentUser.id) === Number(post.userId)
+
+  // 내 게시글 삭제
+  const handleDelete = async () => {
+    if (!isMyPost || isDeleting) return
+
+    const confirmed = window.confirm(
+      '정말 이 게시글을 삭제하시겠어요?\n삭제한 게시글은 복구할 수 없습니다.',
+    )
+
+    if (!confirmed) return
+
+    try {
+      setIsDeleting(true)
+
+      await deleteTradePost(post.id)
+
+      alert('게시글이 삭제됐어요.')
+      navigate('/')
+    } catch (error) {
+      alert(
+        error instanceof Error
+          ? error.message
+          : '게시글 삭제에 실패했습니다.',
+      )
+    } finally {
+      setIsDeleting(false)
+    }
+  }
+
+  // 교환 신청 사진 선택
+const handleApplicationImageChange = (
+  e: ChangeEvent<HTMLInputElement>,
+) => {
+  const files = Array.from(e.target.files ?? [])
+
+  if (applicationImages.length + files.length > 5) {
+    alert('교환 신청 사진은 최대 5장까지 등록할 수 있어요.')
+    e.target.value = ''
+    return
+  }
+
+  const validFiles = files.filter((file) => {
+    if (!file.type.startsWith('image/')) {
+      alert('이미지 파일만 등록할 수 있어요.')
+      return false
+    }
+
+    if (file.size > 2 * 1024 * 1024) {
+      alert('사진 한 장의 크기는 2MB 이하여야 해요.')
+      return false
+    }
+
+    return true
+  })
+
+  validFiles.forEach((file) => {
+    const reader = new FileReader()
+
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setApplicationImages((prev) => {
+          if (prev.length >= 5) return prev
+          return [...prev, reader.result as string]
+        })
+      }
+    }
+
+    reader.readAsDataURL(file)
+  })
+
+  e.target.value = ''
+}
+
+// 선택한 사진 삭제
+const removeApplicationImage = (index: number) => {
+  setApplicationImages((prev) =>
+    prev.filter((_, i) => i !== index),
+  )
+}
+  const handleApply = async () => {
+  const user = getCurrentUser()
+
+  if (!user) {
+    alert('로그인 후 교환을 신청할 수 있어요.')
+    navigate('/login')
+    return
+  }
+
+  if (getMatchByPostId(post.id)) {
+    alert('이미 교환 상대가 결정된 게시글이에요.')
+    setShowApplyMessage(false)
+    return
+  }
+
+  if (Number(user.id) === Number(post.userId)) {
+    alert('내가 작성한 게시글에는 교환 신청할 수 없어요.')
+    return
+  }
+
+  if (!myItem.trim()) {
+    alert('교환할 굿즈 이름을 입력해 주세요.')
+    return
+  }
+
+  if (!applyMessage.trim()) {
+    alert('작성자에게 전달할 메시지를 입력해 주세요.')
+    return
+  }
+
+  try {
+    await createApplicationApi(post.id, {
+  item: myItem.trim(),
+  condition: myCondition,
+  message: applyMessage.trim(),
+  images: applicationImages,
+  })
+
+
+    if (typeof post.userId === 'number') {
+      createNotification({
+        userId: post.userId,
+        type: 'new_application',
+        title: '새로운 교환 신청이 도착했어요!',
+        message: `${user.nickname}님이 "${post.title}" 게시글에 신청했어요. 제안 굿즈: ${myItem.trim()}`,
+        link: `/manage-applications/${post.id}`,
+      })
+    }
+
+    const applications = await fetchApplicationsByPost(post.id)
+    setApplicationCount(applications.length)
+
+    alert('교환 신청이 저장됐어요!')
+
+    setShowApplyMessage(false)
+    setApplyMessage('')
+    setMyItem('')
+    setMyCondition('새상품')
+    setApplicationImages([])
+  } catch (error) {
+    alert(
+      error instanceof Error
+        ? error.message
+        : '신청 저장에 실패했어요. 다시 시도해 주세요.',
+    )
+  }
+}
+
+  const handleOpenApplication = async () => {
+    const user = getCurrentUser()
+
+    if (!user) {
+      alert('로그인 후 교환을 신청할 수 있어요.')
+      navigate('/login')
+      return
+    }
+
+    if (getMatchByPostId(post.id)) {
+      alert('이미 교환 상대가 결정된 게시글이에요.')
+      return
+    }
+
+    if (user.id === post.userId) {
+      alert('내가 작성한 게시글이에요.')
+      return
+    }
+
+    try {
+  const applications = await fetchApplicationsByPost(post.id)
+
+  const alreadyApplied = applications.some(
+    (application) => Number(application.userId) === Number(user.id),
+  )
+
+  if (alreadyApplied) {
+    alert('이미 신청한 게시글이에요.')
+    return
+  }
+
+  setShowApplyMessage(true)
+} catch (error) {
+  console.error('신청 내역 확인 실패:', error)
+  alert('신청 내역을 확인하지 못했어요. 다시 시도해 주세요.')
+}
+
+    setShowApplyMessage(true)
+  }
+
+  const tradeMethodNames: Record<string, string> = {
+    delivery: '택배 거래',
+    direct: '직거래',
+    both: '모두 가능',
+  }
+
+  return (
+    <div className="min-h-screen bg-[#FFF9F7] px-4 py-10">
+      <div className="mx-auto max-w-5xl">
+        <Link
+          to="/"
+          className="mb-6 inline-flex items-center gap-2 text-sm text-gray-500 hover:text-pink-500"
+        >
+          ← 목록으로 돌아가기
+        </Link>
+
+        <div className="grid gap-8 md:grid-cols-2">
+          <div>
+            <div className="flex aspect-square items-center justify-center overflow-hidden rounded-3xl bg-pink-100">
+              {post.images.length > 0 ? (
+                <img
+                  src={post.images[activeImage]}
+                  alt={post.title}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <span className="text-8xl">🎁</span>
+              )}
+            </div>
+
+            {post.images.length > 1 && (
+              <div className="mt-3 flex gap-3 overflow-x-auto">
+                {post.images.map((image, index) => (
+                  <button
+                    key={index}
+                    type="button"
+                    onClick={() => setActiveImage(index)}
+                    className={`h-20 w-20 shrink-0 overflow-hidden rounded-xl border-2 ${
+                      activeImage === index
+                        ? 'border-pink-400'
+                        : 'border-transparent'
+                    }`}
+                  >
+                    <img
+                      src={image}
+                      alt={`굿즈 사진 ${index + 1}`}
+                      className="h-full w-full object-cover"
+                    />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="flex flex-col">
+            <div className="flex items-center justify-between">
+              <span className="rounded-full bg-pink-100 px-3 py-1 text-xs font-semibold text-pink-500">
+                {categoryNames[post.category] ?? post.category}
+              </span>
+              <span className="text-xs text-gray-400">
+                {post.createdAt}
+              </span>
+            </div>
+
+            <h1 className="mt-4 text-3xl font-bold leading-snug text-[#493C42]">
+              {post.title}
+            </h1>
+
+            <div className="mt-3 flex items-center gap-2 text-sm text-gray-500">
+              <span>👥</span>
+              <span>교환 신청</span>
+              <strong className="font-bold text-pink-500">
+                {applicationCount}명
+              </strong>
+            </div>
+
+            {matched && (
+              <div className="mt-4 rounded-xl bg-gray-100 px-4 py-3 text-sm font-semibold text-gray-500">
+                🔒 교환 상대가 결정되어 신청이 마감됐어요.
+              </div>
+            )}
+
+            <div className="mt-5 rounded-2xl bg-white p-5">
+              <p className="text-sm text-gray-400">
+                교환 희망 굿즈
+              </p>
+              <p className="mt-2 text-lg font-bold text-pink-500">
+                🎁 {post.wanted}
+              </p>
+            </div>
+
+            <div className="mt-5 space-y-4 rounded-2xl bg-white p-5">
+              <div className="flex justify-between gap-4">
+                <span className="text-sm text-gray-400">
+                  상품 상태
+                </span>
+                <span className="text-sm font-semibold text-[#493C42]">
+                  {post.condition}
+                </span>
+              </div>
+
+              <div className="flex justify-between gap-4">
+                <span className="text-sm text-gray-400">
+                  거래 방식
+                </span>
+                <span className="text-sm font-semibold text-[#493C42]">
+                  {tradeMethodNames[post.tradeMethod] ?? post.tradeMethod}
+                </span>
+              </div>
+
+              {post.shippingMethod && (
+                <div className="flex justify-between gap-4">
+                  <span className="text-sm text-gray-400">
+                    배송 방법
+                  </span>
+                  <span className="text-sm font-semibold text-[#493C42]">
+                    {post.shippingMethod}
+                  </span>
+                </div>
+              )}
+
+              {post.location && (
+                <div className="flex justify-between gap-4">
+                  <span className="text-sm text-gray-400">
+                    직거래 지역
+                  </span>
+                  <span className="text-sm font-semibold text-[#493C42]">
+                    {post.location}
+                  </span>
+                </div>
+              )}
+            </div>
+
+            <div className="mt-5 rounded-2xl border border-pink-100 bg-white p-5">
+              <p className="mb-4 text-xs font-bold text-gray-400">
+                POSTED BY
+              </p>
+
+              <div className="flex items-center gap-4">
+                <div className="flex h-14 w-14 items-center justify-center rounded-full bg-pink-50 text-2xl">
+                  🌸
+                </div>
+
+                <div className="min-w-0">
+                  <p className="font-bold text-[#493C42]">
+                    {authorNickname}
+                  </p>
+                  <p className="mt-1 text-xs text-gray-400">
+                    GOODS SWAP 회원
+                  </p>
+                </div>
+
+                {isMyPost && (
+                  <span className="ml-auto rounded-full bg-pink-50 px-3 py-1 text-xs font-bold text-pink-500">
+                    내 게시글
+                  </span>
+                )}
+              </div>
+
+              {/* 내 게시글에만 수정·삭제 버튼 표시 */}
+              {isMyPost && (
+                <div className="mt-5 flex gap-3">
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/edit/${post.id}`)}
+                    className="flex-1 rounded-xl border border-pink-300 py-3 text-sm font-bold text-pink-500 transition hover:bg-pink-50"
+                  >
+                    게시글 수정
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleDelete}
+                    disabled={isDeleting}
+                    className="flex-1 rounded-xl bg-gray-100 py-3 text-sm font-bold text-gray-500 transition hover:bg-gray-200 disabled:opacity-50"
+                  >
+                    {isDeleting ? '삭제 중...' : '게시글 삭제'}
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <section className="mt-8 rounded-3xl bg-white p-6">
+          <h2 className="text-lg font-bold text-[#493C42]">
+            상세 설명
+          </h2>
+          <p className="mt-4 whitespace-pre-wrap text-sm leading-7 text-gray-600">
+            {post.description || '등록된 상세 설명이 없습니다.'}
+          </p>
+        </section>
+
+        <section className="mt-8 rounded-3xl bg-white p-6">
+          <h2 className="text-lg font-bold text-[#493C42]">
+            이 굿즈와 교환하고 싶으신가요?
+          </h2>
+
+          <p className="mt-2 text-sm leading-6 text-gray-500">
+            교환할 굿즈와 메시지를 작성해 신청해 주세요.
+            게시글 작성자가 여러 신청자 중 한 명을 직접 선택합니다.
+          </p>
+
+          {isMyPost ? (
+            <div className="mt-5 rounded-xl bg-pink-50 p-4 text-center text-sm font-semibold text-pink-500">
+              내가 작성한 게시글입니다. 신청자를 관리해 보세요.
+              <Link
+                to={`/manage-applications/${post.id}`}
+                className="mt-3 block font-bold underline"
+              >
+                신청자 관리하기 →
+              </Link>
+            </div>
+          ) : matched ? (
+            <div className="mt-5 rounded-xl bg-gray-100 p-4 text-center text-sm font-semibold text-gray-500">
+              이 게시글은 교환 상대가 결정되어 신청이 마감됐어요.
+            </div>
+          ) : !showApplyMessage ? (
+            <button
+              type="button"
+              onClick={handleOpenApplication}
+              className="mt-5 w-full rounded-2xl bg-pink-400 py-4 font-bold text-white transition hover:bg-pink-500"
+            >
+              교환 신청하기
+            </button>
+          ) : (
+            <div className="mt-5">
+              <label className="mb-2 block text-sm font-semibold text-gray-700">
+                내가 교환할 굿즈
+              </label>
+
+              <input
+                value={myItem}
+                onChange={(e) => setMyItem(e.target.value)}
+                placeholder="예: 우사기 마스코트 인형"
+                className="w-full rounded-xl border border-gray-200 px-4 py-3 outline-none focus:border-pink-300"
+              />
+
+              <label className="mb-2 mt-4 block text-sm font-semibold text-gray-700">
+                내 굿즈 상태
+              </label>
+
+              <select
+                value={myCondition}
+                onChange={(e) => setMyCondition(e.target.value)}
+                className="w-full rounded-xl border border-gray-200 px-4 py-3 outline-none focus:border-pink-300"
+              >
+                <option>새상품</option>
+                <option>개봉 미사용</option>
+                <option>사용감 있음</option>
+              </select>
+              <label className="mb-2 mt-4 block text-sm font-semibold text-gray-700">
+                교환할 굿즈 사진 (최대 5장)
+              </label>
+
+              <input
+                type="file"
+                accept="image/*"
+                multiple
+                onChange={handleApplicationImageChange}
+                disabled={applicationImages.length >= 5}
+                className="w-full rounded-xl border border-gray-200 p-3 text-sm"
+              />
+
+              <div className="mt-3 grid grid-cols-3 gap-3">
+                {applicationImages.map((image, index) => (
+                  <div key={index} className="relative aspect-square">
+                    <img
+                      src={image}
+                      alt={`교환 제안 사진 ${index + 1}`}
+                      className="h-full w-full rounded-xl object-cover"
+                    />
+
+                    <button
+                      type="button"
+                      onClick={() => removeApplicationImage(index)}
+                      className="absolute right-1 top-1 rounded-full bg-black/60 px-2 py-1 text-xs text-white"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                ))}
+              </div>
+
+              <p className="mt-2 text-xs text-gray-400">
+                사진은 한 장당 2MB 이하로 등록할 수 있어요.
+              </p>
+              <label className="mb-2 mt-4 block text-sm font-semibold text-gray-700">
+                신청 메시지
+              </label>
+
+              <textarea
+                value={applyMessage}
+                onChange={(e) => setApplyMessage(e.target.value)}
+                placeholder="교환하고 싶은 이유와 거래 관련 내용을 작성해 주세요."
+                rows={4}
+                className="w-full resize-none rounded-xl border border-gray-200 px-4 py-3 outline-none focus:border-pink-300"
+              />
+
+              <div className="mt-3 flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowApplyMessage(false)}
+                  className="flex-1 rounded-xl bg-gray-100 py-3 text-sm font-semibold text-gray-500"
+                >
+                  취소
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleApply}
+                  className="flex-1 rounded-xl bg-pink-400 py-3 text-sm font-semibold text-white hover:bg-pink-500"
+                >
+                  신청하기
+                </button>
+              </div>
+            </div>
+          )}
+        </section>
+      </div>
+    </div>
+  )
+}
+
+export default ProductDetailPage

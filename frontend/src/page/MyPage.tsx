@@ -1,0 +1,741 @@
+import { requestPushPermission } from '../utils/pushNotification'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import {
+  getCurrentUser,
+  logout,
+  deleteAccount,
+  updateProfile,
+  type CurrentUser,
+} from '../utils/authStorage'
+import type { TradePost } from '../utils/tradePostStorage'
+import { fetchTradePosts } from '../utils/tradePostApi'
+import {
+  getApplicationsByUser,
+  type TradeApplication,
+} from '../utils/applicationStorage'
+import {
+  getJjimPostIds,
+  toggleJjim,
+} from '../utils/jjimStorage'
+
+function MyPage() {
+  const navigate = useNavigate()
+  const fileInputRef = useRef<HTMLInputElement>(null)
+
+  const [currentUser, setCurrentUser] = useState<CurrentUser | null>(
+    getCurrentUser,
+  )
+
+  const [myPosts, setMyPosts] = useState<TradePost[]>([])
+  const [myApplications, setMyApplications] = useState<TradeApplication[]>([])
+  const [myJjimPosts, setMyJjimPosts] = useState<TradePost[]>([])
+
+  const [isEditingProfile, setIsEditingProfile] = useState(false)
+  const [editNickname, setEditNickname] = useState('')
+  const [editProfileImage, setEditProfileImage] = useState<string | null>(null)
+
+  const [deletePassword, setDeletePassword] = useState('')
+  const [showDeleteForm, setShowDeleteForm] = useState(false)
+  const [isDeleting, setIsDeleting] = useState(false)
+
+  const [profileRefresh, setProfileRefresh] = useState(0)
+  const [isPushLoading, setIsPushLoading] = useState(false)
+
+  const handleEnablePush = async () => {
+    setIsPushLoading(true)
+
+    try {
+      const token = await requestPushPermission()
+
+      if (token) {
+        alert('푸시 알림이 활성화되었습니다!')
+      }
+    } finally {
+      setIsPushLoading(false)
+    }
+  }
+  useEffect(() => {
+    if (!currentUser) {
+      alert('로그인이 필요한 서비스입니다.')
+      navigate('/login')
+      return
+    }
+
+    const loadMyPagePosts = async () => {
+      try {
+        const allPosts = await fetchTradePosts()
+
+        // DB 게시글 중 현재 로그인한 사용자가 작성한 게시글
+        setMyPosts(
+          allPosts.filter((post) => post.userId === currentUser.id),
+        )
+
+        // 찜한 게시글도 DB 데이터에서 가져오기
+        const jjimIds = getJjimPostIds()
+        setMyJjimPosts(
+          allPosts.filter((post) => jjimIds.includes(post.id)),
+        )
+      } catch (error) {
+        console.error('마이페이지 게시글 조회 실패:', error)
+        alert('게시글을 불러오지 못했어요.')
+      }
+    }
+
+    loadMyPagePosts()
+    setMyApplications(getApplicationsByUser(currentUser.id))
+  }, [currentUser, navigate])
+
+  useEffect(() => {
+    const refreshProfile = () => {
+      const latestUser = getCurrentUser()
+
+      if (latestUser) {
+        setCurrentUser(latestUser)
+      }
+
+      setProfileRefresh((previous) => previous + 1)
+    }
+
+    window.addEventListener('goods-swap-profile-update', refreshProfile)
+    window.addEventListener('storage', refreshProfile)
+
+    return () => {
+      window.removeEventListener('goods-swap-profile-update', refreshProfile)
+      window.removeEventListener('storage', refreshProfile)
+    }
+  }, [])
+
+  const openProfileEditor = () => {
+    if (!currentUser) return
+
+    setEditNickname(currentUser.nickname)
+    setEditProfileImage(currentUser.profileImage ?? null)
+    setIsEditingProfile(true)
+  }
+
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+
+    if (!file) return
+
+    if (!file.type.startsWith('image/')) {
+      alert('이미지 파일만 등록할 수 있어요.')
+      e.target.value = ''
+      return
+    }
+
+    if (file.size > 1024 * 1024) {
+      alert('프로필 사진은 1MB 이하의 이미지를 선택해 주세요.')
+      e.target.value = ''
+      return
+    }
+
+    const reader = new FileReader()
+
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setEditProfileImage(reader.result)
+      }
+    }
+
+    reader.onerror = () => {
+      alert('이미지를 불러오지 못했어요.')
+    }
+
+    reader.readAsDataURL(file)
+    e.target.value = ''
+  }
+
+  const handleSaveProfile = async (e: FormEvent<HTMLFormElement>) => {
+  e.preventDefault()
+
+  try {
+    const updatedUser = await updateProfile(
+      editNickname,
+      editProfileImage,
+    )
+
+    setCurrentUser(updatedUser)
+    setIsEditingProfile(false)
+    alert('프로필이 변경되었습니다.')
+  } catch (error) {
+    alert(
+      error instanceof Error
+        ? error.message
+        : '프로필 변경에 실패했어요.',
+    )
+  }
+}
+
+  const handleRemoveJjim = (postId: number) => {
+    try {
+      toggleJjim(postId)
+
+      setMyJjimPosts((previous) =>
+        previous.filter((post) => post.id !== postId),
+      )
+    } catch {
+      alert('찜 취소에 실패했어요. 다시 시도해 주세요.')
+    }
+  }
+
+  const handleLogout = () => {
+    const confirmed = window.confirm('로그아웃하시겠어요?')
+
+    if (!confirmed) return
+
+    logout()
+    setCurrentUser(null)
+
+    alert('로그아웃되었습니다.')
+    navigate('/')
+  }
+
+  const handleDeleteAccount = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+
+    if (!deletePassword) {
+      alert('비밀번호를 입력해 주세요.')
+      return
+    }
+
+    const confirmed = window.confirm(
+      '정말 회원탈퇴를 진행하시겠어요?\n탈퇴한 계정은 복구할 수 없습니다.',
+    )
+
+    if (!confirmed) return
+
+    try {
+      setIsDeleting(true)
+      await deleteAccount(deletePassword)
+
+      alert('회원탈퇴가 완료되었습니다.')
+      setCurrentUser(null)
+      navigate('/')
+    } catch (error) {
+      alert(
+        error instanceof Error
+          ? error.message
+          : '회원탈퇴 중 오류가 발생했습니다.',
+      )
+    } finally {
+      setIsDeleting(false)
+    }
+  }
+
+  const formatDate = (date: string) => {
+    const parsedDate = new Date(date)
+
+    if (Number.isNaN(parsedDate.getTime())) return date
+
+    return parsedDate.toLocaleDateString('ko-KR')
+  }
+
+  const getAuthorNickname = (post: TradePost) => {
+    return post.authorNickname ?? '굿즈 스왑 회원'
+  }
+
+  const renderAuthor = (post: TradePost) => {
+    const nickname = getAuthorNickname(post)
+
+    return (
+      <div className="flex min-w-0 items-center gap-2">
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-pink-100 text-sm">
+          🌸
+        </div>
+
+        <span className="truncate text-xs font-semibold text-gray-500">
+          {nickname}
+        </span>
+      </div>
+    )
+  }
+
+  if (!currentUser) return null
+
+  void profileRefresh
+
+  return (
+    <main className="min-h-screen bg-[#FFF9F5] px-5 py-12">
+      <div className="mx-auto max-w-5xl">
+
+        <div className="mb-10">
+          <p className="text-sm font-bold text-[#E78BAE]">
+            GOODS SWAP
+          </p>
+          <h1 className="mt-2 text-3xl font-black text-[#51434A]">
+            마이페이지
+          </h1>
+          <p className="mt-3 text-sm text-gray-400">
+            나의 굿즈 교환 활동을 관리해 보세요.
+          </p>
+        </div>
+
+        <section className="rounded-[28px] border border-pink-100 bg-white p-7 shadow-sm sm:p-9">
+          <div className="flex flex-wrap items-center gap-5">
+            {currentUser.profileImage ? (
+              <img
+                src={currentUser.profileImage}
+                alt="프로필 사진"
+                className="h-20 w-20 shrink-0 rounded-full border-2 border-pink-100 object-cover"
+              />
+            ) : (
+              <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-[#FCE8EF] text-4xl">
+                🧸
+              </div>
+            )}
+
+            <div className="min-w-0 flex-1">
+              <p className="text-sm text-gray-400">안녕하세요!</p>
+              <h2 className="mt-1 text-2xl font-black text-[#51434A]">
+                {currentUser.nickname}님
+              </h2>
+              <p className="mt-2 text-sm text-gray-400">
+                {currentUser.email}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={openProfileEditor}
+              className="rounded-full bg-[#FCE8EF] px-5 py-3 text-sm font-bold text-[#D9789D] transition hover:bg-pink-100"
+            >
+              프로필 수정
+            </button>
+          </div>
+
+          {isEditingProfile && (
+            <form
+              onSubmit={handleSaveProfile}
+              className="mt-8 rounded-3xl border border-pink-100 bg-[#FFFCFA] p-6"
+            >
+              <h3 className="text-lg font-black text-[#51434A]">
+                프로필 수정
+              </h3>
+
+              <div className="mt-6 flex flex-col items-center">
+                {editProfileImage ? (
+                  <img
+                    src={editProfileImage}
+                    alt="프로필 미리보기"
+                    className="h-28 w-28 rounded-full border-2 border-pink-100 object-cover"
+                  />
+                ) : (
+                  <div className="flex h-28 w-28 items-center justify-center rounded-full bg-[#FCE8EF] text-5xl">
+                    🧸
+                  </div>
+                )}
+
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={handleImageChange}
+                  className="hidden"
+                />
+
+                <div className="mt-4 flex flex-wrap justify-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="rounded-full bg-[#E78BAE] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#D9789D]"
+                  >
+                    사진 선택
+                  </button>
+
+                  {editProfileImage && (
+                    <button
+                      type="button"
+                      onClick={() => setEditProfileImage(null)}
+                      className="rounded-full border border-pink-200 bg-white px-5 py-2.5 text-sm font-bold text-gray-500 hover:bg-pink-50"
+                    >
+                      사진 삭제
+                    </button>
+                  )}
+                </div>
+
+                <p className="mt-3 text-xs text-gray-400">
+                  JPG, PNG 등 이미지 파일 · 1MB 이하
+                </p>
+              </div>
+
+              <div className="mt-7">
+                <label
+                  htmlFor="editNickname"
+                  className="mb-2 block text-sm font-bold text-[#51434A]"
+                >
+                  닉네임
+                </label>
+
+                <input
+                  id="editNickname"
+                  type="text"
+                  value={editNickname}
+                  onChange={(e) => setEditNickname(e.target.value)}
+                  maxLength={15}
+                  required
+                  placeholder="새로운 닉네임을 입력해 주세요."
+                  className="w-full rounded-xl border border-pink-100 bg-white px-4 py-3 text-sm outline-none focus:border-[#E78BAE]"
+                />
+                <p className="mt-2 text-xs text-gray-400">
+                  최대 15자까지 입력할 수 있어요.
+                </p>
+              </div>
+
+              <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+                <button
+                  type="submit"
+                  className="rounded-xl bg-[#E78BAE] px-6 py-3 text-sm font-bold text-white hover:bg-[#D9789D]"
+                >
+                  변경사항 저장
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setIsEditingProfile(false)}
+                  className="rounded-xl border border-pink-200 bg-white px-6 py-3 text-sm font-bold text-gray-500 hover:bg-pink-50"
+                >
+                  취소
+                </button>
+              </div>
+            </form>
+          )}
+
+          <div className="mt-7 grid grid-cols-3 gap-3 border-t border-pink-100 pt-6">
+            <div className="rounded-2xl bg-[#FFFCFA] p-4">
+              <p className="text-xs font-bold text-gray-400">
+                작성한 게시글
+              </p>
+              <p className="mt-2 text-xl font-black text-[#E78BAE]">
+                {myPosts.length}개
+              </p>
+            </div>
+
+            <div className="rounded-2xl bg-[#FFFCFA] p-4">
+              <p className="text-xs font-bold text-gray-400">
+                신청한 교환
+              </p>
+              <p className="mt-2 text-xl font-black text-[#E78BAE]">
+                {myApplications.length}개
+              </p>
+            </div>
+
+            <div className="rounded-2xl bg-[#FFFCFA] p-4">
+              <p className="text-xs font-bold text-gray-400">
+                찜한 게시글
+              </p>
+              <p className="mt-2 text-xl font-black text-[#E78BAE]">
+                {myJjimPosts.length}개
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section className="mt-10">
+          <div className="mb-5">
+            <h2 className="text-xl font-black text-[#51434A]">
+              ❤️ 내가 찜한 게시글
+            </h2>
+            <p className="mt-1 text-sm text-gray-400">
+              마음에 들어서 저장해 둔 굿즈
+            </p>
+          </div>
+
+          {myJjimPosts.length === 0 ? (
+            <div className="rounded-[24px] border border-pink-100 bg-white px-5 py-12 text-center">
+              <p className="text-4xl">♡</p>
+              <p className="mt-4 font-bold text-[#51434A]">
+                아직 찜한 게시글이 없어요.
+              </p>
+              <p className="mt-2 text-sm text-gray-400">
+                마음에 드는 굿즈를 찜해 보세요!
+              </p>
+              <Link
+                to="/"
+                className="mt-5 inline-block rounded-full bg-[#E78BAE] px-6 py-3 text-sm font-bold text-white"
+              >
+                굿즈 둘러보기
+              </Link>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
+              {myJjimPosts.map((post) => (
+                <div
+                  key={post.id}
+                  className="relative overflow-hidden rounded-[24px] border border-pink-100 bg-white transition hover:-translate-y-1 hover:shadow-md"
+                >
+                  <Link to={`/product/${post.id}`} className="block">
+                    {post.images.length > 0 ? (
+                      <img
+                        src={post.images[0]}
+                        alt={post.title}
+                        className="h-40 w-full object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-40 items-center justify-center bg-[#FCE8EF] text-5xl">
+                        🎁
+                      </div>
+                    )}
+
+                    <div className="p-4">
+                      {renderAuthor(post)}
+                      <p className="mt-3 text-xs font-bold text-[#E78BAE]">
+                        {post.category}
+                      </p>
+                      <h3 className="mt-2 truncate font-bold text-[#51434A]">
+                        {post.title}
+                      </h3>
+                      <p className="mt-2 truncate text-sm text-gray-400">
+                        교환 희망: {post.wanted}
+                      </p>
+                    </div>
+                  </Link>
+
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveJjim(post.id)}
+                    aria-label="찜 취소"
+                    title="찜 취소"
+                    className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-white/95 text-xl text-pink-500 shadow-md transition hover:scale-110"
+                  >
+                    ♥
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section className="mt-10">
+          <div className="mb-5 flex items-center justify-between">
+            <div>
+              <h2 className="text-xl font-black text-[#51434A]">
+                📦 내가 작성한 게시글
+              </h2>
+              <p className="mt-1 text-sm text-gray-400">
+                내가 등록한 교환 굿즈
+              </p>
+            </div>
+
+            <Link
+              to="/create"
+              className="rounded-full bg-[#FCE8EF] px-4 py-2 text-sm font-bold text-[#D9789D] hover:bg-pink-100"
+            >
+              + 등록하기
+            </Link>
+          </div>
+
+          {myPosts.length === 0 ? (
+            <div className="rounded-[24px] border border-pink-100 bg-white px-5 py-12 text-center">
+              <p className="text-4xl">📦</p>
+              <p className="mt-4 font-bold text-[#51434A]">
+                아직 작성한 게시글이 없어요.
+              </p>
+              <p className="mt-2 text-sm text-gray-400">
+                첫 번째 교환 게시글을 등록해 보세요!
+              </p>
+              <Link
+                to="/create"
+                className="mt-5 inline-block rounded-full bg-[#E78BAE] px-6 py-3 text-sm font-bold text-white"
+              >
+                교환 등록하기
+              </Link>
+            </div>
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-2">
+              {myPosts.map((post) => (
+                <Link
+                  key={post.id}
+                  to={`/product/${post.id}`}
+                  className="overflow-hidden rounded-[24px] border border-pink-100 bg-white transition hover:-translate-y-1 hover:shadow-md"
+                >
+                  {post.images.length > 0 ? (
+                    <img
+                      src={post.images[0]}
+                      alt={post.title}
+                      className="h-48 w-full object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-48 items-center justify-center bg-[#FCE8EF] text-5xl">
+                      🎁
+                    </div>
+                  )}
+
+                  <div className="p-5">
+                    {renderAuthor(post)}
+                    <p className="mt-3 text-xs font-bold text-[#E78BAE]">
+                      {post.category}
+                    </p>
+                    <h3 className="mt-2 font-bold text-[#51434A]">
+                      {post.title}
+                    </h3>
+                    <p className="mt-2 text-sm text-gray-400">
+                      교환 희망: {post.wanted}
+                    </p>
+                    <p className="mt-3 text-xs text-gray-400">
+                      {formatDate(post.createdAt)}
+                    </p>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section className="mt-12">
+          <div className="mb-5">
+            <h2 className="text-xl font-black text-[#51434A]">
+              💌 내가 신청한 교환
+            </h2>
+            <p className="mt-1 text-sm text-gray-400">
+              다른 회원에게 신청한 교환 내역
+            </p>
+          </div>
+
+          {myApplications.length === 0 ? (
+            <div className="rounded-[24px] border border-pink-100 bg-white px-5 py-12 text-center">
+              <p className="text-4xl">💌</p>
+              <p className="mt-4 font-bold text-[#51434A]">
+                아직 신청한 교환이 없어요.
+              </p>
+              <p className="mt-2 text-sm text-gray-400">
+                마음에 드는 굿즈를 찾아 교환을 신청해 보세요!
+              </p>
+              <Link
+                to="/"
+                className="mt-5 inline-block rounded-full bg-[#E78BAE] px-6 py-3 text-sm font-bold text-white"
+              >
+                굿즈 둘러보기
+              </Link>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-4">
+              {myApplications.map((application) => (
+                <Link
+                  key={application.id}
+                  to={`/product/${application.postId}`}
+                  className="rounded-[24px] border border-pink-100 bg-white p-6 transition hover:shadow-md"
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="rounded-full bg-[#FCE8EF] px-3 py-1 text-xs font-bold text-[#D9789D]">
+                      교환 신청
+                    </span>
+                    <span className="text-xs text-gray-400">
+                      {formatDate(application.date)}
+                    </span>
+                  </div>
+
+                  <h3 className="mt-4 font-bold text-[#51434A]">
+                    신청한 굿즈: {application.item}
+                  </h3>
+
+                  <p className="mt-2 text-sm text-gray-400">
+                    굿즈 상태: {application.condition}
+                  </p>
+
+                  <p className="mt-3 text-sm leading-6 text-gray-500">
+                    {application.message}
+                  </p>
+
+                  <p className="mt-4 text-xs font-bold text-[#E78BAE]">
+                    게시글 확인하기 →
+                  </p>
+                </Link>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section className="mt-12 rounded-[28px] border border-pink-100 bg-white p-7 shadow-sm sm:p-9">
+          <h2 className="text-xl font-black text-[#51434A]">
+            <div className="mb-8 rounded-2xl border border-pink-100 bg-[#FFFCFA] p-6">
+              <h2 className="text-lg font-black text-[#51434A]">
+                🔔 푸시 알림 설정
+              </h2>
+
+              <p className="mt-2 text-sm leading-6 text-gray-400">
+                교환 신청이나 새로운 채팅이 도착하면 브라우저 알림으로 알려드려요.
+              </p>
+
+              <button
+                type="button"
+                onClick={handleEnablePush}
+                disabled={isPushLoading}
+                className="mt-5 rounded-xl bg-[#E78BAE] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#D9789D] disabled:opacity-50"
+              >
+                {isPushLoading ? '알림 설정 중...' : '푸시 알림 켜기'}
+              </button>
+            </div>
+            계정 관리
+          </h2>
+
+          <div className="mt-6 flex flex-col gap-4 sm:flex-row">
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="rounded-2xl border border-pink-200 px-6 py-4 text-sm font-bold text-[#51434A] hover:bg-pink-50"
+            >
+              로그아웃
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowDeleteForm(!showDeleteForm)}
+              className="rounded-2xl border border-red-200 px-6 py-4 text-sm font-bold text-red-500 hover:bg-red-50"
+            >
+              회원탈퇴
+            </button>
+          </div>
+
+          {showDeleteForm && (
+            <form
+              onSubmit={handleDeleteAccount}
+              className="mt-7 rounded-2xl bg-red-50 p-6"
+            >
+              <h3 className="font-bold text-red-600">
+                회원탈퇴 확인
+              </h3>
+
+              <p className="mt-2 text-sm leading-6 text-gray-500">
+                본인 확인을 위해 현재 비밀번호를 입력해 주세요.
+              </p>
+
+              <input
+                type="password"
+                value={deletePassword}
+                onChange={(e) => setDeletePassword(e.target.value)}
+                placeholder="현재 비밀번호"
+                required
+                className="mt-5 w-full rounded-xl border border-red-100 bg-white px-4 py-4 text-sm outline-none focus:border-red-300"
+              />
+
+              <div className="mt-4 flex flex-col gap-3 sm:flex-row">
+                <button
+                  type="submit"
+                  disabled={isDeleting}
+                  className="rounded-xl bg-red-500 px-6 py-3 text-sm font-bold text-white hover:bg-red-600 disabled:opacity-50"
+                >
+                  {isDeleting ? '탈퇴 처리 중...' : '회원탈퇴 진행'}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowDeleteForm(false)
+                    setDeletePassword('')
+                  }}
+                  className="rounded-xl border border-gray-200 bg-white px-6 py-3 text-sm font-bold text-gray-500"
+                >
+                  취소
+                </button>
+              </div>
+            </form>
+          )}
+        </section>
+      </div>
+    </main>
+  )
+}
+
+export default MyPage

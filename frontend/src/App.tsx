@@ -1,0 +1,91 @@
+
+import { useEffect } from 'react'
+import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import Header from './components/Header'
+import BottomNav from './components/BottomNav'
+import { fetchCurrentUser, getToken } from './utils/authStorage'
+
+import HomePage from './page/HomePage'
+import CategoryPage from './page/CategoryPage'
+import ProductDetailPage from './page/ProductDetailPage'
+import CreateTradePostPage from './page/CreateTradePostPage'
+import ManageApplicationsPage from './page/ManageApplicationsPage'
+import ChatPage from './page/ChatPage'
+import ChatsPage from './page/ChatsPage'
+import LoginPage from './page/LoginPage'
+import SignupPage from './page/SignupPage'
+import MyPage from './page/MyPage'
+import NotificationsPage from './page/NotificationsPage'
+import FindIdPage from './page/FindIdPage'
+import FindPasswordPage from './page/FindPasswordPage'
+
+function App() {
+  useEffect(() => {
+    const token = getToken()
+
+    if (token) {
+      fetchCurrentUser().catch(() => {
+        // 서버 연결 실패 시 기존 화면 실행은 유지
+      })
+    }
+  }, [])
+
+  return (
+    <BrowserRouter>
+      <div className="flex min-h-screen flex-col bg-[#FFF9F5]">
+        <Header />
+
+        <main className="flex-1 pb-24 md:pb-0">
+          <Routes>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/category/:categoryId" element={<CategoryPage />} />
+            <Route path="/product/:productId" element={<ProductDetailPage />} />
+            <Route path="/create" element={<CreateTradePostPage />} />
+            <Route path="/edit/:postId" element={<CreateTradePostPage />} />
+            <Route path="/chats" element={<ChatsPage />} />
+            <Route path="/chat/:chatId" element={<ChatPage />} />
+
+            <Route
+              path="/manage-applications/:postId"
+              element={<ManageApplicationsPage />}
+            />
+
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/signup" element={<SignupPage />} />
+            <Route path="/find-id" element={<FindIdPage />} />
+            <Route path="/find-password" element={<FindPasswordPage />} />
+            <Route path="/mypage" element={<MyPage />} />
+
+            <Route
+              path="/notifications"
+              element={<NotificationsPage />}
+            />
+
+            <Route
+              path="*"
+              element={
+                <div className="flex min-h-[60vh] flex-col items-center justify-center text-center">
+                  <p className="text-6xl">🔍</p>
+                  <h2 className="mt-5 text-2xl font-black text-[#51434A]">
+                    페이지를 찾을 수 없어요.
+                  </h2>
+                  <a href="/" className="mt-5 font-bold text-[#E78BAE]">
+                    홈으로 돌아가기 →
+                  </a>
+                </div>
+              }
+            />
+          </Routes>
+        </main>
+
+        <footer className="bg-white px-5 py-8 text-center text-xs text-gray-400">
+          © 2026 GOODS SWAP. All rights reserved.
+        </footer>
+
+        <BottomNav />
+      </div>
+    </BrowserRouter>
+  )
+}
+
+export default App
