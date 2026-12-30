@@ -82,6 +82,10 @@ function ProductDetailPage() {
   useEffect(() => {
   if (!post) return
 
+  // 게시글 응답에 실제 DB 신청 건수(applicationCount)가 있으면 그 값을 쓰므로
+  // 없을 때만 공개 count API로 보완한다.
+  if (typeof post.applicationCount === 'number') return
+
   const loadApplicationCount = async () => {
     try {
       const count = await fetchApplicationCountByPost(post.id)
@@ -98,6 +102,13 @@ function ProductDetailPage() {
   const matched = post
     ? !!getMatchByPostId(post.id)
     : false
+
+  // 게시글 응답의 실제 DB 신청 건수(applicationCount)를 우선 사용하고,
+  // 응답에 없으면 공개 count API로 불러온 값을 사용한다.
+  const displayApplicationCount =
+    typeof post?.applicationCount === 'number'
+      ? post.applicationCount
+      : applicationCount
 
   if (isLoading) {
     return (
@@ -362,7 +373,15 @@ const removeApplicationImage = (index: number) => {
       })
     }
 
-    setApplicationCount((prev) => prev + 1)
+    setPost((prev) =>
+      prev
+        ? {
+            ...prev,
+            applicationCount:
+              (prev.applicationCount ?? applicationCount) + 1,
+          }
+        : prev,
+    )
 
     alert('교환 신청이 저장됐어요!')
 
@@ -535,7 +554,7 @@ const removeApplicationImage = (index: number) => {
               <span>👥</span>
               <span>교환 신청</span>
               <strong className="font-bold text-pink-500">
-                {applicationCount}명
+                {displayApplicationCount}명
               </strong>
             </div>
 

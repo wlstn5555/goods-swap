@@ -3,6 +3,7 @@ package goods_swap_backend.service;
 import goods_swap_backend.entity.TradeMatch;
 import goods_swap_backend.entity.TradePost;
 import goods_swap_backend.entity.User;
+import goods_swap_backend.repository.TradeApplicationRepository;
 import goods_swap_backend.repository.TradeMatchRepository;
 import goods_swap_backend.repository.TradePostRepository;
 import goods_swap_backend.repository.UserRepository;
@@ -40,17 +41,23 @@ class ShopServiceTest {
     @Mock
     private TradeMatchRepository matchRepository;
 
+    @Mock
+    private TradeApplicationRepository applicationRepository;
+
     private ShopService shopService;
 
     @BeforeEach
     void setUp() {
         TradeCompletionService tradeCompletionService =
                 new TradeCompletionService(matchRepository);
+        TradeApplicationCountService tradeApplicationCountService =
+                new TradeApplicationCountService(applicationRepository);
         shopService = new ShopService(
                 userRepository,
                 tradePostRepository,
                 tradeReviewService,
-                tradeCompletionService);
+                tradeCompletionService,
+                tradeApplicationCountService);
     }
 
     private TradePost createPost(Long postId, String status) {
@@ -62,6 +69,10 @@ class ShopServiceTest {
         post.setCategory("chiikawa");
         post.setStatus(status);
         return post;
+    }
+
+    private Object[] countRow(Long postId, long count) {
+        return new Object[] { postId, count };
     }
 
     @Test
@@ -85,6 +96,8 @@ class ShopServiceTest {
                 .thenReturn(List.of(active, completed, hidden));
         when(matchRepository.findByPostIdIn(anyList()))
                 .thenReturn(List.of(completedMatch));
+        when(applicationRepository.countGroupedByPostIds(anyList()))
+                .thenReturn(List.<Object[]>of(countRow(1L, 2L), countRow(2L, 1L)));
         when(tradeReviewService.buildReviewSummary(10L))
                 .thenReturn(new LinkedHashMap<>());
 
@@ -96,5 +109,7 @@ class ShopServiceTest {
         assertEquals(List.of(1L, 2L), posts.stream().map(TradePost::getId).toList());
         assertFalse(posts.get(0).isTradeCompleted());
         assertTrue(posts.get(1).isTradeCompleted());
+        assertEquals(2, posts.get(0).getApplicationCount());
+        assertEquals(1, posts.get(1).getApplicationCount());
     }
 }

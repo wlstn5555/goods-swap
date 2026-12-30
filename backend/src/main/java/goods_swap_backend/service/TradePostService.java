@@ -22,16 +22,19 @@ public class TradePostService {
     private final UserRepository userRepository;
     private final KeywordAlertService keywordAlertService;
     private final TradeCompletionService tradeCompletionService;
+    private final TradeApplicationCountService tradeApplicationCountService;
 
     public TradePostService(
             TradePostRepository tradePostRepository,
             UserRepository userRepository,
             KeywordAlertService keywordAlertService,
-            TradeCompletionService tradeCompletionService) {
+            TradeCompletionService tradeCompletionService,
+            TradeApplicationCountService tradeApplicationCountService) {
         this.tradePostRepository = tradePostRepository;
         this.userRepository = userRepository;
         this.keywordAlertService = keywordAlertService;
         this.tradeCompletionService = tradeCompletionService;
+        this.tradeApplicationCountService = tradeApplicationCountService;
     }
 
     // 전체 게시글 조회 (숨김·삭제 게시글 제외, 교환 완료 게시글은 유지)
@@ -43,6 +46,7 @@ public class TradePostService {
                 .toList();
 
         tradeCompletionService.markCompleted(posts);
+        tradeApplicationCountService.markApplicationCounts(posts);
 
         return posts;
     }
@@ -55,6 +59,7 @@ public class TradePostService {
                         "게시글을 찾을 수 없습니다."));
 
         tradeCompletionService.markCompleted(post);
+        tradeApplicationCountService.markApplicationCount(post);
 
         return post;
     }
@@ -66,6 +71,7 @@ public class TradePostService {
                 tradePostRepository.findByUserIdOrderByCreatedAtDesc(userId);
 
         tradeCompletionService.markCompleted(posts);
+        tradeApplicationCountService.markApplicationCounts(posts);
 
         return posts;
     }
@@ -80,6 +86,7 @@ public class TradePostService {
                         .toList();
 
         tradeCompletionService.markCompleted(posts);
+        tradeApplicationCountService.markApplicationCounts(posts);
 
         return posts;
     }
@@ -94,6 +101,7 @@ public class TradePostService {
         post.setAuthorNickname(nickname);
         post.setStatus("active");
         post.setTradeCompleted(false);
+        post.setApplicationCount(0);
         post.setReportCount(0);
         post.setModerationReason(null);
         post.setModeratedAt(null);

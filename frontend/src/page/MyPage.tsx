@@ -589,6 +589,10 @@ function MyPage() {
                       <p className="mt-2 truncate text-sm text-gray-400">
                         교환 희망: {post.wanted}
                       </p>
+                      <div className="mt-3 flex items-center gap-1 border-t border-pink-50 pt-3 text-xs font-semibold text-[#E78BAE]">
+                        <span>👥</span>
+                        <span>신청 {post.applicationCount ?? 0}명</span>
+                      </div>
                     </div>
                   </Link>
 
@@ -682,6 +686,10 @@ function MyPage() {
                     <p className="mt-3 text-xs text-gray-400">
                       {formatDate(post.createdAt)}
                     </p>
+                    <div className="mt-3 flex items-center gap-1 border-t border-pink-50 pt-3 text-xs font-semibold text-[#E78BAE]">
+                      <span>👥</span>
+                      <span>신청 {post.applicationCount ?? 0}명</span>
+                    </div>
                   </div>
                 </Link>
               ))}

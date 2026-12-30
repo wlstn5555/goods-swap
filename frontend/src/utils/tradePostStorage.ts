@@ -19,6 +19,8 @@ export type TradePost = {
   status?: string
   // 교환 완료 여부: 연결된 교환 매칭(trade_matches)이 completed이면 true
   tradeCompleted?: boolean
+  // 실제 DB(trade_applications)에 저장된 교환 신청 건수 (서버가 게시글 응답에 채워 내려줌)
+  applicationCount?: number
   reportCount?: number
   moderationReason?: string | null
   moderatedAt?: string | null

@@ -1,7 +1,6 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { getApplicationsByPost } from '../utils/applicationStorage'
 import { fetchMyJjimsApi, toggleJjimApi } from '../utils/jjimApi'
 import { createNotification } from '../utils/notificationStorage'
 import { getCurrentUser } from '../utils/authStorage'
@@ -258,10 +257,6 @@ function CategoryPage() {
           ) : (
             <>
               {filteredProducts.map((product) => {
-                const applicationCount = getApplicationsByPost(
-                  String(product.id),
-                ).length
-
                 const isJjim = jjimPostIds.includes(product.id)
 
                 const authorNickname =
@@ -328,7 +323,7 @@ function CategoryPage() {
                             {product.createdAt}
                           </span>
                           <span className="text-xs font-bold text-[#E78BAE]">
-                            👥 신청 {applicationCount}명
+                            👥 신청 {product.applicationCount ?? 0}명
                           </span>
                         </div>
                       </div>

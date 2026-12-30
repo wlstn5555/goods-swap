@@ -77,6 +77,12 @@
 - 홈·카테고리·교환터·마이페이지 게시글 카드에 **`교환 완료`** 배지 표시, 상세 페이지 상단에 `교환 완료된 게시글` 안내 및 새 교환 신청 비활성화(작성자 `게시글 삭제` 버튼은 유지)
 - 이미 교환이 완료된 게시글에 새 교환 신청 시 `409 Conflict` (`이미 교환이 완료된 게시글입니다.`)
 
+### 11. 게시글 카드 실제 신청인 수 DB 연동 (PR #18)
+- 게시글 응답에 `applicationCount`(int) 파생 값 추가: `trade_applications`에 실제로 저장된 신청 건수를 공개 count API(`GET /api/applications/post/{postId}/count`)와 **동일한 기준**(신청 상태와 무관한 전체 신청 행 수)으로 집계
+- 목록 조회(전체·카테고리·회원별·교환터)는 `GROUP BY` 집계 쿼리 한 번으로 채워 N+1 없이 처리, 상세 조회는 `countByPostId`로 단건 집계, 새 글은 `0`
+- 홈·카테고리·교환터·마이페이지 게시글 카드의 `신청 N명` 표시를 브라우저 `localStorage` 대신 서버가 내려준 `applicationCount`로 변경 (기존 `localStorage` 카운트는 다른 사용자의 신청이 보이지 않아 부정확했음)
+- 교환터(`UserShopPage`)·마이페이지(`MyPage`) 게시글 카드에도 `👥 신청 N명` 표시 추가, 상세 페이지는 응답의 `applicationCount`를 우선 사용하고 없을 때만 공개 count API 호출
+
 ---
 
 ## 🧱 기술 스택
@@ -144,9 +150,17 @@ goods-swap/
 ### `TradePostServiceTest`
 | 테스트 | 검증 내용 |
 | --- | --- |
-| 전체/카테고리/회원별 목록 | 교환 완료 게시글은 포함하고 `hidden`·`deleted`만 제외, `tradeCompleted` 채움 |
-| 상세 조회 | 교환 완료 게시글도 정상 조회(`tradeCompleted = true`, `status = active` 유지) |
+| 전체/카테고리/회원별 목록 | 교환 완료 게시글은 포함하고 `hidden`·`deleted`만 제외, `tradeCompleted`·`applicationCount` 채움 |
+| 상세 조회 | 교환 완료 게시글도 정상 조회(`tradeCompleted = true`, `status = active` 유지), `applicationCount`를 `countByPostId`로 채움 |
+| 새 게시글 | `createPost`는 `applicationCount = 0`으로 시작 |
 | 작성자 삭제 | 교환 완료 게시글도 작성자가 직접 삭제 가능 |
+
+### `TradeApplicationCountServiceTest`
+| 테스트 | 검증 내용 |
+| --- | --- |
+| 목록 배치 집계 | 게시글 목록의 신청 건수를 한 번의 `GROUP BY` 조회로 채우고, 신청이 없는 글은 0 (`countByPostId` 미호출) |
+| 단건 집계 | 상세 조회는 공개 count API와 같은 `countByPostId` 기준으로 집계 |
+| 빈 목록 | 빈 목록은 조회하지 않음 |
 
 ### `TradeMatchServiceTest`
 | 테스트 | 검증 내용 |
@@ -156,7 +170,7 @@ goods-swap/
 ### `ShopServiceTest`
 | 테스트 | 검증 내용 |
 | --- | --- |
-| 교환터 목록 | 교환 완료 게시글은 계속 노출, 숨김·삭제 게시글만 제외 |
+| 교환터 목록 | 교환 완료 게시글은 계속 노출, 숨김·삭제 게시글만 제외, `applicationCount` 채움 |
 
 ### `ReportServiceTest`
 | 테스트 | 검증 내용 |
