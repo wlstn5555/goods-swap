@@ -35,6 +35,18 @@ export type AdminReportedPost = {
   author: AdminAuthorInfo | null
 }
 
+export type AdminUser = {
+  id: number
+  username: string | null
+  nickname: string
+  email: string | null
+  role: string
+  createdAt: string | null
+  accountStatus: string
+  suspendedUntil: string | null
+  violationCount: number
+}
+
 export type AdminActionResponse = {
   message: string
   [key: string]: unknown
@@ -94,6 +106,15 @@ export async function fetchAdminReportsApi(): Promise<AdminReportedPost[]> {
     `${API_URL}/reports`,
     { method: 'GET' },
   )
+
+  return Array.isArray(data) ? data : []
+}
+
+// 가입 회원 현황 목록 조회 (최신 가입순)
+export async function fetchAdminUsers(): Promise<AdminUser[]> {
+  const data = await request<AdminUser[]>(`${API_URL}/users`, {
+    method: 'GET',
+  })
 
   return Array.isArray(data) ? data : []
 }

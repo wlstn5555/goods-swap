@@ -7,7 +7,9 @@ import {
   restorePostAdminApi,
   forceDeletePostAdminApi,
   unlockUserAdminApi,
+  fetchAdminUsers,
   type AdminReportedPost,
+  type AdminUser,
 } from '../utils/adminApi'
 import {
   fetchAdminInquiries,
@@ -48,13 +50,20 @@ const filterTabs: { key: StatusFilter; label: string }[] = [
   { key: 'active', label: '활성' },
 ]
 
-type AdminSection = 'reports' | 'inquiries'
+type AdminSection = 'reports' | 'inquiries' | 'users'
 type InquiryStatusFilter = 'all' | 'open' | 'done'
 
 const sectionTabs: { key: AdminSection; label: string }[] = [
   { key: 'reports', label: '🚨 신고 · 제재' },
   { key: 'inquiries', label: '💌 1:1 문의' },
+  { key: 'users', label: '👥 회원 현황' },
 ]
+
+const userStatusLabel: Record<string, string> = {
+  active: '정상',
+  suspended: '기간 정지',
+  banned: '영구 정지',
+}
 
 const inquiryCategoryLabel: Record<string, string> = {
   ACCOUNT_FIND: '아이디 찾기',
@@ -117,6 +126,11 @@ function AdminPage() {
     useState<InquiryStatusFilter>('all')
   const [inquiryBusyId, setInquiryBusyId] = useState<number | null>(null)
 
+  const [users, setUsers] = useState<AdminUser[]>([])
+  const [isUserLoading, setIsUserLoading] = useState(false)
+  const [userLoadError, setUserLoadError] = useState('')
+  const [userSearch, setUserSearch] = useState('')
+
   const loadReports = useCallback(async () => {
     setIsLoading(true)
     setLoadError('')
@@ -155,6 +169,25 @@ function AdminPage() {
     }
   }, [])
 
+  const loadUsers = useCallback(async () => {
+    setIsUserLoading(true)
+    setUserLoadError('')
+
+    try {
+      const data = await fetchAdminUsers()
+      setUsers(data)
+    } catch (error) {
+      console.error('관리자 회원 현황 조회 실패:', error)
+      setUserLoadError(
+        error instanceof Error
+          ? error.message
+          : '회원 목록을 불러오지 못했어요.',
+      )
+    } finally {
+      setIsUserLoading(false)
+    }
+  }, [])
+
   useEffect(() => {
     let cancelled = false
 
@@ -167,7 +200,7 @@ function AdminPage() {
         setIsAdmin(admin)
 
         if (admin) {
-          await Promise.all([loadReports(), loadInquiries()])
+          await Promise.all([loadReports(), loadInquiries(), loadUsers()])
         }
       } catch (error) {
         if (cancelled) return
@@ -190,7 +223,7 @@ function AdminPage() {
     return () => {
       cancelled = true
     }
-  }, [loadReports, loadInquiries])
+  }, [loadReports, loadInquiries, loadUsers])
 
   const summary = useMemo(() => {
     const hidden = posts.filter((post) => post.status === 'hidden').length
@@ -243,6 +276,41 @@ function AdminPage() {
 
     return inquiries.filter((inquiry) => inquiry.status === 'DONE')
   }, [inquiries, inquiryFilter])
+
+  const userSummary = useMemo(() => {
+    const adminCount = users.filter(
+      (user) => user.role === 'ADMIN',
+    ).length
+    const restricted = users.filter(
+      (user) =>
+        user.accountStatus === 'suspended' ||
+        user.accountStatus === 'banned',
+    ).length
+
+    return {
+      total: users.length,
+      adminCount,
+      restricted,
+    }
+  }, [users])
+
+  const filteredUsers = useMemo(() => {
+    const keyword = userSearch.trim().toLowerCase()
+
+    if (!keyword) return users
+
+    return users.filter((user) => {
+      const nickname = (user.nickname ?? '').toLowerCase()
+      const username = (user.username ?? '').toLowerCase()
+      const email = (user.email ?? '').toLowerCase()
+
+      return (
+        nickname.includes(keyword) ||
+        username.includes(keyword) ||
+        email.includes(keyword)
+      )
+    })
+  }, [users, userSearch])
 
   const handleRestore = async (post: AdminReportedPost) => {
     const confirmed = window.confirm(
@@ -401,7 +469,7 @@ function AdminPage() {
             🛡️ 관리자 대시보드
           </h1>
           <p className="mt-3 text-sm text-gray-400">
-            신고가 접수된 게시글과 계정 제재 내역, 1:1 문의를 검토하고 복구·삭제·제한 해제·처리 완료를 진행해 보세요.
+            신고가 접수된 게시글과 계정 제재 내역, 1:1 문의, 가입 회원 현황을 확인하고 복구·삭제·제한 해제·처리 완료를 진행해 보세요.
           </p>
         </div>
 
@@ -739,7 +807,7 @@ function AdminPage() {
           </div>
         )}
           </>
-        ) : (
+        ) : section === 'inquiries' ? (
           <>
             <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
               <div className="rounded-3xl border border-pink-100 bg-white p-5 shadow-sm">
@@ -905,6 +973,161 @@ function AdminPage() {
                           </button>
                         </div>
                       )}
+                    </article>
+                  )
+                })}
+              </div>
+            )}
+          </>
+        ) : (
+          <>
+            <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+              <div className="rounded-3xl border border-pink-100 bg-white p-5 shadow-sm">
+                <p className="text-xs font-bold text-gray-400">전체 회원</p>
+                <p className="mt-2 text-2xl font-black text-[#E78BAE]">
+                  {userSummary.total}명
+                </p>
+              </div>
+
+              <div className="rounded-3xl border border-pink-100 bg-white p-5 shadow-sm">
+                <p className="text-xs font-bold text-gray-400">관리자</p>
+                <p className="mt-2 text-2xl font-black text-[#493C42]">
+                  {userSummary.adminCount}명
+                </p>
+              </div>
+
+              <div className="rounded-3xl border border-pink-100 bg-white p-5 shadow-sm">
+                <p className="text-xs font-bold text-gray-400">
+                  정지 · 영구 정지
+                </p>
+                <p className="mt-2 text-2xl font-black text-red-500">
+                  {userSummary.restricted}명
+                </p>
+              </div>
+            </section>
+
+            <div className="mt-6 rounded-3xl border border-pink-100 bg-white p-3 shadow-sm">
+              <label htmlFor="admin-user-search" className="sr-only">
+                회원 검색
+              </label>
+              <input
+                id="admin-user-search"
+                type="search"
+                value={userSearch}
+                onChange={(e) => setUserSearch(e.target.value)}
+                placeholder="닉네임 · 아이디로 검색"
+                className="w-full rounded-2xl border border-pink-100 bg-[#FFF9F7] px-4 py-3 text-sm text-[#493C42] outline-none placeholder:text-gray-400 focus:border-[#E78BAE]"
+              />
+            </div>
+
+            {isUserLoading ? (
+              <div className="mt-8 rounded-3xl border border-pink-100 bg-white px-6 py-16 text-center">
+                <p className="font-bold text-pink-500">
+                  회원 목록을 불러오는 중이에요... 👥
+                </p>
+              </div>
+            ) : userLoadError ? (
+              <div className="mt-8 rounded-3xl border border-pink-100 bg-white px-6 py-16 text-center">
+                <p className="text-4xl">⚠️</p>
+                <p className="mt-4 font-bold text-[#493C42]">{userLoadError}</p>
+                <button
+                  type="button"
+                  onClick={loadUsers}
+                  className="mt-5 rounded-full bg-[#E78BAE] px-6 py-3 text-sm font-bold text-white hover:bg-[#D9789D]"
+                >
+                  다시 불러오기
+                </button>
+              </div>
+            ) : filteredUsers.length === 0 ? (
+              <div className="mt-8 rounded-3xl border border-pink-100 bg-white px-6 py-16 text-center">
+                <p className="text-5xl">👥</p>
+                <p className="mt-4 font-bold text-[#493C42]">
+                  {users.length === 0
+                    ? '아직 가입한 회원이 없어요.'
+                    : '검색 결과에 맞는 회원이 없어요.'}
+                </p>
+                <p className="mt-2 text-sm text-gray-400">
+                  가입한 회원이 최신 가입순으로 이곳에 표시됩니다.
+                </p>
+              </div>
+            ) : (
+              <div className="mt-6 flex flex-col gap-4">
+                {filteredUsers.map((user) => {
+                  const status = user.accountStatus || 'active'
+                  const statusText = userStatusLabel[status] ?? status
+                  const statusClass =
+                    accountStatusBadgeClass[status] ??
+                    'bg-pink-50 text-[#E78BAE]'
+                  const isAdminRole = user.role === 'ADMIN'
+                  const displayId = user.username || user.email || '-'
+
+                  return (
+                    <article
+                      key={user.id}
+                      className="rounded-3xl border border-pink-100 bg-white p-5 shadow-sm sm:p-6"
+                    >
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-base font-black text-[#493C42]">
+                          {user.nickname}
+                        </span>
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
+                            isAdminRole
+                              ? 'bg-[#E78BAE] text-white'
+                              : 'bg-gray-100 text-gray-500'
+                          }`}
+                        >
+                          {user.role}
+                        </span>
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${statusClass}`}
+                        >
+                          {statusText}
+                        </span>
+                        <span className="ml-auto text-[11px] text-gray-400">
+                          #{user.id}
+                        </span>
+                      </div>
+
+                      <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-2 text-xs sm:grid-cols-2">
+                        <div className="flex min-w-0 flex-wrap gap-x-2">
+                          <dt className="shrink-0 font-bold text-gray-500">
+                            아이디
+                          </dt>
+                          <dd className="min-w-0 break-all font-semibold text-[#493C42]">
+                            {displayId}
+                          </dd>
+                        </div>
+
+                        <div className="flex min-w-0 flex-wrap gap-x-2">
+                          <dt className="shrink-0 font-bold text-gray-500">
+                            가입일
+                          </dt>
+                          <dd className="text-gray-500">
+                            {formatDateTime(user.createdAt)}
+                          </dd>
+                        </div>
+
+                        <div className="flex min-w-0 flex-wrap gap-x-2">
+                          <dt className="shrink-0 font-bold text-gray-500">
+                            위반 횟수
+                          </dt>
+                          <dd className="text-gray-500">
+                            {user.violationCount}회
+                          </dd>
+                        </div>
+
+                        {status === 'suspended' && user.suspendedUntil && (
+                          <div className="flex min-w-0 flex-wrap gap-x-2">
+                            <dt className="shrink-0 font-bold text-gray-500">
+                              정지 해제 예정
+                            </dt>
+                            <dd className="text-gray-500">
+                              {formatDateTime(user.suspendedUntil)}
+                            </dd>
+                          </div>
+                        )}
+                      </dl>
                     </article>
                   )
                 })}

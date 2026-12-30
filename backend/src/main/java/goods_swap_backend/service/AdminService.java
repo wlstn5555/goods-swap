@@ -289,6 +289,32 @@ public class AdminService {
         return result;
     }
 
+    // 가입 회원 전체 목록 (최신 가입순)
+    // 보안: 비밀번호 해시, 오픈채팅 링크, 생년월일, 내부 placeholder 이메일은 내려보내지 않는다.
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> getUsers() {
+
+        List<User> users = userRepository.findAllByOrderByCreatedAtDescIdDesc();
+        List<Map<String, Object>> result = new ArrayList<>();
+
+        for (User user : users) {
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("id", user.getId());
+            item.put("username", user.getUsername());
+            item.put("nickname", user.getNickname());
+            // placeholder 이메일(id_*@id.goodsswap)은 null, 기존 이메일 가입 회원만 실제 이메일 노출
+            item.put("email", UserService.displayEmail(user));
+            item.put("role", user.effectiveRole());
+            item.put("createdAt", user.getCreatedAt());
+            item.put("accountStatus", user.effectiveAccountStatus());
+            item.put("suspendedUntil", user.getSuspendedUntil());
+            item.put("violationCount", user.effectiveViolationCount());
+            result.add(item);
+        }
+
+        return result;
+    }
+
     // 1:1 문의 처리 완료 (이미 DONE이면 그대로 200 반환)
     @Transactional
     public Map<String, Object> resolveInquiry(Long inquiryId) {

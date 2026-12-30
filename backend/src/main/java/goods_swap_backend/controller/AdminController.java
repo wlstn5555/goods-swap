@@ -197,6 +197,32 @@ public class AdminController {
         }
     }
 
+    // 가입 회원 현황 목록 (관리자 전용, 최신 가입순)
+    @GetMapping("/users")
+    public ResponseEntity<?> getUsers(
+            @RequestHeader(value = "Authorization", required = false) String authorization) {
+        try {
+            User user = getLoggedInUser(authorization);
+            adminService.verifyAdmin(user);
+
+            List<Map<String, Object>> users = adminService.getUsers();
+
+            return ResponseEntity.ok(users);
+
+        } catch (SecurityException e) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of(
+                            "message",
+                            e.getMessage() != null
+                                    ? e.getMessage()
+                                    : AdminService.ADMIN_REQUIRED_MESSAGE));
+        } catch (IllegalArgumentException e) {
+            return errorResponse(e.getMessage(), "회원 목록을 불러오지 못했습니다.");
+        } catch (Exception e) {
+            return errorResponse(e.getMessage(), "회원 목록을 불러오지 못했습니다.");
+        }
+    }
+
     // 1:1 문의 전체 목록 (관리자 전용)
     @GetMapping("/inquiries")
     public ResponseEntity<?> getInquiries(
