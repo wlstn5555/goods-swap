@@ -52,6 +52,34 @@ export async function fetchApplicationsByPost(
   )
 }
 
+// 게시글별 신청 개수 (비로그인 공개 조회)
+export async function fetchApplicationCountByPost(
+  postId: number,
+): Promise<number> {
+  const response = await fetch(`${API_URL}/post/${postId}/count`, {
+    method: 'GET',
+  })
+
+  const text = await response.text()
+
+  if (!response.ok) {
+    let message = text
+
+    try {
+      const data = JSON.parse(text)
+      message = data.message || text
+    } catch {
+      // 일반 문자열 응답 처리
+    }
+
+    throw new Error(message || '교환 신청 개수를 불러오지 못했습니다.')
+  }
+
+  const data = text ? (JSON.parse(text) as { count?: number }) : { count: 0 }
+
+  return Number(data.count ?? 0)
+}
+
 // 내가 신청한 목록
 export async function fetchMyApplications(): Promise<TradeApplication[]> {
   return request<TradeApplication[]>(`${API_URL}/my`, {

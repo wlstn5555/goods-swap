@@ -41,6 +41,16 @@ public class TradeApplicationService {
                                 .findByPostIdOrderByCreatedAtDesc(postId);
         }
 
+        // 특정 게시글의 신청 개수 조회 (공개)
+        @Transactional(readOnly = true)
+        public long getApplicationCountByPost(Long postId) {
+                if (!postRepository.existsById(postId)) {
+                        throw new IllegalArgumentException("게시글을 찾을 수 없습니다.");
+                }
+
+                return applicationRepository.countByPostId(postId);
+        }
+
         // 특정 사용자의 신청 목록 조회
         @Transactional(readOnly = true)
         public List<TradeApplication> getApplicationsByUser(Long userId) {

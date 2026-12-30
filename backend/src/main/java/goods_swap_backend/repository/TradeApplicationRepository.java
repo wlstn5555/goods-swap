@@ -17,4 +17,7 @@ public interface TradeApplicationRepository
 
     // 특정 게시글에 신청했는지 확인
     boolean existsByPostIdAndUserId(Long postId, Long userId);
+
+    // 특정 게시글의 신청 개수
+    long countByPostId(Long postId);
 }
