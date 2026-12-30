@@ -280,8 +280,16 @@ function MyPage() {
 
     return (
       <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
-        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-pink-100 text-xs sm:h-8 sm:w-8 sm:text-sm">
-          🌸
+        <div className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-pink-100 text-xs sm:h-8 sm:w-8 sm:text-sm">
+          {post.authorProfileImage ? (
+            <img
+              src={post.authorProfileImage}
+              alt={`${nickname} 프로필`}
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            '🌸'
+          )}
         </div>
 
         <span className="min-w-0 truncate text-[11px] font-semibold text-gray-500 sm:text-xs">

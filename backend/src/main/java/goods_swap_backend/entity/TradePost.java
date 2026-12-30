@@ -72,6 +72,11 @@ public class TradePost {
     @Transient
     private int applicationCount;
 
+    // 응답용 파생 값: 작성자 User의 최신 프로필 사진 (users.profile_image)
+    // (DB 컬럼이 아닌 @Transient 값 — 조회 시 AuthorProfileSyncService가 최신 값으로 채운다)
+    @Transient
+    private String authorProfileImage;
+
     public TradePost() {
     }
 
@@ -230,6 +235,14 @@ public class TradePost {
 
     public void setApplicationCount(int applicationCount) {
         this.applicationCount = applicationCount;
+    }
+
+    public String getAuthorProfileImage() {
+        return authorProfileImage;
+    }
+
+    public void setAuthorProfileImage(String authorProfileImage) {
+        this.authorProfileImage = authorProfileImage;
     }
 
     // 기존 DB row의 NULL 값을 안전하게 처리하는 도우미들 (JSON에는 노출되지 않음)

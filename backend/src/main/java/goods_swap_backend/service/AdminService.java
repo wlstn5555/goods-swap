@@ -90,7 +90,6 @@ public class AdminService {
             item.put("category", post.getCategory());
             item.put("wanted", post.getWanted());
             item.put("authorId", post.getUserId());
-            item.put("authorNickname", post.getAuthorNickname());
             item.put("status", post.effectiveStatus());
             item.put("reportCount", reportCount);
             item.put("moderationReason", post.getModerationReason());
@@ -101,6 +100,11 @@ public class AdminService {
             User author = post.getUserId() == null
                     ? null
                     : userRepository.findById(post.getUserId()).orElse(null);
+
+            item.put("authorNickname",
+                    author != null && author.getNickname() != null
+                            ? author.getNickname()
+                            : post.getAuthorNickname());
 
             if (author != null) {
                 Map<String, Object> authorInfo = new LinkedHashMap<>();

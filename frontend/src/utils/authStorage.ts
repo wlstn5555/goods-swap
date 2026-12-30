@@ -253,7 +253,7 @@ export async function loginApi(
     username: data.username ?? null,
     nickname: data.nickname,
     email: data.email ?? null,
-    profileImage: null,
+    profileImage: data.profileImage || null,
     openChatUrl: data.openChatUrl || null,
     role: data.role ?? 'USER',
   }

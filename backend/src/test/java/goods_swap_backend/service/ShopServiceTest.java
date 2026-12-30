@@ -52,12 +52,15 @@ class ShopServiceTest {
                 new TradeCompletionService(matchRepository);
         TradeApplicationCountService tradeApplicationCountService =
                 new TradeApplicationCountService(applicationRepository);
+        AuthorProfileSyncService authorProfileSyncService =
+                new AuthorProfileSyncService(userRepository);
         shopService = new ShopService(
                 userRepository,
                 tradePostRepository,
                 tradeReviewService,
                 tradeCompletionService,
-                tradeApplicationCountService);
+                tradeApplicationCountService,
+                authorProfileSyncService);
     }
 
     private TradePost createPost(Long postId, String status) {
@@ -81,6 +84,7 @@ class ShopServiceTest {
         User user = new User();
         user.setId(10L);
         user.setNickname("진두");
+        user.setProfileImage("data:image/png;base64,SHOP");
 
         TradePost active = createPost(1L, "active");
         TradePost completed = createPost(2L, "active");
@@ -100,6 +104,8 @@ class ShopServiceTest {
                 .thenReturn(List.<Object[]>of(countRow(1L, 2L), countRow(2L, 1L)));
         when(tradeReviewService.buildReviewSummary(10L))
                 .thenReturn(new LinkedHashMap<>());
+        when(userRepository.findAllById(List.of(10L)))
+                .thenReturn(List.of(user));
 
         Map<String, Object> shop = shopService.getUserShop(10L);
 
@@ -111,5 +117,8 @@ class ShopServiceTest {
         assertTrue(posts.get(1).isTradeCompleted());
         assertEquals(2, posts.get(0).getApplicationCount());
         assertEquals(1, posts.get(1).getApplicationCount());
+        // 교환터 게시글에도 작성자(교환터 주인)의 최신 프로필 사진이 채워진다
+        assertEquals("data:image/png;base64,SHOP", posts.get(0).getAuthorProfileImage());
+        assertEquals("data:image/png;base64,SHOP", posts.get(1).getAuthorProfileImage());
     }
 }

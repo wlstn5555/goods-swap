@@ -23,18 +23,21 @@ public class TradePostService {
     private final KeywordAlertService keywordAlertService;
     private final TradeCompletionService tradeCompletionService;
     private final TradeApplicationCountService tradeApplicationCountService;
+    private final AuthorProfileSyncService authorProfileSyncService;
 
     public TradePostService(
             TradePostRepository tradePostRepository,
             UserRepository userRepository,
             KeywordAlertService keywordAlertService,
             TradeCompletionService tradeCompletionService,
-            TradeApplicationCountService tradeApplicationCountService) {
+            TradeApplicationCountService tradeApplicationCountService,
+            AuthorProfileSyncService authorProfileSyncService) {
         this.tradePostRepository = tradePostRepository;
         this.userRepository = userRepository;
         this.keywordAlertService = keywordAlertService;
         this.tradeCompletionService = tradeCompletionService;
         this.tradeApplicationCountService = tradeApplicationCountService;
+        this.authorProfileSyncService = authorProfileSyncService;
     }
 
     // 전체 게시글 조회 (숨김·삭제 게시글 제외, 교환 완료 게시글은 유지)
@@ -47,6 +50,7 @@ public class TradePostService {
 
         tradeCompletionService.markCompleted(posts);
         tradeApplicationCountService.markApplicationCounts(posts);
+        authorProfileSyncService.syncAuthorProfiles(posts);
 
         return posts;
     }
@@ -60,6 +64,7 @@ public class TradePostService {
 
         tradeCompletionService.markCompleted(post);
         tradeApplicationCountService.markApplicationCount(post);
+        authorProfileSyncService.syncAuthorProfile(post);
 
         return post;
     }
@@ -72,6 +77,7 @@ public class TradePostService {
 
         tradeCompletionService.markCompleted(posts);
         tradeApplicationCountService.markApplicationCounts(posts);
+        authorProfileSyncService.syncAuthorProfiles(posts);
 
         return posts;
     }
@@ -87,6 +93,7 @@ public class TradePostService {
 
         tradeCompletionService.markCompleted(posts);
         tradeApplicationCountService.markApplicationCounts(posts);
+        authorProfileSyncService.syncAuthorProfiles(posts);
 
         return posts;
     }
@@ -107,6 +114,7 @@ public class TradePostService {
         post.setModeratedAt(null);
 
         TradePost savedPost = tradePostRepository.save(post);
+        authorProfileSyncService.syncAuthorProfile(savedPost);
 
         // 관심 키워드 알림 발송 실패가 게시글 등록 자체를 막지 않도록 방어한다.
         try {

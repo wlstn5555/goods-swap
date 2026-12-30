@@ -625,8 +625,16 @@ const removeApplicationImage = (index: number) => {
                   to={`/shop/${post.userId}`}
                   className="group flex items-center gap-4"
                 >
-                  <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-pink-50 text-2xl transition group-hover:bg-pink-100">
-                    🌸
+                  <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-pink-50 text-2xl transition group-hover:bg-pink-100">
+                    {post.authorProfileImage ? (
+                      <img
+                        src={post.authorProfileImage}
+                        alt={`${authorNickname} 프로필`}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      '🌸'
+                    )}
                   </div>
 
                   <div className="min-w-0">
@@ -649,8 +657,16 @@ const removeApplicationImage = (index: number) => {
                 </Link>
               ) : (
                 <div className="flex items-center gap-4">
-                  <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-pink-50 text-2xl">
-                    🌸
+                  <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-pink-50 text-2xl">
+                    {post.authorProfileImage ? (
+                      <img
+                        src={post.authorProfileImage}
+                        alt={`${authorNickname} 프로필`}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      '🌸'
+                    )}
                   </div>
 
                   <div className="min-w-0">
