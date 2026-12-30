@@ -1,0 +1,618 @@
+
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+import {
+  checkIsAdminApi,
+  fetchAdminReportsApi,
+  restorePostAdminApi,
+  forceDeletePostAdminApi,
+  unlockUserAdminApi,
+  type AdminReportedPost,
+} from '../utils/adminApi'
+
+type StatusFilter = 'all' | 'hidden' | 'deleted' | 'active'
+
+const statusLabel: Record<string, string> = {
+  active: '활성',
+  hidden: '숨김',
+  deleted: '삭제',
+}
+
+const statusBadgeClass: Record<string, string> = {
+  active: 'bg-green-50 text-green-600',
+  hidden: 'bg-amber-50 text-amber-600',
+  deleted: 'bg-red-50 text-red-500',
+}
+
+const accountStatusLabel: Record<string, string> = {
+  active: '정상',
+  suspended: '7일 정지',
+  banned: '영구 정지',
+}
+
+const accountStatusBadgeClass: Record<string, string> = {
+  active: 'bg-green-50 text-green-600',
+  suspended: 'bg-amber-50 text-amber-600',
+  banned: 'bg-red-50 text-red-500',
+}
+
+const filterTabs: { key: StatusFilter; label: string }[] = [
+  { key: 'all', label: '전체' },
+  { key: 'hidden', label: '숨김' },
+  { key: 'deleted', label: '삭제' },
+  { key: 'active', label: '활성' },
+]
+
+function formatDateTime(value: string | null): string {
+  if (!value) return '-'
+
+  const parsed = new Date(value)
+
+  if (Number.isNaN(parsed.getTime())) return value
+
+  return parsed.toLocaleString('ko-KR', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
+
+function AdminPage() {
+  const [isChecking, setIsChecking] = useState(true)
+  const [isAdmin, setIsAdmin] = useState(false)
+  const [checkError, setCheckError] = useState('')
+
+  const [posts, setPosts] = useState<AdminReportedPost[]>([])
+  const [isLoading, setIsLoading] = useState(false)
+  const [loadError, setLoadError] = useState('')
+
+  const [filter, setFilter] = useState<StatusFilter>('all')
+  const [deletingPostId, setDeletingPostId] = useState<number | null>(null)
+  const [deleteReason, setDeleteReason] = useState('')
+  const [busyKey, setBusyKey] = useState<string | null>(null)
+
+  const loadReports = useCallback(async () => {
+    setIsLoading(true)
+    setLoadError('')
+
+    try {
+      const data = await fetchAdminReportsApi()
+      setPosts(data)
+    } catch (error) {
+      console.error('관리자 신고 목록 조회 실패:', error)
+      setLoadError(
+        error instanceof Error
+          ? error.message
+          : '신고 목록을 불러오지 못했어요.',
+      )
+    } finally {
+      setIsLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    let cancelled = false
+
+    const checkPermission = async () => {
+      try {
+        const admin = await checkIsAdminApi()
+
+        if (cancelled) return
+
+        setIsAdmin(admin)
+
+        if (admin) {
+          await loadReports()
+        }
+      } catch (error) {
+        if (cancelled) return
+
+        setIsAdmin(false)
+        setCheckError(
+          error instanceof Error
+            ? error.message
+            : '관리자 권한을 확인하지 못했어요.',
+        )
+      } finally {
+        if (!cancelled) {
+          setIsChecking(false)
+        }
+      }
+    }
+
+    checkPermission()
+
+    return () => {
+      cancelled = true
+    }
+  }, [loadReports])
+
+  const summary = useMemo(() => {
+    const hidden = posts.filter((post) => post.status === 'hidden').length
+    const deleted = posts.filter((post) => post.status === 'deleted').length
+
+    const restrictedUserIds = new Set<number>()
+
+    posts.forEach((post) => {
+      if (
+        post.author &&
+        (post.author.accountStatus === 'suspended' ||
+          post.author.accountStatus === 'banned')
+      ) {
+        restrictedUserIds.add(post.author.id)
+      }
+    })
+
+    return {
+      total: posts.length,
+      hidden,
+      deleted,
+      restricted: restrictedUserIds.size,
+    }
+  }, [posts])
+
+  const filteredPosts = useMemo(() => {
+    if (filter === 'all') return posts
+
+    return posts.filter((post) => post.status === filter)
+  }, [posts, filter])
+
+  const handleRestore = async (post: AdminReportedPost) => {
+    const confirmed = window.confirm(
+      `"${post.title}" 게시글을 복구하시겠어요?\n게시글이 다시 활성화되고 작성자에게 알림이 발송됩니다.`,
+    )
+
+    if (!confirmed) return
+
+    setBusyKey(`restore-${post.postId}`)
+
+    try {
+      await restorePostAdminApi(post.postId)
+      alert('게시글이 복구되었습니다.')
+      await loadReports()
+    } catch (error) {
+      alert(
+        error instanceof Error
+          ? error.message
+          : '게시글 복구에 실패했어요.',
+      )
+    } finally {
+      setBusyKey(null)
+    }
+  }
+
+  const handleForceDelete = async (post: AdminReportedPost) => {
+    const reason = deleteReason.trim()
+
+    if (!reason) {
+      alert('삭제 사유를 입력해 주세요.')
+      return
+    }
+
+    const confirmed = window.confirm(
+      `"${post.title}" 게시글을 강제 삭제하시겠어요?\n작성자 위반 횟수와 계정 제재가 함께 반영됩니다.`,
+    )
+
+    if (!confirmed) return
+
+    setBusyKey(`delete-${post.postId}`)
+
+    try {
+      await forceDeletePostAdminApi(post.postId, reason)
+      alert('게시글이 강제 삭제되었습니다.')
+      setDeletingPostId(null)
+      setDeleteReason('')
+      await loadReports()
+    } catch (error) {
+      alert(
+        error instanceof Error
+          ? error.message
+          : '게시글 강제 삭제에 실패했어요.',
+      )
+    } finally {
+      setBusyKey(null)
+    }
+  }
+
+  const handleUnlock = async (post: AdminReportedPost) => {
+    if (!post.author) return
+
+    const confirmed = window.confirm(
+      `${post.author.nickname}님의 계정 이용 제한을 해제하시겠어요?\n계정이 정상 상태로 돌아가고 본인에게 알림이 발송됩니다.`,
+    )
+
+    if (!confirmed) return
+
+    const userId = post.author.id
+    setBusyKey(`unlock-${userId}`)
+
+    try {
+      await unlockUserAdminApi(userId)
+      alert('계정 이용 제한이 해제되었습니다.')
+      await loadReports()
+    } catch (error) {
+      alert(
+        error instanceof Error
+          ? error.message
+          : '계정 제한 해제에 실패했어요.',
+      )
+    } finally {
+      setBusyKey(null)
+    }
+  }
+
+  if (isChecking) {
+    return (
+      <main className="flex min-h-[60vh] items-center justify-center bg-[#FFF9F7] px-4">
+        <p className="font-bold text-pink-500">
+          관리자 권한을 확인하는 중이에요... 🛡️
+        </p>
+      </main>
+    )
+  }
+
+  if (!isAdmin) {
+    return (
+      <main className="flex min-h-[60vh] items-center justify-center bg-[#FFF9F7] px-4 text-center">
+        <div className="w-full max-w-md rounded-3xl border border-pink-100 bg-white px-6 py-12 shadow-sm">
+          <p className="text-5xl">🔒</p>
+          <h1 className="mt-5 text-xl font-black text-[#493C42]">
+            관리자 권한이 필요해요
+          </h1>
+          <p className="mt-2 text-sm leading-6 text-gray-400">
+            {checkError ||
+              '관리자 계정으로 로그인했을 때만 관리자 대시보드를 이용할 수 있어요.'}
+          </p>
+          <Link
+            to="/"
+            className="mt-6 inline-block rounded-full bg-[#E78BAE] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#F5A8C7]"
+          >
+            홈으로 돌아가기
+          </Link>
+        </div>
+      </main>
+    )
+  }
+
+  return (
+    <main className="min-h-screen bg-[#FFF9F7] px-4 py-8 sm:px-5 sm:py-12">
+      <div className="mx-auto max-w-5xl">
+        <Link
+          to="/mypage"
+          className="mb-5 inline-flex items-center gap-2 text-sm text-gray-500 hover:text-[#E78BAE]"
+        >
+          ← 마이페이지로 돌아가기
+        </Link>
+
+        <div className="mb-8">
+          <p className="text-sm font-bold text-[#E78BAE]">GOODS SWAP</p>
+          <h1 className="mt-2 text-2xl font-black text-[#493C42] sm:text-3xl">
+            🛡️ 관리자 대시보드
+          </h1>
+          <p className="mt-3 text-sm text-gray-400">
+            신고가 접수된 게시글과 계정 제재 내역을 검토하고 복구·삭제·제한 해제를 처리해 보세요.
+          </p>
+        </div>
+
+        <section className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+          <div className="rounded-3xl border border-pink-100 bg-white p-5 shadow-sm">
+            <p className="text-xs font-bold text-gray-400">
+              신고 접수 게시글
+            </p>
+            <p className="mt-2 text-2xl font-black text-[#E78BAE]">
+              {summary.total}건
+            </p>
+          </div>
+
+          <div className="rounded-3xl border border-pink-100 bg-white p-5 shadow-sm">
+            <p className="text-xs font-bold text-gray-400">임시 숨김</p>
+            <p className="mt-2 text-2xl font-black text-amber-500">
+              {summary.hidden}건
+            </p>
+          </div>
+
+          <div className="rounded-3xl border border-pink-100 bg-white p-5 shadow-sm">
+            <p className="text-xs font-bold text-gray-400">강제 삭제</p>
+            <p className="mt-2 text-2xl font-black text-red-500">
+              {summary.deleted}건
+            </p>
+          </div>
+
+          <div className="rounded-3xl border border-pink-100 bg-white p-5 shadow-sm">
+            <p className="text-xs font-bold text-gray-400">제재 회원</p>
+            <p className="mt-2 text-2xl font-black text-[#493C42]">
+              {summary.restricted}명
+            </p>
+          </div>
+        </section>
+
+        <div className="mt-6 flex gap-2 overflow-x-auto rounded-full border border-pink-100 bg-white p-1.5 sm:w-fit">
+          {filterTabs.map((tab) => (
+            <button
+              key={tab.key}
+              type="button"
+              onClick={() => setFilter(tab.key)}
+              className={`flex-1 whitespace-nowrap rounded-full px-5 py-2.5 text-sm font-bold transition sm:flex-none sm:px-7 ${
+                filter === tab.key
+                  ? 'bg-[#E78BAE] text-white'
+                  : 'text-gray-400 hover:text-[#E78BAE]'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        {isLoading ? (
+          <div className="mt-8 rounded-3xl border border-pink-100 bg-white px-6 py-16 text-center">
+            <p className="font-bold text-pink-500">
+              신고 목록을 불러오는 중이에요... 🌸
+            </p>
+          </div>
+        ) : loadError ? (
+          <div className="mt-8 rounded-3xl border border-pink-100 bg-white px-6 py-16 text-center">
+            <p className="text-4xl">⚠️</p>
+            <p className="mt-4 font-bold text-[#493C42]">{loadError}</p>
+            <button
+              type="button"
+              onClick={loadReports}
+              className="mt-5 rounded-full bg-[#E78BAE] px-6 py-3 text-sm font-bold text-white hover:bg-[#D9789D]"
+            >
+              다시 불러오기
+            </button>
+          </div>
+        ) : filteredPosts.length === 0 ? (
+          <div className="mt-8 rounded-3xl border border-pink-100 bg-white px-6 py-16 text-center">
+            <p className="text-5xl">🎉</p>
+            <p className="mt-4 font-bold text-[#493C42]">
+              해당 상태의 게시글이 없어요.
+            </p>
+            <p className="mt-2 text-sm text-gray-400">
+              운영정책에 따라 처리할 게시글이 없습니다.
+            </p>
+          </div>
+        ) : (
+          <div className="mt-6 flex flex-col gap-5">
+            {filteredPosts.map((post) => {
+              const currentStatus = statusLabel[post.status] ?? post.status
+              const statusClass =
+                statusBadgeClass[post.status] ?? 'bg-pink-50 text-[#E78BAE]'
+              const author = post.author
+              const authorStatus = author?.accountStatus ?? ''
+              const authorStatusText =
+                accountStatusLabel[authorStatus] ?? authorStatus
+              const authorStatusClass =
+                accountStatusBadgeClass[authorStatus] ??
+                'bg-pink-50 text-[#E78BAE]'
+              const isRestricted =
+                authorStatus === 'suspended' || authorStatus === 'banned'
+
+              return (
+                <article
+                  key={post.postId}
+                  className="rounded-3xl border border-pink-100 bg-white p-5 shadow-sm sm:p-7"
+                >
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span
+                      className={`rounded-full px-3 py-1 text-xs font-bold ${statusClass}`}
+                    >
+                      {currentStatus}
+                    </span>
+                    <span className="rounded-full bg-[#FCE8EF] px-3 py-1 text-xs font-bold text-[#D9789D]">
+                      신고 누적 {post.reportCount}건
+                    </span>
+                    {post.category && (
+                      <span className="text-xs text-gray-400">
+                        {post.category}
+                      </span>
+                    )}
+                  </div>
+
+                  <Link
+                    to={`/product/${post.postId}`}
+                    className="mt-3 block break-keep text-lg font-black text-[#493C42] transition hover:text-[#E78BAE]"
+                  >
+                    {post.title}
+                  </Link>
+
+                  <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gray-500">
+                    <span>작성자</span>
+                    {post.authorId != null ? (
+                      <Link
+                        to={`/shop/${post.authorId}`}
+                        className="font-bold text-[#E78BAE] hover:underline"
+                      >
+                        {author?.nickname ?? post.authorNickname}님의 교환터 →
+                      </Link>
+                    ) : (
+                      <span className="font-bold text-gray-500">
+                        {post.authorNickname}
+                      </span>
+                    )}
+                    <span className="text-gray-300">·</span>
+                    <span>작성일 {formatDateTime(post.createdAt)}</span>
+                  </div>
+
+                  {post.moderationReason && (
+                    <div className="mt-4 rounded-2xl bg-[#FFF9F7] px-4 py-3">
+                      <p className="text-xs font-bold text-[#D9789D]">
+                        처리 사유
+                      </p>
+                      <p className="mt-1 whitespace-pre-wrap break-words text-xs leading-6 text-gray-500">
+                        {post.moderationReason}
+                      </p>
+                      {post.moderatedAt && (
+                        <p className="mt-1 text-[11px] text-gray-400">
+                          처리 시각: {formatDateTime(post.moderatedAt)}
+                        </p>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="mt-4">
+                    <p className="text-xs font-bold text-[#493C42]">
+                      신고 상세 ({post.reports.length}건)
+                    </p>
+
+                    {post.reports.length === 0 ? (
+                      <p className="mt-2 text-xs text-gray-400">
+                        접수된 신고 내역이 없습니다.
+                      </p>
+                    ) : (
+                      <ul className="mt-2 space-y-2">
+                        {post.reports.map((report) => (
+                          <li
+                            key={report.id}
+                            className="rounded-2xl border border-pink-100 bg-[#FFFCFA] px-4 py-3"
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="text-xs font-bold text-[#E78BAE]">
+                                {report.reason}
+                              </span>
+                              <span className="text-[11px] text-gray-400">
+                                {formatDateTime(report.createdAt)}
+                              </span>
+                            </div>
+
+                            {report.detail && (
+                              <p className="mt-1 whitespace-pre-wrap break-words text-xs leading-5 text-gray-500">
+                                {report.detail}
+                              </p>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+
+                  <div className="mt-4 flex flex-wrap items-center gap-2 rounded-2xl bg-[#FFF9F7] px-4 py-3">
+                    <span className="text-xs font-bold text-gray-500">
+                      작성자 계정 상태
+                    </span>
+
+                    {author ? (
+                      <>
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${authorStatusClass}`}
+                        >
+                          {authorStatusText}
+                        </span>
+                        <span className="text-xs text-gray-400">
+                          위반 {author.violationCount}회
+                        </span>
+                        {author.suspendedUntil && (
+                          <span className="text-xs text-gray-400">
+                            정지 해제 예정: {formatDateTime(author.suspendedUntil)}
+                          </span>
+                        )}
+                      </>
+                    ) : (
+                      <span className="text-xs text-gray-400">
+                        회원 정보를 찾을 수 없습니다.
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+                    {post.status !== 'active' && (
+                      <button
+                        type="button"
+                        onClick={() => handleRestore(post)}
+                        disabled={busyKey !== null}
+                        className="rounded-xl bg-[#E78BAE] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#D9789D] disabled:opacity-50"
+                      >
+                        {busyKey === `restore-${post.postId}`
+                          ? '복구 중...'
+                          : '게시글 복구'}
+                      </button>
+                    )}
+
+                    {post.status !== 'deleted' && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDeletingPostId(
+                            deletingPostId === post.postId
+                              ? null
+                              : post.postId,
+                          )
+                          setDeleteReason('')
+                        }}
+                        disabled={busyKey !== null}
+                        className="rounded-xl border border-red-200 bg-white px-5 py-2.5 text-sm font-bold text-red-500 transition hover:bg-red-50 disabled:opacity-50"
+                      >
+                        강제 삭제
+                      </button>
+                    )}
+
+                    {author && isRestricted && (
+                      <button
+                        type="button"
+                        onClick={() => handleUnlock(post)}
+                        disabled={busyKey !== null}
+                        className="rounded-xl border border-pink-200 bg-[#FFF9F7] px-5 py-2.5 text-sm font-bold text-[#D9789D] transition hover:bg-pink-50 disabled:opacity-50"
+                      >
+                        {busyKey === `unlock-${author.id}`
+                          ? '해제 중...'
+                          : '계정 제한 해제'}
+                      </button>
+                    )}
+                  </div>
+
+                  {deletingPostId === post.postId && (
+                    <div className="mt-4 rounded-2xl border border-red-100 bg-red-50/60 p-4">
+                      <label
+                        htmlFor={`delete-reason-${post.postId}`}
+                        className="block text-xs font-bold text-red-500"
+                      >
+                        강제 삭제 사유
+                      </label>
+
+                      <textarea
+                        id={`delete-reason-${post.postId}`}
+                        value={deleteReason}
+                        onChange={(e) => setDeleteReason(e.target.value)}
+                        rows={2}
+                        maxLength={200}
+                        placeholder="예: 허위 매물 확인으로 운영정책에 따라 삭제합니다."
+                        className="mt-2 w-full rounded-xl border border-red-100 bg-white px-4 py-3 text-sm outline-none focus:border-red-300"
+                      />
+
+                      <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                        <button
+                          type="button"
+                          onClick={() => handleForceDelete(post)}
+                          disabled={busyKey !== null}
+                          className="rounded-xl bg-red-500 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-red-600 disabled:opacity-50"
+                        >
+                          {busyKey === `delete-${post.postId}`
+                            ? '삭제 중...'
+                            : '강제 삭제 확인'}
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setDeletingPostId(null)
+                            setDeleteReason('')
+                          }}
+                          className="rounded-xl border border-gray-200 bg-white px-5 py-2.5 text-sm font-bold text-gray-500 hover:bg-gray-50"
+                        >
+                          취소
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </article>
+              )
+            })}
+          </div>
+        )}
+      </div>
+    </main>
+  )
+}
+
+export default AdminPage

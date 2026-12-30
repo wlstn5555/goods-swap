@@ -19,15 +19,21 @@ import NotificationsPage from './page/NotificationsPage'
 import FindIdPage from './page/FindIdPage'
 import FindPasswordPage from './page/FindPasswordPage'
 import UserShopPage from './page/UserShopPage'
+import AdminPage from './page/AdminPage'
 
 function App() {
   useEffect(() => {
     const token = getToken()
 
     if (token) {
-      fetchCurrentUser().catch(() => {
-        // 서버 연결 실패 시 기존 화면 실행은 유지
-      })
+      fetchCurrentUser()
+        .then(() => {
+          // 서버에서 받은 최신 정보(role 포함)를 화면에 반영
+          window.dispatchEvent(new Event('goods-swap-profile-update'))
+        })
+        .catch(() => {
+          // 서버 연결 실패 시 기존 화면 실행은 유지
+        })
     }
   }, [])
 
@@ -57,6 +63,7 @@ function App() {
             <Route path="/find-id" element={<FindIdPage />} />
             <Route path="/find-password" element={<FindPasswordPage />} />
             <Route path="/mypage" element={<MyPage />} />
+            <Route path="/admin" element={<AdminPage />} />
 
             <Route
               path="/notifications"

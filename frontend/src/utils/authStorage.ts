@@ -7,6 +7,7 @@ export type User = {
   birthDate?: string
   createdAt: string
   profileImage?: string | null
+  role?: string
 }
 
 export type CurrentUser = {
@@ -14,6 +15,7 @@ export type CurrentUser = {
   nickname: string
   email: string
   profileImage?: string | null
+  role?: string
 }
 
 const USERS_KEY = 'goods-swap-users'
@@ -154,6 +156,7 @@ export async function login(
     nickname: data.nickname,
     email: data.email,
     profileImage: null,
+    role: data.role ?? 'USER',
   }
 
   saveToken(data.token)
@@ -211,6 +214,7 @@ export async function fetchCurrentUser(): Promise<CurrentUser> {
     nickname: data.nickname,
     email: data.email,
     profileImage: data.profileImage || null,
+    role: data.role ?? 'USER',
   }
 
   localStorage.setItem(
@@ -254,6 +258,7 @@ export async function updateProfile(
     nickname: data.nickname,
     email: data.email,
     profileImage: data.profileImage || null,
+    role: data.role ?? getCurrentUser()?.role ?? 'USER',
   }
 
   localStorage.setItem(
@@ -356,6 +361,7 @@ export function getUserById(userId: number): CurrentUser | null {
     nickname: user.nickname,
     email: user.email,
     profileImage: user.profileImage ?? null,
+    role: user.role ?? 'USER',
   }
 }
 

@@ -9,6 +9,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 @CrossOrigin(origins = "http://localhost:5173")
@@ -55,7 +56,8 @@ public class UserController {
                             "message", "회원가입 성공!",
                             "id", user.getId(),
                             "nickname", user.getNickname(),
-                            "email", user.getEmail()));
+                            "email", user.getEmail(),
+                            "role", user.effectiveRole()));
 
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest()
@@ -89,6 +91,7 @@ public class UserController {
                             "id", user.getId(),
                             "nickname", user.getNickname(),
                             "email", user.getEmail(),
+                            "role", user.effectiveRole(),
                             "token", token));
 
         } catch (IllegalArgumentException e) {
@@ -123,6 +126,7 @@ public class UserController {
                             "id", user.getId(),
                             "nickname", user.getNickname(),
                             "email", user.getEmail(),
+                            "role", user.effectiveRole(),
                             "birthDate", user.getBirthDate() == null
                                     ? ""
                                     : user.getBirthDate().toString(),
@@ -164,14 +168,17 @@ public class UserController {
                     nickname,
                     profileImage);
 
-            return ResponseEntity.ok(Map.of(
-                    "message", "프로필이 변경되었습니다.",
-                    "id", user.getId(),
-                    "nickname", user.getNickname(),
-                    "email", user.getEmail(),
-                    "profileImage", user.getProfileImage() == null
-                            ? ""
-                            : user.getProfileImage()));
+            Map<String, Object> result = new LinkedHashMap<>();
+            result.put("message", "프로필이 변경되었습니다.");
+            result.put("id", user.getId());
+            result.put("nickname", user.getNickname());
+            result.put("email", user.getEmail());
+            result.put("role", user.effectiveRole());
+            result.put("profileImage", user.getProfileImage() == null
+                    ? ""
+                    : user.getProfileImage());
+
+            return ResponseEntity.ok(result);
 
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest()

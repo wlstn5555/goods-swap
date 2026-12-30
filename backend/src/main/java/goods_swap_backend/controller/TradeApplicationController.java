@@ -49,20 +49,60 @@ public class TradeApplicationController {
         return userService.getUserInfo(email);
     }
 
+    // 오류 메시지별 HTTP 상태 코드
+    private HttpStatus resolveStatus(String message) {
+        if (message == null) {
+            return HttpStatus.BAD_REQUEST;
+        }
+
+        switch (message) {
+            case "로그인이 필요합니다.":
+            case "유효하지 않은 로그인 토큰입니다.":
+            case "회원 정보를 찾을 수 없습니다.":
+                return HttpStatus.UNAUTHORIZED;
+            case "게시글 작성자만 신청 목록을 조회할 수 있습니다.":
+            case "게시글 작성자만 신청을 수락할 수 있습니다.":
+            case "게시글 작성자만 신청을 거절할 수 있습니다.":
+            case "채팅방 접근 권한이 없습니다.":
+                return HttpStatus.FORBIDDEN;
+            case "게시글을 찾을 수 없습니다.":
+            case "선택한 신청을 찾을 수 없습니다.":
+            case "신청을 찾을 수 없습니다.":
+            case "교환 신청을 찾을 수 없습니다.":
+                return HttpStatus.NOT_FOUND;
+            case "이미 신청한 게시글입니다.":
+                return HttpStatus.CONFLICT;
+            default:
+                return HttpStatus.BAD_REQUEST;
+        }
+    }
+
+    private ResponseEntity<Map<String, String>> errorResponse(
+            String message,
+            String fallback) {
+        String resolvedMessage = (message != null && !message.isBlank())
+                ? message
+                : fallback;
+
+        return ResponseEntity.status(resolveStatus(resolvedMessage))
+                .body(Map.of("message", resolvedMessage));
+    }
+
     // 게시글별 신청 목록
     @GetMapping("/post/{postId}")
     public ResponseEntity<?> getApplicationsByPost(
             @PathVariable Long postId,
-            @RequestHeader("Authorization") String authorization) {
+            @RequestHeader(value = "Authorization", required = false) String authorization) {
         try {
             User user = getLoggedInUser(authorization);
 
             List<TradeApplication> applications = applicationService.getApplicationsByPost(postId, user.getId());
 
             return ResponseEntity.ok(applications);
+        } catch (IllegalArgumentException e) {
+            return errorResponse(e.getMessage(), "신청 목록을 불러오지 못했습니다.");
         } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body(e.getMessage());
+            return errorResponse(e.getMessage(), "신청 목록을 불러오지 못했습니다.");
         }
     }
 
@@ -74,29 +114,25 @@ public class TradeApplicationController {
             return ResponseEntity.ok(
                     Map.of("count", applicationService.getApplicationCountByPost(postId)));
         } catch (IllegalArgumentException e) {
-            HttpStatus status = "게시글을 찾을 수 없습니다.".equals(e.getMessage())
-                    ? HttpStatus.NOT_FOUND
-                    : HttpStatus.BAD_REQUEST;
-            return ResponseEntity.status(status)
-                    .body(Map.of("message", e.getMessage() != null ? e.getMessage() : "요청 처리에 실패했습니다."));
+            return errorResponse(e.getMessage(), "교환 신청 개수를 불러오지 못했습니다.");
         } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body(Map.of("message", e.getMessage() != null ? e.getMessage() : "요청 처리에 실패했습니다."));
+            return errorResponse(e.getMessage(), "교환 신청 개수를 불러오지 못했습니다.");
         }
     }
 
     // 내가 신청한 목록
     @GetMapping("/my")
     public ResponseEntity<?> getMyApplications(
-            @RequestHeader("Authorization") String authorization) {
+            @RequestHeader(value = "Authorization", required = false) String authorization) {
         try {
             User user = getLoggedInUser(authorization);
 
             return ResponseEntity.ok(
                     applicationService.getApplicationsByUser(user.getId()));
+        } catch (IllegalArgumentException e) {
+            return errorResponse(e.getMessage(), "신청 목록을 불러오지 못했습니다.");
         } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body(e.getMessage());
+            return errorResponse(e.getMessage(), "신청 목록을 불러오지 못했습니다.");
         }
     }
 
@@ -105,7 +141,7 @@ public class TradeApplicationController {
     public ResponseEntity<?> createApplication(
             @PathVariable Long postId,
             @RequestBody TradeApplication application,
-            @RequestHeader("Authorization") String authorization) {
+            @RequestHeader(value = "Authorization", required = false) String authorization) {
         try {
             User user = getLoggedInUser(authorization);
 
@@ -116,9 +152,10 @@ public class TradeApplicationController {
                     application);
 
             return ResponseEntity.status(HttpStatus.CREATED).body(saved);
+        } catch (IllegalArgumentException e) {
+            return errorResponse(e.getMessage(), "교환 신청에 실패했습니다.");
         } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body(e.getMessage());
+            return errorResponse(e.getMessage(), "교환 신청에 실패했습니다.");
         }
     }
 
@@ -127,16 +164,17 @@ public class TradeApplicationController {
     public ResponseEntity<?> acceptApplication(
             @PathVariable Long postId,
             @PathVariable Long applicationId,
-            @RequestHeader("Authorization") String authorization) {
+            @RequestHeader(value = "Authorization", required = false) String authorization) {
         try {
             User user = getLoggedInUser(authorization);
 
             return ResponseEntity.ok(
                     applicationService.acceptApplication(
                             postId, applicationId, user.getId()));
+        } catch (IllegalArgumentException e) {
+            return errorResponse(e.getMessage(), "신청 수락에 실패했습니다.");
         } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body(e.getMessage());
+            return errorResponse(e.getMessage(), "신청 수락에 실패했습니다.");
         }
     }
 
@@ -145,16 +183,17 @@ public class TradeApplicationController {
     public ResponseEntity<?> rejectApplication(
             @PathVariable Long postId,
             @PathVariable Long applicationId,
-            @RequestHeader("Authorization") String authorization) {
+            @RequestHeader(value = "Authorization", required = false) String authorization) {
         try {
             User user = getLoggedInUser(authorization);
 
             return ResponseEntity.ok(
                     applicationService.rejectApplication(
                             postId, applicationId, user.getId()));
+        } catch (IllegalArgumentException e) {
+            return errorResponse(e.getMessage(), "신청 거절에 실패했습니다.");
         } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body(e.getMessage());
+            return errorResponse(e.getMessage(), "신청 거절에 실패했습니다.");
         }
     }
 
@@ -162,7 +201,7 @@ public class TradeApplicationController {
     @GetMapping("/{applicationId}/chat")
     public ResponseEntity<?> getApplicationForChat(
             @PathVariable Long applicationId,
-            @RequestHeader("Authorization") String authorization) {
+            @RequestHeader(value = "Authorization", required = false) String authorization) {
         try {
             User user = getLoggedInUser(authorization);
 
@@ -170,9 +209,10 @@ public class TradeApplicationController {
                     applicationService.getApplicationForChat(
                             applicationId,
                             user.getId()));
+        } catch (IllegalArgumentException e) {
+            return errorResponse(e.getMessage(), "신청 정보를 불러오지 못했습니다.");
         } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body(e.getMessage());
+            return errorResponse(e.getMessage(), "신청 정보를 불러오지 못했습니다.");
         }
     }
 }

@@ -42,6 +42,11 @@ public class User {
     @Column(name = "suspended_until")
     private LocalDateTime suspendedUntil;
 
+    // 권한: USER(일반 회원) / ADMIN(관리자)
+    // 기존 DB row는 NULL일 수 있으므로 effectiveRole()으로 "USER" 취급한다.
+    @Column(length = 20)
+    private String role = "USER";
+
     public User() {
     }
 
@@ -126,6 +131,14 @@ public class User {
         this.suspendedUntil = suspendedUntil;
     }
 
+    public String getRole() {
+        return role;
+    }
+
+    public void setRole(String role) {
+        this.role = role;
+    }
+
     // 기존 DB row의 NULL 값을 안전하게 처리하는 도우미들 (JSON에는 노출되지 않음)
     public String effectiveAccountStatus() {
         return (accountStatus == null || accountStatus.isBlank())
@@ -135,5 +148,15 @@ public class User {
 
     public int effectiveViolationCount() {
         return violationCount == null ? 0 : violationCount;
+    }
+
+    public String effectiveRole() {
+        return (role != null && "ADMIN".equalsIgnoreCase(role.trim()))
+                ? "ADMIN"
+                : "USER";
+    }
+
+    public boolean isAdmin() {
+        return "ADMIN".equals(effectiveRole());
     }
 }
