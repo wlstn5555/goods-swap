@@ -2,25 +2,39 @@
 package goods_swap_backend.service;
 
 import goods_swap_backend.entity.TradePost;
+import goods_swap_backend.entity.User;
 import goods_swap_backend.repository.TradePostRepository;
+import goods_swap_backend.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 @Service
 public class TradePostService {
 
-    private final TradePostRepository tradePostRepository;
+    private static final DateTimeFormatter DATE_TIME_FORMATTER =
+            DateTimeFormatter.ofPattern("yyyy년 M월 d일 HH:mm");
 
-    public TradePostService(TradePostRepository tradePostRepository) {
+    private final TradePostRepository tradePostRepository;
+    private final UserRepository userRepository;
+
+    public TradePostService(
+            TradePostRepository tradePostRepository,
+            UserRepository userRepository) {
         this.tradePostRepository = tradePostRepository;
+        this.userRepository = userRepository;
     }
 
-    // 전체 게시글 조회
+    // 전체 게시글 조회 (숨김·삭제 게시글 제외)
     @Transactional(readOnly = true)
     public List<TradePost> getAllPosts() {
-        return tradePostRepository.findAllByOrderByCreatedAtDesc();
+        return tradePostRepository.findAllByOrderByCreatedAtDesc()
+                .stream()
+                .filter(post -> !post.hiddenOrDeleted())
+                .toList();
     }
 
     // 게시글 상세 조회
@@ -37,18 +51,27 @@ public class TradePostService {
         return tradePostRepository.findByUserIdOrderByCreatedAtDesc(userId);
     }
 
-    // 카테고리별 게시글 조회
+    // 카테고리별 게시글 조회 (숨김·삭제 게시글 제외)
     @Transactional(readOnly = true)
     public List<TradePost> getPostsByCategory(String category) {
-        return tradePostRepository.findByCategoryOrderByCreatedAtDesc(category);
+        return tradePostRepository.findByCategoryOrderByCreatedAtDesc(category)
+                .stream()
+                .filter(post -> !post.hiddenOrDeleted())
+                .toList();
     }
 
     // 게시글 등록
     @Transactional
     public TradePost createPost(TradePost post, Long userId, String nickname) {
+        validateAuthorCanWrite(userId);
+
         post.setId(null);
         post.setUserId(userId);
         post.setAuthorNickname(nickname);
+        post.setStatus("active");
+        post.setReportCount(0);
+        post.setModerationReason(null);
+        post.setModeratedAt(null);
 
         return tradePostRepository.save(post);
     }
@@ -91,5 +114,41 @@ public class TradePostService {
         }
 
         tradePostRepository.delete(post);
+    }
+
+    // 영구 정지 계정과 정지 기간이 남은 계정의 게시글 작성을 차단한다.
+    // 정지 기간이 지난 계정은 자동으로 active 상태로 복구한다.
+    private void validateAuthorCanWrite(Long userId) {
+        if (userId == null) {
+            return;
+        }
+
+        User user = userRepository.findById(userId).orElse(null);
+
+        if (user == null) {
+            return;
+        }
+
+        String accountStatus = user.effectiveAccountStatus();
+        LocalDateTime now = LocalDateTime.now();
+
+        if ("suspended".equals(accountStatus)) {
+            if (user.getSuspendedUntil() == null
+                    || !user.getSuspendedUntil().isAfter(now)) {
+                user.setAccountStatus("active");
+                user.setSuspendedUntil(null);
+                userRepository.save(user);
+                return;
+            }
+
+            throw new IllegalArgumentException(
+                    "계정이 정지되어 게시글을 작성할 수 없습니다. 정지 해제: "
+                            + user.getSuspendedUntil().format(DATE_TIME_FORMATTER));
+        }
+
+        if ("banned".equals(accountStatus)) {
+            throw new IllegalArgumentException(
+                    "영구 정지된 계정은 게시글을 작성할 수 없습니다.");
+        }
     }
 }

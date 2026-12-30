@@ -31,6 +31,17 @@ public class User {
     @Column(nullable = false)
     private LocalDateTime createdAt;
 
+    // 제재 이력: 삭제 처리된 게시글 수 / 계정 상태(active, suspended, banned) / 정지 해제 시각
+    // 기존 데이터는 NULL일 수 있으므로 서비스에서 null-safe로 처리한다.
+    @Column(name = "violation_count")
+    private Integer violationCount = 0;
+
+    @Column(name = "account_status", length = 20)
+    private String accountStatus = "active";
+
+    @Column(name = "suspended_until")
+    private LocalDateTime suspendedUntil;
+
     public User() {
     }
 
@@ -89,5 +100,40 @@ public class User {
 
     public LocalDateTime getCreatedAt() {
         return createdAt;
+    }
+
+    public Integer getViolationCount() {
+        return violationCount;
+    }
+
+    public void setViolationCount(Integer violationCount) {
+        this.violationCount = violationCount;
+    }
+
+    public String getAccountStatus() {
+        return accountStatus;
+    }
+
+    public void setAccountStatus(String accountStatus) {
+        this.accountStatus = accountStatus;
+    }
+
+    public LocalDateTime getSuspendedUntil() {
+        return suspendedUntil;
+    }
+
+    public void setSuspendedUntil(LocalDateTime suspendedUntil) {
+        this.suspendedUntil = suspendedUntil;
+    }
+
+    // 기존 DB row의 NULL 값을 안전하게 처리하는 도우미들 (JSON에는 노출되지 않음)
+    public String effectiveAccountStatus() {
+        return (accountStatus == null || accountStatus.isBlank())
+                ? "active"
+                : accountStatus;
+    }
+
+    public int effectiveViolationCount() {
+        return violationCount == null ? 0 : violationCount;
     }
 }

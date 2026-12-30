@@ -1,5 +1,5 @@
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   getMyNotifications,
@@ -7,36 +7,152 @@ import {
   markNotificationAsRead,
   type AppNotification,
 } from '../utils/notificationStorage'
+import {
+  fetchServerNotificationsApi,
+  markServerNotificationReadApi,
+  type ServerNotification,
+} from '../utils/reportApi'
+import { getToken } from '../utils/authStorage'
+
+type DisplayNotification = {
+  key: string
+  localId?: number
+  serverId?: number
+  type: string
+  title: string
+  message: string
+  link: string | null
+  isRead: boolean
+  createdAt: string
+  isServer: boolean
+}
 
 function NotificationsPage() {
   const navigate = useNavigate()
 
-  const [notifications, setNotifications] = useState<AppNotification[]>(
-    () => getMyNotifications(),
+  const [localNotifications, setLocalNotifications] = useState<
+    AppNotification[]
+  >(() => getMyNotifications())
+  const [serverNotifications, setServerNotifications] = useState<
+    ServerNotification[]
+  >([])
+
+  // 서버 DB 알림(신고·제재 알림) 불러오기
+  useEffect(() => {
+    const loadServerNotifications = async () => {
+      if (!getToken()) return
+
+      try {
+        const data = await fetchServerNotificationsApi()
+        setServerNotifications(data)
+      } catch (error) {
+        console.error('서버 알림 조회 실패:', error)
+      }
+    }
+
+    loadServerNotifications()
+  }, [])
+
+  const notifications: DisplayNotification[] = [
+    ...serverNotifications.map((notification) => ({
+      key: `server-${notification.id}`,
+      serverId: notification.id,
+      type: notification.type,
+      title: notification.title,
+      message: notification.message,
+      link: notification.link,
+      isRead: notification.isRead,
+      createdAt: notification.createdAt,
+      isServer: true,
+    })),
+    ...localNotifications.map((notification) => ({
+      key: `local-${notification.id}`,
+      localId: notification.id,
+      type: notification.type,
+      title: notification.title,
+      message: notification.message,
+      link: notification.link,
+      isRead: notification.isRead,
+      createdAt: notification.createdAt,
+      isServer: false,
+    })),
+  ].sort(
+    (a, b) =>
+      new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
   )
 
   const unreadCount = notifications.filter(
     (notification) => !notification.isRead,
   ).length
 
-  const handleRead = (notification: AppNotification) => {
-    markNotificationAsRead(notification.id)
+  const handleRead = async (notification: DisplayNotification) => {
+    if (notification.isServer && notification.serverId != null) {
+      const serverId = notification.serverId
 
-    setNotifications((previous) =>
-      previous.map((item) =>
-        item.id === notification.id
-          ? { ...item, isRead: true }
-          : item,
-      ),
-    )
+      if (!notification.isRead) {
+        try {
+          await markServerNotificationReadApi(serverId)
+        } catch (error) {
+          console.error('서버 알림 읽음 처리 실패:', error)
+        }
 
-    navigate(notification.link)
+        setServerNotifications((previous) =>
+          previous.map((item) =>
+            item.id === serverId ? { ...item, isRead: true } : item,
+          ),
+        )
+      }
+
+      if (notification.link) {
+        navigate(notification.link)
+      }
+      return
+    }
+
+    if (notification.localId != null) {
+      const localId = notification.localId
+
+      markNotificationAsRead(localId)
+
+      setLocalNotifications((previous) =>
+        previous.map((item) =>
+          item.id === localId ? { ...item, isRead: true } : item,
+        ),
+      )
+    }
+
+    if (notification.link) {
+      navigate(notification.link)
+    }
   }
 
-  const handleReadAll = () => {
+  const handleReadAll = async () => {
     markAllNotificationsAsRead()
 
-    setNotifications((previous) =>
+    setLocalNotifications((previous) =>
+      previous.map((item) => ({
+        ...item,
+        isRead: true,
+      })),
+    )
+
+    const unreadServerNotifications = serverNotifications.filter(
+      (notification) => !notification.isRead,
+    )
+
+    if (unreadServerNotifications.length === 0) return
+
+    await Promise.all(
+      unreadServerNotifications.map(async (notification) => {
+        try {
+          await markServerNotificationReadApi(notification.id)
+        } catch (error) {
+          console.error('서버 알림 읽음 처리 실패:', error)
+        }
+      }),
+    )
+
+    setServerNotifications((previous) =>
       previous.map((item) => ({
         ...item,
         isRead: true,
@@ -44,7 +160,7 @@ function NotificationsPage() {
     )
   }
 
-  const getNotificationIcon = (type: AppNotification['type']) => {
+  const getNotificationIcon = (type: string) => {
     switch (type) {
       case 'new_application':
         return '📩'
@@ -54,6 +170,16 @@ function NotificationsPage() {
         return '📌'
       case 'new_message':
         return '💬'
+      case 'new_jjim':
+        return '💗'
+      case 'report_hidden':
+        return '🙈'
+      case 'report_deleted':
+        return '🚫'
+      case 'account_suspended':
+        return '⏸️'
+      case 'account_banned':
+        return '⛔'
       default:
         return '🔔'
     }
@@ -85,7 +211,7 @@ function NotificationsPage() {
             </h1>
 
             <p className="mt-2 text-sm text-gray-500">
-              새로운 교환 소식을 확인해 보세요.
+              새로운 교환 소식과 운영정책 알림을 확인해 보세요.
             </p>
           </div>
 
@@ -116,7 +242,7 @@ function NotificationsPage() {
               아직 도착한 알림이 없어요.
             </h2>
             <p className="mt-2 text-sm text-gray-400">
-              새로운 교환 신청이나 소식이 도착하면 여기에 표시돼요.
+              새로운 교환 신청이나 운영 알림이 도착하면 여기에 표시돼요.
             </p>
 
             <Link
@@ -130,7 +256,7 @@ function NotificationsPage() {
           <div className="space-y-3">
             {notifications.map((notification) => (
               <button
-                key={notification.id}
+                key={notification.key}
                 type="button"
                 onClick={() => handleRead(notification)}
                 className={`flex w-full items-start gap-4 rounded-2xl border p-5 text-left transition hover:border-pink-200 hover:shadow-sm ${
