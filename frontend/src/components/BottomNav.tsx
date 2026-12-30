@@ -2,23 +2,40 @@
 import { useEffect, useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { getCurrentUser } from '../utils/authStorage'
-import { getUnreadMessageCount } from '../utils/chatStorage'
+import { fetchChatRoomsApi } from '../utils/chatApi'
 
 function BottomNav() {
   const location = useLocation()
-  const currentUser = getCurrentUser()
 
-  const [unreadCount, setUnreadCount] = useState(() =>
-    currentUser ? getUnreadMessageCount(currentUser.id) : 0,
-  )
+  const [unreadCount, setUnreadCount] = useState(0)
 
   useEffect(() => {
-    const refreshUnreadCount = () => {
+    let cancelled = false
+
+    const refreshUnreadCount = async () => {
       const user = getCurrentUser()
 
-      setUnreadCount(
-        user ? getUnreadMessageCount(user.id) : 0,
-      )
+      if (!user) {
+        if (!cancelled) {
+          setUnreadCount(0)
+        }
+        return
+      }
+
+      try {
+        const rooms = await fetchChatRoomsApi()
+
+        if (!cancelled) {
+          setUnreadCount(
+            rooms.reduce(
+              (total, room) => total + Number(room.unreadCount ?? 0),
+              0,
+            ),
+          )
+        }
+      } catch {
+        // 채팅방 목록을 불러오지 못하면 기존 배지 숫자를 유지한다.
+      }
     }
 
     refreshUnreadCount()
@@ -30,13 +47,17 @@ function BottomNav() {
 
     window.addEventListener('storage', refreshUnreadCount)
 
+    // 다른 기기에서 도착한 새 메시지도 배지에 반영되도록 주기적으로 갱신
+    const intervalId = window.setInterval(refreshUnreadCount, 15000)
+
     return () => {
+      cancelled = true
       window.removeEventListener(
         'goods-swap-chat-update',
         refreshUnreadCount,
       )
-
       window.removeEventListener('storage', refreshUnreadCount)
+      window.clearInterval(intervalId)
     }
   }, [location.pathname])
 

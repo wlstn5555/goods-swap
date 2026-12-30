@@ -2,7 +2,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { getApplicationsByPost } from '../utils/applicationStorage'
-import { getJjimPostIds, toggleJjim } from '../utils/jjimStorage'
+import { fetchMyJjimsApi, toggleJjimApi } from '../utils/jjimApi'
+import { createNotification } from '../utils/notificationStorage'
 import { getCurrentUser } from '../utils/authStorage'
 import type { TradePost } from '../utils/tradePostStorage'
 import { fetchTradePosts } from '../utils/tradePostApi'
@@ -65,9 +66,7 @@ function CategoryPage() {
   const [search, setSearch] = useState('')
   const [posts, setPosts] = useState<TradePost[]>([])
   const [isLoading, setIsLoading] = useState(true)
-  const [jjimPostIds, setJjimPostIds] = useState<number[]>(() =>
-    getJjimPostIds(),
-  )
+  const [jjimPostIds, setJjimPostIds] = useState<number[]>([])
 
   // 백엔드에서 게시글 불러오기
   useEffect(() => {
@@ -77,6 +76,9 @@ function CategoryPage() {
 
         const data = await fetchTradePosts()
         setPosts(data)
+
+        const jjimIds = await fetchMyJjimsApi().catch(() => [])
+        setJjimPostIds(jjimIds)
       } catch (error) {
         console.error('카테고리 게시글 조회 실패:', error)
         alert('게시글을 불러오지 못했어요. 다시 시도해 주세요.')
@@ -110,7 +112,7 @@ function CategoryPage() {
     : undefined
 
   // 찜하기
-  const handleJjim = (postId: number) => {
+  const handleJjim = async (postId: number) => {
     const user = getCurrentUser()
 
     if (!user) {
@@ -120,15 +122,36 @@ function CategoryPage() {
     }
 
     try {
-      const isAdded = toggleJjim(postId)
+      const result = await toggleJjimApi(postId)
 
       setJjimPostIds((previous) =>
-        isAdded
-          ? [...previous, postId]
+        result.jjimed
+          ? previous.includes(postId)
+            ? previous
+            : [...previous, postId]
           : previous.filter((id) => id !== postId),
       )
-    } catch {
-      alert('찜 처리에 실패했어요. 다시 시도해 주세요.')
+
+      // 새로 찜한 경우에만 게시글 작성자에게 익명 알림
+      if (result.jjimed) {
+        const targetPost = posts.find((post) => post.id === postId)
+
+        if (targetPost?.userId && targetPost.userId !== user.id) {
+          createNotification({
+            userId: targetPost.userId,
+            type: 'new_jjim',
+            title: '새로운 찜 알림',
+            message: '누군가 회원님의 게시글을 찜했어요!',
+            link: `/product/${postId}`,
+          })
+        }
+      }
+    } catch (error) {
+      alert(
+        error instanceof Error
+          ? error.message
+          : '찜 처리에 실패했어요. 다시 시도해 주세요.',
+      )
     }
   }
 

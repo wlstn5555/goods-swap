@@ -2,18 +2,16 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 
-import { getCurrentUser, getUserById } from '../utils/authStorage'
-import { getApplications } from '../utils/applicationStorage'
-import { getMatches } from '../utils/matchStorage'
-import { getTradePostById } from '../utils/tradePostStorage'
+import { getCurrentUser } from '../utils/authStorage'
+import { fetchChatRoomsApi, type ChatRoom } from '../utils/chatApi'
 
-import {
-  getMessagesByApplication,
-  getUnreadMessageCountByApplication,
-} from '../utils/chatStorage'
+function formatChatTime(dateString?: string | null) {
+  if (!dateString) return ''
 
-function formatChatTime(dateString: string) {
   const date = new Date(dateString)
+
+  if (Number.isNaN(date.getTime())) return ''
+
   const now = new Date()
 
   const isToday =
@@ -49,6 +47,8 @@ function formatChatTime(dateString: string) {
 function ChatsPage() {
   const currentUser = getCurrentUser()
 
+  const [chatRooms, setChatRooms] = useState<ChatRoom[]>([])
+  const [isLoading, setIsLoading] = useState(true)
   const [refreshKey, setRefreshKey] = useState(0)
 
   useEffect(() => {
@@ -66,6 +66,42 @@ function ChatsPage() {
       window.removeEventListener('goods-swap-profile-update', refresh)
     }
   }, [])
+
+  useEffect(() => {
+    if (!currentUser) return
+
+    let cancelled = false
+
+    const loadChatRooms = async () => {
+      try {
+        const rooms = await fetchChatRoomsApi()
+
+        if (!cancelled) {
+          setChatRooms(rooms)
+        }
+      } catch (error) {
+        console.error('채팅방 목록 조회 실패:', error)
+
+        if (!cancelled) {
+          setChatRooms([])
+        }
+      } finally {
+        if (!cancelled) {
+          setIsLoading(false)
+        }
+      }
+    }
+
+    loadChatRooms()
+
+    // 다른 기기에서 보낸 새 메시지도 반영되도록 10초 간격으로 갱신
+    const intervalId = window.setInterval(loadChatRooms, 10000)
+
+    return () => {
+      cancelled = true
+      window.clearInterval(intervalId)
+    }
+  }, [currentUser?.id, refreshKey])
 
   if (!currentUser) {
     return (
@@ -90,69 +126,19 @@ function ChatsPage() {
     )
   }
 
-  const matches = getMatches()
-  const applications = getApplications()
+  const sortedRooms = [...chatRooms].sort((a, b) => {
+    if (a.unreadCount > 0 && b.unreadCount === 0) return -1
+    if (a.unreadCount === 0 && b.unreadCount > 0) return 1
 
-  const chatRooms = matches
-    .map((match) => {
-      const post = getTradePostById(match.postId)
+    const aTime = new Date(
+      a.lastMessageAt ?? a.applicationCreatedAt ?? 0,
+    ).getTime()
+    const bTime = new Date(
+      b.lastMessageAt ?? b.applicationCreatedAt ?? 0,
+    ).getTime()
 
-      const application = applications.find(
-        (item) => item.id === match.applicationId,
-      )
-
-      if (!post || !application) return null
-
-      const isOwner = post.userId === currentUser.id
-      const isApplicant = application.userId === currentUser.id
-
-      if (!isOwner && !isApplicant) return null
-
-      const messages = getMessagesByApplication(match.applicationId)
-      const lastMessage = messages[messages.length - 1]
-
-      const otherUserId = isOwner
-        ? application.userId
-        : post.userId
-
-      const otherUser =
-        typeof otherUserId === 'number'
-          ? getUserById(otherUserId)
-          : null
-
-      const otherNickname = otherUser?.nickname ?? (
-        isOwner
-          ? application.nickname
-          : post.authorNickname ?? '게시글 작성자'
-      )
-
-      const unreadCount = getUnreadMessageCountByApplication(
-        currentUser.id,
-        match.applicationId,
-      )
-
-      return {
-        applicationId: match.applicationId,
-        postTitle: post.title,
-        otherNickname,
-        profileImage: otherUser?.profileImage ?? null,
-        lastMessage,
-        unreadCount,
-        createdAt: lastMessage?.createdAt ?? match.createdAt,
-      }
-    })
-    .filter((room) => room !== null)
-    .sort((a, b) => {
-      if (a.unreadCount > 0 && b.unreadCount === 0) return -1
-      if (a.unreadCount === 0 && b.unreadCount > 0) return 1
-
-      return (
-        new Date(b.createdAt).getTime() -
-        new Date(a.createdAt).getTime()
-      )
-    })
-
-  void refreshKey
+    return bTime - aTime
+  })
 
   return (
     <div className="mx-auto min-h-[70vh] max-w-4xl px-5 py-10">
@@ -170,7 +156,11 @@ function ChatsPage() {
         </p>
       </div>
 
-      {chatRooms.length === 0 ? (
+      {isLoading ? (
+        <div className="rounded-3xl border border-pink-100 bg-white px-5 py-20 text-center text-sm text-gray-400">
+          채팅방 목록을 불러오는 중이에요...
+        </div>
+      ) : sortedRooms.length === 0 ? (
         <div className="rounded-3xl border border-pink-100 bg-white px-5 py-20 text-center">
           <p className="text-6xl">💌</p>
 
@@ -191,16 +181,16 @@ function ChatsPage() {
         </div>
       ) : (
         <div className="overflow-hidden rounded-3xl border border-pink-100 bg-white">
-          {chatRooms.map((room) => (
+          {sortedRooms.map((room) => (
             <Link
               key={room.applicationId}
               to={`/chat/${room.applicationId}`}
               className="flex items-center gap-4 border-b border-pink-50 p-5 transition hover:bg-pink-50/60 last:border-b-0"
             >
-              {room.profileImage ? (
+              {room.partnerProfileImage ? (
                 <img
-                  src={room.profileImage}
-                  alt={`${room.otherNickname} 프로필`}
+                  src={room.partnerProfileImage}
+                  alt={`${room.partnerNickname} 프로필`}
                   className="h-14 w-14 shrink-0 rounded-full border border-pink-100 object-cover"
                 />
               ) : (
@@ -212,11 +202,13 @@ function ChatsPage() {
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-3">
                   <h3 className="truncate font-black text-[#51434A]">
-                    {room.otherNickname}
+                    {room.partnerNickname}
                   </h3>
 
                   <span className="shrink-0 text-xs text-gray-400">
-                    {formatChatTime(room.createdAt)}
+                    {formatChatTime(
+                      room.lastMessageAt ?? room.applicationCreatedAt,
+                    )}
                   </span>
                 </div>
 
@@ -226,7 +218,10 @@ function ChatsPage() {
 
                 <p className="mt-1 truncate text-sm text-gray-400">
                   {room.lastMessage
-                    ? `${room.lastMessage.senderNickname}: ${room.lastMessage.text}`
+                    ? `${
+                        room.lastMessageSenderNickname ??
+                        room.partnerNickname
+                      }: ${room.lastMessage}`
                     : '대화를 시작해 보세요!'}
                 </p>
               </div>
