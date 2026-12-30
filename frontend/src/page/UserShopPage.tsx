@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router-dom'
 
 import { fetchUserShopApi, type UserShop } from '../utils/shopApi'
 import { getCurrentUser } from '../utils/authStorage'
+import { isTradeCompleted } from '../utils/tradePostStorage'
 
 const categoryNames: Record<string, string> = {
   chiikawa: '치이카와',
@@ -291,8 +292,14 @@ function UserShopPage() {
                 <Link
                   key={post.id}
                   to={`/product/${post.id}`}
-                  className="block overflow-hidden rounded-3xl border border-pink-100 bg-white transition hover:-translate-y-1 hover:shadow-lg"
+                  className="relative block overflow-hidden rounded-3xl border border-pink-100 bg-white transition hover:-translate-y-1 hover:shadow-lg"
                 >
+                  {isTradeCompleted(post) && (
+                    <span className="pointer-events-none absolute left-3 top-3 z-10 rounded-full bg-[#493C42] px-2.5 py-1 text-[11px] font-bold text-white shadow-sm">
+                      교환 완료
+                    </span>
+                  )}
+
                   <div
                     className={`flex aspect-square items-center justify-center overflow-hidden ${
                       categoryColors[post.category] ?? 'bg-pink-100'

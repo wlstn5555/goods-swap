@@ -1,7 +1,7 @@
 
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import type { TradePost } from '../utils/tradePostStorage'
+import { isTradeCompleted, type TradePost } from '../utils/tradePostStorage'
 import { fetchTradePosts } from '../utils/tradePostApi'
 import { getApplicationsByPost } from '../utils/applicationStorage'
 import {
@@ -266,6 +266,12 @@ function HomePage() {
                   key={post.id}
                   className="relative overflow-hidden rounded-3xl border border-pink-100 bg-white transition hover:-translate-y-1 hover:shadow-lg"
                 >
+                  {isTradeCompleted(post) && (
+                    <span className="pointer-events-none absolute left-3 top-3 z-10 rounded-full bg-[#493C42] px-2.5 py-1 text-[11px] font-bold text-white shadow-sm">
+                      교환 완료
+                    </span>
+                  )}
+
                   <Link
                     to={`/product/${post.id}`}
                     className="block"

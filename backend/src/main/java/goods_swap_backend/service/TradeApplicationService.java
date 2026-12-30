@@ -2,9 +2,11 @@
 package goods_swap_backend.service;
 
 import goods_swap_backend.entity.TradeApplication;
+import goods_swap_backend.entity.TradeMatch;
 import goods_swap_backend.entity.TradePost;
 import goods_swap_backend.entity.User;
 import goods_swap_backend.repository.TradeApplicationRepository;
+import goods_swap_backend.repository.TradeMatchRepository;
 import goods_swap_backend.repository.TradePostRepository;
 import goods_swap_backend.repository.UserRepository;
 import org.springframework.stereotype.Service;
@@ -23,14 +25,17 @@ public class TradeApplicationService {
         private final TradeApplicationRepository applicationRepository;
         private final TradePostRepository postRepository;
         private final UserRepository userRepository;
+        private final TradeMatchRepository matchRepository;
 
         public TradeApplicationService(
                         TradeApplicationRepository applicationRepository,
                         TradePostRepository postRepository,
-                        UserRepository userRepository) {
+                        UserRepository userRepository,
+                        TradeMatchRepository matchRepository) {
                 this.applicationRepository = applicationRepository;
                 this.postRepository = postRepository;
                 this.userRepository = userRepository;
+                this.matchRepository = matchRepository;
         }
 
         // 특정 게시글의 신청 목록 조회
@@ -89,6 +94,18 @@ public class TradeApplicationService {
 
                         throw new IllegalArgumentException(
                                         "신고 누적으로 숨김 처리된 게시글에는 교환을 신청할 수 없습니다.");
+                }
+
+                // 이미 교환이 완료된 게시글에는 새로 신청할 수 없다.
+                boolean tradeCompleted = post.getId() == null
+                                ? false
+                                : matchRepository.findByPostId(post.getId())
+                                                .map(TradeMatch::hasCompleted)
+                                                .orElse(false);
+
+                if (tradeCompleted) {
+                        throw new IllegalArgumentException(
+                                        "이미 교환이 완료된 게시글입니다.");
                 }
 
                 if (post.getUserId().equals(userId)) {

@@ -5,7 +5,7 @@ import { getApplicationsByPost } from '../utils/applicationStorage'
 import { fetchMyJjimsApi, toggleJjimApi } from '../utils/jjimApi'
 import { createNotification } from '../utils/notificationStorage'
 import { getCurrentUser } from '../utils/authStorage'
-import type { TradePost } from '../utils/tradePostStorage'
+import { isTradeCompleted, type TradePost } from '../utils/tradePostStorage'
 import { fetchTradePosts } from '../utils/tradePostApi'
 
 const categoryData: Record<
@@ -272,6 +272,12 @@ function CategoryPage() {
                     key={product.id}
                     className="group relative overflow-hidden rounded-3xl border border-pink-100 bg-white transition hover:-translate-y-1 hover:shadow-lg"
                   >
+                    {isTradeCompleted(product) && (
+                      <span className="pointer-events-none absolute left-3 top-3 z-10 rounded-full bg-[#493C42] px-2.5 py-1 text-[11px] font-bold text-white shadow-sm">
+                        교환 완료
+                      </span>
+                    )}
+
                     <Link
                       to={`/product/${product.id}`}
                       className="block"

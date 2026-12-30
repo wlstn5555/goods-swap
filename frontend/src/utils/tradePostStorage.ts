@@ -17,9 +17,18 @@ export type TradePost = {
   createdAt: string
   // 운영 상태: active(정상) / hidden(숨김) / deleted(삭제)
   status?: string
+  // 교환 완료 여부: 연결된 교환 매칭(trade_matches)이 completed이면 true
+  tradeCompleted?: boolean
   reportCount?: number
   moderationReason?: string | null
   moderatedAt?: string | null
+}
+
+// 교환 완료된 게시글 여부 (서버가 내려주는 tradeCompleted 기준, status === 'completed'도 허용)
+export function isTradeCompleted(
+  post: Pick<TradePost, 'tradeCompleted' | 'status'>,
+): boolean {
+  return post.tradeCompleted === true || post.status === 'completed'
 }
 
 const STORAGE_KEY = 'goods-swap-posts'

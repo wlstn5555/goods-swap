@@ -21,46 +21,67 @@ public class TradePostService {
     private final TradePostRepository tradePostRepository;
     private final UserRepository userRepository;
     private final KeywordAlertService keywordAlertService;
+    private final TradeCompletionService tradeCompletionService;
 
     public TradePostService(
             TradePostRepository tradePostRepository,
             UserRepository userRepository,
-            KeywordAlertService keywordAlertService) {
+            KeywordAlertService keywordAlertService,
+            TradeCompletionService tradeCompletionService) {
         this.tradePostRepository = tradePostRepository;
         this.userRepository = userRepository;
         this.keywordAlertService = keywordAlertService;
+        this.tradeCompletionService = tradeCompletionService;
     }
 
-    // 전체 게시글 조회 (숨김·삭제 게시글 제외)
+    // 전체 게시글 조회 (숨김·삭제 게시글 제외, 교환 완료 게시글은 유지)
     @Transactional(readOnly = true)
     public List<TradePost> getAllPosts() {
-        return tradePostRepository.findAllByOrderByCreatedAtDesc()
+        List<TradePost> posts = tradePostRepository.findAllByOrderByCreatedAtDesc()
                 .stream()
                 .filter(post -> !post.hiddenOrDeleted())
                 .toList();
+
+        tradeCompletionService.markCompleted(posts);
+
+        return posts;
     }
 
-    // 게시글 상세 조회
+    // 게시글 상세 조회 (교환 완료 게시글도 정상 조회)
     @Transactional(readOnly = true)
     public TradePost getPost(Long id) {
-        return tradePostRepository.findById(id)
+        TradePost post = tradePostRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException(
                         "게시글을 찾을 수 없습니다."));
+
+        tradeCompletionService.markCompleted(post);
+
+        return post;
     }
 
     // 회원별 게시글 조회
     @Transactional(readOnly = true)
     public List<TradePost> getPostsByUser(Long userId) {
-        return tradePostRepository.findByUserIdOrderByCreatedAtDesc(userId);
+        List<TradePost> posts =
+                tradePostRepository.findByUserIdOrderByCreatedAtDesc(userId);
+
+        tradeCompletionService.markCompleted(posts);
+
+        return posts;
     }
 
-    // 카테고리별 게시글 조회 (숨김·삭제 게시글 제외)
+    // 카테고리별 게시글 조회 (숨김·삭제 게시글 제외, 교환 완료 게시글은 유지)
     @Transactional(readOnly = true)
     public List<TradePost> getPostsByCategory(String category) {
-        return tradePostRepository.findByCategoryOrderByCreatedAtDesc(category)
-                .stream()
-                .filter(post -> !post.hiddenOrDeleted())
-                .toList();
+        List<TradePost> posts =
+                tradePostRepository.findByCategoryOrderByCreatedAtDesc(category)
+                        .stream()
+                        .filter(post -> !post.hiddenOrDeleted())
+                        .toList();
+
+        tradeCompletionService.markCompleted(posts);
+
+        return posts;
     }
 
     // 게시글 등록
@@ -72,6 +93,7 @@ public class TradePostService {
         post.setUserId(userId);
         post.setAuthorNickname(nickname);
         post.setStatus("active");
+        post.setTradeCompleted(false);
         post.setReportCount(0);
         post.setModerationReason(null);
         post.setModeratedAt(null);
@@ -112,6 +134,7 @@ public class TradePostService {
         post.setLocation(updatedPost.getLocation());
         post.setImages(updatedPost.getImages());
 
+        // getPost에서 채운 tradeCompleted는 그대로 유지된다.
         return tradePostRepository.save(post);
     }
 
