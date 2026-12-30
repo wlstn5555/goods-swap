@@ -23,6 +23,7 @@ import {
   sanitizeOpenChatUrl,
   validateOpenChatUrl,
 } from '../utils/openChatUrl'
+import { compressImageToDataUrl } from '../utils/imageCompress'
 
 function MyPage() {
   const navigate = useNavigate()
@@ -123,7 +124,7 @@ function MyPage() {
     setIsEditingProfile(true)
   }
 
-  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
 
     if (!file) return
@@ -140,19 +141,17 @@ function MyPage() {
       return
     }
 
-    const reader = new FileReader()
+    try {
+      const dataUrl = await compressImageToDataUrl(file, {
+        maxDimension: 512,
+        quality: 0.8,
+      })
 
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setEditProfileImage(reader.result)
-      }
-    }
-
-    reader.onerror = () => {
+      setEditProfileImage(dataUrl)
+    } catch {
       alert('이미지를 불러오지 못했어요.')
     }
 
-    reader.readAsDataURL(file)
     e.target.value = ''
   }
 

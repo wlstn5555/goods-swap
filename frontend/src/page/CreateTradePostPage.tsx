@@ -7,6 +7,7 @@ import {
   updateTradePost,
 } from '../utils/tradePostApi'
 import { getCurrentUser } from '../utils/authStorage'
+import { compressImageToDataUrl } from '../utils/imageCompress'
 import type { TradePost } from '../utils/tradePostStorage'
 
 function CreateTradePostPage() {
@@ -94,26 +95,7 @@ function CreateTradePostPage() {
 
     try {
       const newImages = await Promise.all(
-        files.map(
-          (file) =>
-            new Promise<string>((resolve, reject) => {
-              const reader = new FileReader()
-
-              reader.onload = () => {
-                if (typeof reader.result === 'string') {
-                  resolve(reader.result)
-                } else {
-                  reject(new Error('이미지를 읽지 못했어요.'))
-                }
-              }
-
-              reader.onerror = () => {
-                reject(new Error('이미지를 읽지 못했어요.'))
-              }
-
-              reader.readAsDataURL(file)
-            }),
-        ),
+        files.map((file) => compressImageToDataUrl(file)),
       )
 
       setImages((prev) => [...prev, ...newImages])
