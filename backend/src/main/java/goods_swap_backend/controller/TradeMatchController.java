@@ -11,6 +11,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 @RestController
@@ -131,6 +132,43 @@ public class TradeMatchController {
         } catch (IllegalArgumentException e) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN)
                     .body(Map.of("message", e.getMessage()));
+        }
+    }
+
+    // 매칭 단건 조회 (신청 ID 기준, 매칭 당사자 전용 오픈채팅 링크 포함)
+    // 로그인한 매칭 당사자(게시글 작성자 또는 매칭된 신청자) 본인만 조회할 수 있다.
+    @GetMapping("/by-application/{applicationId}")
+    public ResponseEntity<?> getMatchByApplication(
+            @PathVariable Long applicationId,
+            @RequestHeader(value = "Authorization", required = false) String authorization) {
+
+        try {
+            User user = getLoggedInUser(authorization);
+
+            TradeMatchService.MatchWithOpenChat result = matchService
+                    .getMatchByApplication(applicationId, user.getId());
+
+            TradeMatch match = result.match();
+
+            Map<String, Object> response = new LinkedHashMap<>();
+            response.put("id", match.getId());
+            response.put("postId", match.getPostId());
+            response.put("applicationId", match.getApplicationId());
+            response.put("status", match.getStatus());
+            response.put("completedAt", match.getCompletedAt());
+            response.put("ownerTrackingCarrier", match.getOwnerTrackingCarrier());
+            response.put("ownerTrackingNumber", match.getOwnerTrackingNumber());
+            response.put("applicantTrackingCarrier", match.getApplicantTrackingCarrier());
+            response.put("applicantTrackingNumber", match.getApplicantTrackingNumber());
+            response.put("createdAt", match.getCreatedAt());
+            response.put("myOpenChatUrl", result.myOpenChatUrl());
+            response.put("partnerOpenChatUrl", result.partnerOpenChatUrl());
+
+            return ResponseEntity.ok(response);
+
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(resolveStatus(e.getMessage()))
+                    .body(Map.of("message", errorMessage(e)));
         }
     }
 

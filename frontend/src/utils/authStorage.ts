@@ -9,6 +9,7 @@ export type User = {
   birthDate?: string
   createdAt: string
   profileImage?: string | null
+  openChatUrl?: string | null
   role?: string
 }
 
@@ -17,6 +18,7 @@ export type CurrentUser = {
   nickname: string
   email: string
   profileImage?: string | null
+  openChatUrl?: string | null
   role?: string
 }
 
@@ -158,6 +160,7 @@ export async function login(
     nickname: data.nickname,
     email: data.email,
     profileImage: null,
+    openChatUrl: data.openChatUrl || null,
     role: data.role ?? 'USER',
   }
 
@@ -216,6 +219,7 @@ export async function fetchCurrentUser(): Promise<CurrentUser> {
     nickname: data.nickname,
     email: data.email,
     profileImage: data.profileImage || null,
+    openChatUrl: data.openChatUrl || null,
     role: data.role ?? 'USER',
   }
 
@@ -230,6 +234,7 @@ export async function fetchCurrentUser(): Promise<CurrentUser> {
 export async function updateProfile(
   nickname: string,
   profileImage: string | null,
+  openChatUrl: string | null,
 ): Promise<CurrentUser> {
   const token = getToken()
 
@@ -246,6 +251,7 @@ export async function updateProfile(
     body: JSON.stringify({
       nickname,
       profileImage,
+      openChatUrl,
     }),
   })
 
@@ -260,6 +266,7 @@ export async function updateProfile(
     nickname: data.nickname,
     email: data.email,
     profileImage: data.profileImage || null,
+    openChatUrl: data.openChatUrl || null,
     role: data.role ?? getCurrentUser()?.role ?? 'USER',
   }
 

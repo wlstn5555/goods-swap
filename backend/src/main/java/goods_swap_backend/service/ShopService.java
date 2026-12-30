@@ -55,6 +55,7 @@ public class ShopService {
             profileImage = null;
         }
 
+        // 공개 교환터 응답이므로 카카오톡 오픈채팅 링크(openChatUrl)는 절대 포함하지 않는다.
         Map<String, Object> shop = new LinkedHashMap<>();
         shop.put("userId", user.getId());
         shop.put("nickname", user.getNickname());

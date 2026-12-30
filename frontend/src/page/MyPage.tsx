@@ -18,6 +18,10 @@ import {
   fetchMyJjimsApi,
   toggleJjimApi,
 } from '../utils/jjimApi'
+import {
+  sanitizeOpenChatUrl,
+  validateOpenChatUrl,
+} from '../utils/openChatUrl'
 
 function MyPage() {
   const navigate = useNavigate()
@@ -34,6 +38,8 @@ function MyPage() {
   const [isEditingProfile, setIsEditingProfile] = useState(false)
   const [editNickname, setEditNickname] = useState('')
   const [editProfileImage, setEditProfileImage] = useState<string | null>(null)
+  const [editOpenChatUrl, setEditOpenChatUrl] = useState('')
+  const [openChatUrlError, setOpenChatUrlError] = useState('')
 
   const [deletePassword, setDeletePassword] = useState('')
   const [showDeleteForm, setShowDeleteForm] = useState(false)
@@ -111,6 +117,8 @@ function MyPage() {
 
     setEditNickname(currentUser.nickname)
     setEditProfileImage(currentUser.profileImage ?? null)
+    setEditOpenChatUrl(currentUser.openChatUrl ?? '')
+    setOpenChatUrlError('')
     setIsEditingProfile(true)
   }
 
@@ -150,10 +158,20 @@ function MyPage() {
   const handleSaveProfile = async (e: FormEvent<HTMLFormElement>) => {
   e.preventDefault()
 
+  const openChatUrlResult = validateOpenChatUrl(editOpenChatUrl)
+
+  if (!openChatUrlResult.ok) {
+    setOpenChatUrlError(openChatUrlResult.message ?? '')
+    return
+  }
+
+  setOpenChatUrlError('')
+
   try {
     const updatedUser = await updateProfile(
       editNickname,
       editProfileImage,
+      openChatUrlResult.normalized,
     )
 
     setCurrentUser(updatedUser)
@@ -300,6 +318,16 @@ function MyPage() {
               <p className="mt-2 text-sm text-gray-400">
                 {currentUser.email}
               </p>
+
+              {sanitizeOpenChatUrl(currentUser.openChatUrl) ? (
+                <p className="mt-2 inline-flex items-center gap-1 rounded-full bg-[#FEE500]/70 px-3 py-1 text-xs font-bold text-[#3C1E1E]">
+                  💬 카카오톡 오픈채팅 링크 등록됨
+                </p>
+              ) : (
+                <p className="mt-2 text-xs text-gray-300">
+                  카카오톡 오픈채팅 링크가 아직 등록되지 않았어요.
+                </p>
+              )}
             </div>
 
             <button
@@ -395,6 +423,48 @@ function MyPage() {
                 />
                 <p className="mt-2 text-xs text-gray-400">
                   최대 15자까지 입력할 수 있어요.
+                </p>
+              </div>
+
+              <div className="mt-6">
+                <label
+                  htmlFor="editOpenChatUrl"
+                  className="mb-2 block text-sm font-bold text-[#51434A]"
+                >
+                  카카오톡 오픈채팅 링크 (선택)
+                </label>
+
+                <input
+                  id="editOpenChatUrl"
+                  type="text"
+                  inputMode="url"
+                  value={editOpenChatUrl}
+                  onChange={(e) => {
+                    setEditOpenChatUrl(e.target.value)
+
+                    if (openChatUrlError) {
+                      setOpenChatUrlError('')
+                    }
+                  }}
+                  maxLength={255}
+                  placeholder="https://open.kakao.com/o/..."
+                  className="w-full rounded-xl border border-pink-100 bg-white px-4 py-3 text-sm outline-none focus:border-[#E78BAE]"
+                />
+
+                {openChatUrlError ? (
+                  <p className="mt-2 text-xs font-semibold text-red-500">
+                    {openChatUrlError}
+                  </p>
+                ) : (
+                  <p className="mt-2 text-xs text-gray-400">
+                    https://open.kakao.com/ 로 시작하는 카카오톡 오픈채팅
+                    주소만 등록할 수 있어요. 비워 두면 링크가 삭제돼요.
+                  </p>
+                )}
+
+                <p className="mt-2 rounded-xl bg-[#FFF4F7] px-4 py-3 text-xs leading-5 text-[#D9789D]">
+                  매칭이 확정된 교환 상대에게만 공개돼요. 채팅으로
+                  주소·연락처를 우리 사이트에 남기지 않아도 돼요!
                 </p>
               </div>
 

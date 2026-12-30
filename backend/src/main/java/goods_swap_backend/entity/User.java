@@ -28,6 +28,11 @@ public class User {
     @Column(name = "profile_image", columnDefinition = "TEXT")
     private String profileImage;
 
+    // 카카오톡 오픈채팅 링크 (선택, https://open.kakao.com/ 로 시작하는 주소만 저장)
+    // 매칭이 확정된 교환 당사자 본인과 상대방에게만 제공하며, 공개 교환터에는 노출하지 않는다.
+    @Column(name = "open_chat_url", length = 255)
+    private String openChatUrl;
+
     @Column(nullable = false)
     private LocalDateTime createdAt;
 
@@ -101,6 +106,14 @@ public class User {
 
     public void setProfileImage(String profileImage) {
         this.profileImage = profileImage;
+    }
+
+    public String getOpenChatUrl() {
+        return openChatUrl;
+    }
+
+    public void setOpenChatUrl(String openChatUrl) {
+        this.openChatUrl = openChatUrl;
     }
 
     public LocalDateTime getCreatedAt() {
