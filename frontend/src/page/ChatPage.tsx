@@ -1,24 +1,18 @@
-
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 
 import { fetchApplicationForChat } from '../utils/applicationApi'
 import { fetchTradePost } from '../utils/tradePostApi'
-import { fetchMatchByPost, type TradeMatch } from '../utils/matchApi'
+import {
+  fetchMatchByApplication,
+  type MatchWithOpenChat,
+} from '../utils/matchApi'
 
 import type { TradeApplication } from '../utils/applicationStorage'
 import type { TradePost } from '../utils/tradePostStorage'
 
 import { getCurrentUser, getUserById } from '../utils/authStorage'
-
-import {
-  fetchChatMessagesApi,
-  sendChatMessageApi,
-  markChatReadApi,
-  type ChatMessage,
-} from '../utils/chatApi'
-
-import { createNotification } from '../utils/notificationStorage'
+import { sanitizeOpenChatUrl } from '../utils/openChatUrl'
 
 import {
   completeMatchApi,
@@ -42,15 +36,9 @@ function ChatPage() {
   const [loading, setLoading] = useState(true)
   const [accessError, setAccessError] = useState(false)
 
-  const [message, setMessage] = useState('')
-
-  const [messages, setMessages] = useState<ChatMessage[]>([])
-
-  const [isSending, setIsSending] = useState(false)
-
   const [otherUserId, setOtherUserId] = useState<number | undefined>()
 
-  const [match, setMatch] = useState<TradeMatch | null>(null)
+  const [match, setMatch] = useState<MatchWithOpenChat | null>(null)
   const [dealPanelOpen, setDealPanelOpen] = useState(true)
 
   const [trackingCarrier, setTrackingCarrier] = useState('')
@@ -91,6 +79,12 @@ function ChatPage() {
       ? getUserById(otherUserId)
       : null
 
+  // 당사자에게만 내려오는 카카오톡 오픈채팅 링크 (표시 전 형식 검증)
+  const myOpenChatUrl = sanitizeOpenChatUrl(match?.myOpenChatUrl)
+  const partnerOpenChatUrl = sanitizeOpenChatUrl(
+    match?.partnerOpenChatUrl,
+  )
+
   // 거래 상태 (기존 데이터는 status가 null일 수 있어 'matched'로 처리)
   const matchStatus = match?.status ?? 'matched'
   const isCompleted = matchStatus === 'completed'
@@ -112,7 +106,7 @@ function ChatPage() {
     ? match?.applicantTrackingNumber ?? ''
     : match?.ownerTrackingNumber ?? ''
 
-  // DB에서 채팅방 정보 불러오기
+  // DB에서 교환 연결 정보 불러오기
   useEffect(() => {
     const loadChatRoom = async () => {
       if (!currentUser) return
@@ -134,7 +128,7 @@ function ChatPage() {
 
         const [postData, matchData] = await Promise.all([
           fetchTradePost(postId),
-          fetchMatchByPost(postId),
+          fetchMatchByApplication(applicationId),
         ])
 
         if (
@@ -149,7 +143,7 @@ function ChatPage() {
         const applicant = application.userId === currentUser.id
 
         if (!owner && !applicant) {
-          throw new Error('채팅방 접근 권한이 없습니다.')
+          throw new Error('교환 연결 접근 권한이 없습니다.')
         }
 
         setMatchedApplication(application)
@@ -161,11 +155,8 @@ function ChatPage() {
             ? application.userId
             : postData.userId,
         )
-
-        const chatMessages = await fetchChatMessagesApi(applicationId)
-        setMessages(chatMessages)
       } catch (error) {
-        console.error('채팅방 조회 실패:', error)
+        console.error('교환 연결 조회 실패:', error)
         setAccessError(true)
       } finally {
         setLoading(false)
@@ -182,89 +173,6 @@ function ChatPage() {
       navigate('/login')
     }
   }, [currentUser?.id, navigate])
-
-  const lastMessageId =
-    messages.length > 0 ? messages[messages.length - 1].id : 0
-
-  // 채팅 읽음 처리
-  useEffect(() => {
-    if (!currentUser || !canAccess) return
-
-    markChatReadApi(applicationId).catch((error) => {
-      console.error('채팅 읽음 처리 실패:', error)
-    })
-  }, [currentUser?.id, applicationId, canAccess, lastMessageId])
-
-  // 새 메시지 갱신 (5초 간격 폴링)
-  useEffect(() => {
-    if (!currentUser || !canAccess) return
-
-    let cancelled = false
-
-    const refreshMessages = async () => {
-      try {
-        const latestMessages = await fetchChatMessagesApi(applicationId)
-
-        if (!cancelled) {
-          setMessages(latestMessages)
-        }
-      } catch (error) {
-        console.error('채팅 메시지 갱신 실패:', error)
-      }
-    }
-
-    const intervalId = window.setInterval(refreshMessages, 5000)
-
-    return () => {
-      cancelled = true
-      window.clearInterval(intervalId)
-    }
-  }, [applicationId, currentUser?.id, canAccess])
-
-  // 메시지 전송
-  const handleSend = async () => {
-    const content = message.trim()
-
-    if (!content) return
-
-    if (!canAccess || !currentUser || !matchedApplication) {
-      alert('채팅 권한이 없습니다.')
-      return
-    }
-
-    if (isSending) return
-
-    try {
-      setIsSending(true)
-
-      const newMessage = await sendChatMessageApi(applicationId, content)
-
-      setMessage('')
-      setMessages((previous) =>
-        previous.some((item) => item.id === newMessage.id)
-          ? previous
-          : [...previous, newMessage],
-      )
-
-      if (typeof otherUserId === 'number') {
-        createNotification({
-          userId: otherUserId,
-          type: 'new_message',
-          title: '💬 새로운 메시지가 도착했어요!',
-          message: `${currentUser.nickname}님이 메시지를 보냈어요: ${newMessage.content}`,
-          link: `/chat/${applicationId}`,
-        })
-      }
-    } catch (error) {
-      alert(
-        error instanceof Error
-          ? error.message
-          : '메시지 전송에 실패했어요. 다시 시도해 주세요.',
-      )
-    } finally {
-      setIsSending(false)
-    }
-  }
 
   // 내 운송장 입력값을 저장된 운송장 정보로 채워 넣기
   useEffect(() => {
@@ -326,7 +234,9 @@ function ChatPage() {
         trackingNumber: trackingNumberValue,
       })
 
-      setMatch(updated)
+      setMatch((previous) =>
+        previous ? { ...previous, ...updated } : previous,
+      )
       alert('운송장 정보가 저장됐어요. 📦')
     } catch (error) {
       alert(
@@ -353,7 +263,9 @@ function ChatPage() {
       setIsCompleting(true)
 
       const updated = await completeMatchApi(match.id)
-      setMatch(updated)
+      setMatch((previous) =>
+        previous ? { ...previous, ...updated } : previous,
+      )
       alert('거래 완료 처리됐어요! 🎉')
     } catch (error) {
       alert(
@@ -416,13 +328,6 @@ function ChatPage() {
     }
   }
 
-  const getTime = (date: string) => {
-    return new Date(date).toLocaleTimeString('ko-KR', {
-      hour: '2-digit',
-      minute: '2-digit',
-    })
-  }
-
   const formatDateTime = (date?: string | null) => {
     if (!date) return ''
 
@@ -470,7 +375,7 @@ function ChatPage() {
   if (loading) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center text-sm text-gray-400">
-        채팅방을 불러오는 중이에요...
+        교환 연결 정보를 불러오는 중이에요...
       </div>
     )
   }
@@ -481,11 +386,11 @@ function ChatPage() {
         <p className="text-5xl">💬</p>
 
         <h2 className="mt-5 text-xl font-black text-[#51434A]">
-          채팅방을 열 수 없어요.
+          교환 연결을 열 수 없어요.
         </h2>
 
         <p className="mt-2 text-sm text-gray-400">
-          채팅방 접근 권한이나 매칭 정보를 확인해 주세요.
+          매칭 정보와 접근 권한을 확인해 주세요.
         </p>
 
         <Link
@@ -517,7 +422,7 @@ function ChatPage() {
             </h1>
 
             <p className="text-xs text-pink-400">
-              GOODS SWAP 교환 채팅
+              GOODS SWAP 교환 연결
             </p>
           </div>
 
@@ -562,6 +467,96 @@ function ChatPage() {
           </p>
         </section>
 
+        <section className="mb-5 rounded-2xl border border-[#F4DFA0] bg-[#FFFDF2] p-4 sm:p-5">
+          <div className="flex items-center gap-2">
+            <span className="text-lg">💬</span>
+
+            <div>
+              <p className="text-sm font-bold text-[#493C42]">
+                카카오톡 오픈채팅으로 교환하기
+              </p>
+
+              <p className="mt-0.5 text-xs text-gray-500">
+                매칭이 확정된 {otherNickname}님과 카카오톡
+                오픈채팅에서 이야기를 나눠 보세요.
+              </p>
+            </div>
+          </div>
+
+          {partnerOpenChatUrl ? (
+            <>
+              <a
+                href={partnerOpenChatUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-[#FEE500] px-5 py-4 text-base font-black text-[#3C1E1E] shadow-sm transition hover:brightness-95"
+              >
+                <span className="text-xl">💬</span>
+                카카오톡 오픈채팅 열기
+              </a>
+
+              <p className="mt-2 text-center text-xs text-gray-400">
+                새 창에서 카카오톡 오픈채팅으로 연결돼요.
+              </p>
+            </>
+          ) : (
+            <div className="mt-4 rounded-2xl border border-dashed border-[#EBD79A] bg-white p-4 text-center">
+              <p className="text-sm font-semibold text-[#493C42]">
+                상대방이 아직 오픈채팅 링크를 등록하지 않았어요.
+              </p>
+
+              <p className="mt-1 text-xs text-gray-400">
+                상대방이 마이페이지에서 링크를 등록하면 이곳에서 바로 열
+                수 있어요.
+              </p>
+
+              <Link
+                to="/mypage"
+                className="mt-3 inline-block rounded-full bg-[#FEE500] px-5 py-2.5 text-sm font-bold text-[#3C1E1E] transition hover:brightness-95"
+              >
+                내 오픈채팅 링크 등록하기 →
+              </Link>
+            </div>
+          )}
+
+          <div className="mt-4 rounded-xl bg-white p-4">
+            {myOpenChatUrl ? (
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs font-semibold text-gray-500">
+                  ✅ 내 오픈채팅 링크가 {otherNickname}님에게 공유되고
+                  있어요.
+                </p>
+
+                <Link
+                  to="/mypage"
+                  className="text-xs font-bold text-[#D9789D] hover:underline"
+                >
+                  링크 변경 →
+                </Link>
+              </div>
+            ) : (
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs font-semibold text-gray-500">
+                  아직 내 오픈채팅 링크를 등록하지 않았어요.
+                </p>
+
+                <Link
+                  to="/mypage"
+                  className="rounded-full bg-[#FCE8EF] px-4 py-2 text-xs font-bold text-[#D9789D] transition hover:bg-pink-100"
+                >
+                  내 링크 등록하러 가기 →
+                </Link>
+              </div>
+            )}
+          </div>
+
+          <p className="mt-4 rounded-xl bg-[#FFF4F7] px-4 py-3 text-xs leading-5 text-[#D9789D]">
+            GOODS SWAP은 대화 내용과 개인정보(이름·연락처·주소)를 저장하지
+            않아요. 매칭 확정 후 카카오톡 오픈채팅에서 안전하게 교환을
+            진행해 주세요!
+          </p>
+        </section>
+
         <section className="mb-5 rounded-2xl border border-pink-100 bg-white p-4 sm:p-5">
           <button
             type="button"
@@ -577,7 +572,7 @@ function ChatPage() {
                 </p>
                 <p className="mt-0.5 text-xs text-gray-400">
                   {isCompleted
-                    ? '거래가 완료된 채팅방이에요.'
+                    ? '거래가 완료된 교환이에요.'
                     : '운송장을 공유하고 거래를 완료 처리해 보세요.'}
                 </p>
               </div>
@@ -740,116 +735,6 @@ function ChatPage() {
             </div>
           )}
         </section>
-
-        <section className="mb-4 flex-1 space-y-4 rounded-2xl bg-[#FFF1F3] p-3 sm:p-5">
-          <div className="py-2 text-center">
-            <span className="rounded-full bg-white px-4 py-2 text-xs text-gray-400">
-              교환 상대와 안전하게 대화해 보세요 💌
-            </span>
-          </div>
-
-          {messages.length === 0 ? (
-            <div className="py-12 text-center">
-              <div className="text-4xl">💌</div>
-
-              <p className="mt-4 text-sm font-semibold text-[#493C42]">
-                교환 상대와 첫 대화를 시작해 보세요!
-              </p>
-
-              <p className="mt-2 text-xs text-gray-400">
-                굿즈 상태와 배송 방법을 이야기해 보세요.
-              </p>
-            </div>
-          ) : (
-            messages.map((item) => {
-              const isMine = item.senderId === currentUser.id
-              const sender = getUserById(item.senderId)
-
-              const senderNickname =
-                sender?.nickname ?? item.senderNickname
-
-              return (
-                <div
-                  key={item.id}
-                  className={`flex items-end gap-2 ${
-                    isMine ? 'justify-end' : 'justify-start'
-                  }`}
-                >
-                  {!isMine && (
-                    <ProfileImage
-                      image={sender?.profileImage}
-                      nickname={senderNickname}
-                    />
-                  )}
-
-                  <div className="max-w-[80%] sm:max-w-[75%]">
-                    {!isMine && (
-                      <p className="mb-1 ml-1 text-xs text-gray-500">
-                        {senderNickname}
-                      </p>
-                    )}
-
-                    <div
-                      className={`whitespace-pre-wrap break-words rounded-2xl px-4 py-3 text-sm leading-6 ${
-                        isMine
-                          ? 'rounded-br-sm bg-pink-400 text-white'
-                          : 'rounded-bl-sm bg-white text-[#493C42]'
-                      }`}
-                    >
-                      {item.content}
-                    </div>
-
-                    <p
-                      className={`mt-1 text-xs text-gray-400 ${
-                        isMine ? 'text-right' : 'text-left'
-                      }`}
-                    >
-                      {getTime(item.createdAt)}
-                    </p>
-                  </div>
-
-                  {isMine && (
-                    <ProfileImage
-                      image={currentUser.profileImage}
-                      nickname={currentUser.nickname}
-                    />
-                  )}
-                </div>
-              )
-            })
-          )}
-        </section>
-
-        <div className="sticky bottom-0 rounded-2xl border border-pink-100 bg-white p-2 shadow-sm">
-          <div className="flex items-center gap-2">
-            <input
-              value={message}
-              onChange={(event) => setMessage(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter' && !event.shiftKey) {
-                  event.preventDefault()
-                  handleSend()
-                }
-              }}
-              placeholder="메시지를 입력해 주세요."
-              maxLength={1000}
-              className="min-w-0 flex-1 bg-transparent px-3 py-3 text-sm outline-none"
-            />
-
-            <button
-              type="button"
-              onClick={handleSend}
-              disabled={!message.trim() || isSending}
-              className="shrink-0 rounded-xl bg-pink-400 px-5 py-3 text-sm font-bold text-white transition hover:bg-pink-500 disabled:cursor-not-allowed disabled:bg-gray-300"
-            >
-              전송
-            </button>
-          </div>
-
-          <p className="px-3 pb-1 text-right text-[10px] text-gray-300">
-            Enter 키로 전송 · 최대 1,000자
-          </p>
-        </div>
       </main>
 
       {reviewModalOpen && (

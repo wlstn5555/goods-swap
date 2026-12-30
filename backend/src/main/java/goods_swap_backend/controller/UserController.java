@@ -84,14 +84,17 @@ public class UserController {
 
             String token = jwtService.generateToken(user.getEmail());
 
-            return ResponseEntity.ok(
-                    Map.of(
-                            "message", "로그인 성공!",
-                            "id", user.getId(),
-                            "nickname", user.getNickname(),
-                            "email", user.getEmail(),
-                            "role", user.effectiveRole(),
-                            "token", token));
+            Map<String, Object> result = new LinkedHashMap<>();
+            result.put("message", "로그인 성공!");
+            result.put("id", user.getId());
+            result.put("nickname", user.getNickname());
+            result.put("email", user.getEmail());
+            result.put("role", user.effectiveRole());
+            result.put("openChatUrl",
+                    UserService.safeOpenChatUrl(user.getOpenChatUrl()));
+            result.put("token", token);
+
+            return ResponseEntity.ok(result);
 
         } catch (IllegalArgumentException e) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
@@ -120,18 +123,21 @@ public class UserController {
             String email = jwtService.getEmail(token);
             User user = userService.getUserInfo(email);
 
-            return ResponseEntity.ok(
-                    Map.of(
-                            "id", user.getId(),
-                            "nickname", user.getNickname(),
-                            "email", user.getEmail(),
-                            "role", user.effectiveRole(),
-                            "birthDate", user.getBirthDate() == null
-                                    ? ""
-                                    : user.getBirthDate().toString(),
-                            "profileImage", user.getProfileImage() == null
-                                    ? ""
-                                    : user.getProfileImage()));
+            Map<String, Object> result = new LinkedHashMap<>();
+            result.put("id", user.getId());
+            result.put("nickname", user.getNickname());
+            result.put("email", user.getEmail());
+            result.put("role", user.effectiveRole());
+            result.put("birthDate", user.getBirthDate() == null
+                    ? ""
+                    : user.getBirthDate().toString());
+            result.put("profileImage", user.getProfileImage() == null
+                    ? ""
+                    : user.getProfileImage());
+            result.put("openChatUrl",
+                    UserService.safeOpenChatUrl(user.getOpenChatUrl()));
+
+            return ResponseEntity.ok(result);
 
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
@@ -161,11 +167,15 @@ public class UserController {
             String email = jwtService.getEmail(token);
             String nickname = request.get("nickname");
             String profileImage = request.get("profileImage");
+            String openChatUrl = request.get("openChatUrl");
+            boolean openChatUrlProvided = request.containsKey("openChatUrl");
 
             User user = userService.updateProfile(
                     email,
                     nickname,
-                    profileImage);
+                    profileImage,
+                    openChatUrl,
+                    openChatUrlProvided);
 
             Map<String, Object> result = new LinkedHashMap<>();
             result.put("message", "프로필이 변경되었습니다.");
@@ -176,6 +186,8 @@ public class UserController {
             result.put("profileImage", user.getProfileImage() == null
                     ? ""
                     : user.getProfileImage());
+            result.put("openChatUrl",
+                    UserService.safeOpenChatUrl(user.getOpenChatUrl()));
 
             return ResponseEntity.ok(result);
 

@@ -11,6 +11,9 @@ public interface TradeMatchRepository
 
     Optional<TradeMatch> findByPostId(Long postId);
 
+    Optional<TradeMatch> findFirstByApplicationIdOrderByCreatedAtDesc(
+            Long applicationId);
+
     boolean existsByPostId(Long postId);
 
     List<TradeMatch> findByStatus(String status);

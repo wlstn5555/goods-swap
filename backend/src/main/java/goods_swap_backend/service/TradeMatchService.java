@@ -4,9 +4,11 @@ package goods_swap_backend.service;
 import goods_swap_backend.entity.TradeApplication;
 import goods_swap_backend.entity.TradeMatch;
 import goods_swap_backend.entity.TradePost;
+import goods_swap_backend.entity.User;
 import goods_swap_backend.repository.TradeApplicationRepository;
 import goods_swap_backend.repository.TradeMatchRepository;
 import goods_swap_backend.repository.TradePostRepository;
+import goods_swap_backend.repository.UserRepository;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,15 +21,18 @@ public class TradeMatchService {
     private final TradeMatchRepository matchRepository;
     private final TradeApplicationRepository applicationRepository;
     private final TradePostRepository postRepository;
+    private final UserRepository userRepository;
 
     public TradeMatchService(
             TradeMatchRepository matchRepository,
             TradeApplicationRepository applicationRepository,
-            TradePostRepository postRepository) {
+            TradePostRepository postRepository,
+            UserRepository userRepository) {
 
         this.matchRepository = matchRepository;
         this.applicationRepository = applicationRepository;
         this.postRepository = postRepository;
+        this.userRepository = userRepository;
     }
 
     // 매칭 확정: 게시글 작성자만 가능
@@ -116,6 +121,64 @@ public class TradeMatchService {
         }
 
         return match;
+    }
+
+    // 매칭된 신청(applicationId)으로 매칭 정보와 당사자 전용 카카오톡 오픈채팅 링크 조회
+    // 게시글 작성자 또는 매칭된 신청자 본인만 조회할 수 있으며,
+    // 응답에는 내 링크(myOpenChatUrl)와 상대방 링크(partnerOpenChatUrl)만 담는다.
+    // (공개 교환터·비로그인·비매칭 사용자에게는 노출되지 않는다)
+    @Transactional(readOnly = true)
+    public MatchWithOpenChat getMatchByApplication(
+            Long applicationId,
+            Long userId) {
+
+        if (applicationId == null) {
+            throw new IllegalArgumentException(
+                    "매칭 정보를 찾을 수 없습니다.");
+        }
+
+        TradeMatch match = matchRepository
+                .findFirstByApplicationIdOrderByCreatedAtDesc(applicationId)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "매칭 정보를 찾을 수 없습니다."));
+
+        TradePost post = postRepository.findById(match.getPostId())
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "게시글을 찾을 수 없습니다."));
+
+        TradeApplication application = applicationRepository
+                .findById(match.getApplicationId())
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "매칭된 신청을 찾을 수 없습니다."));
+
+        MatchContext context = new MatchContext(match, post, application);
+
+        boolean isOwner = isOwner(context, userId);
+        boolean isApplicant = isApplicant(context, userId);
+
+        if (userId == null || (!isOwner && !isApplicant)) {
+            throw new IllegalArgumentException(
+                    "매칭된 거래 당사자만 매칭 정보를 조회할 수 있습니다.");
+        }
+
+        Long partnerUserId = isOwner
+                ? application.getUserId()
+                : post.getUserId();
+
+        User me = userRepository.findById(userId).orElse(null);
+        User partner = partnerUserId == null
+                ? null
+                : userRepository.findById(partnerUserId).orElse(null);
+
+        String myOpenChatUrl = me == null
+                ? null
+                : UserService.safeOpenChatUrl(me.getOpenChatUrl());
+
+        String partnerOpenChatUrl = partner == null
+                ? null
+                : UserService.safeOpenChatUrl(partner.getOpenChatUrl());
+
+        return new MatchWithOpenChat(match, myOpenChatUrl, partnerOpenChatUrl);
     }
 
     // 매칭 단건 조회: 게시글 작성자 또는 선택된 신청자만 가능
@@ -242,5 +305,12 @@ public class TradeMatchService {
             TradeMatch match,
             TradePost post,
             TradeApplication application) {
+    }
+
+    // 매칭 정보 + 당사자 본인/상대방의 오픈채팅 링크
+    public record MatchWithOpenChat(
+            TradeMatch match,
+            String myOpenChatUrl,
+            String partnerOpenChatUrl) {
     }
 }
