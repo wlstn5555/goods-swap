@@ -15,6 +15,7 @@ import {
   getApplicationsByUser,
   type TradeApplication,
 } from '../utils/applicationStorage'
+import { fetchMyApplications } from '../utils/applicationApi'
 import {
   fetchMyJjimsApi,
   toggleJjimApi,
@@ -92,6 +93,20 @@ function MyPage() {
 
     loadMyPagePosts()
     setMyApplications(getApplicationsByUser(currentUser.id))
+
+    fetchMyApplications()
+      .then((applications) => {
+        setMyApplications(
+          applications.map((application) => ({
+            ...application,
+            postId: String(application.postId),
+            date: application.date ?? application.createdAt ?? '',
+          })),
+        )
+      })
+      .catch((error) => {
+        console.error('내 신청 내역 조회 실패:', error)
+      })
   }, [currentUser, navigate])
 
   useEffect(() => {
@@ -731,11 +746,23 @@ function MyPage() {
                   className="rounded-[24px] border border-pink-100 bg-white p-6 transition hover:shadow-md"
                 >
                   <div className="flex items-center justify-between gap-3">
-                    <span className="rounded-full bg-[#FCE8EF] px-3 py-1 text-xs font-bold text-[#D9789D]">
-                      교환 신청
+                    <span
+                      className={`rounded-full px-3 py-1 text-xs font-bold ${
+                        application.status === 'accepted'
+                          ? 'bg-green-100 text-green-700'
+                          : application.status === 'rejected'
+                            ? 'bg-gray-100 text-gray-500'
+                            : 'bg-[#FCE8EF] text-[#D9789D]'
+                      }`}
+                    >
+                      {application.status === 'accepted'
+                        ? '수락됨'
+                        : application.status === 'rejected'
+                          ? '거절됨'
+                          : '교환 신청'}
                     </span>
                     <span className="text-xs text-gray-400">
-                      {formatDate(application.date)}
+                      {formatDate(application.date ?? application.createdAt ?? '')}
                     </span>
                   </div>
 

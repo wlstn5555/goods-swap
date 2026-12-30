@@ -14,7 +14,8 @@ export type TradeApplication = {
   item: string
   condition: string
   message: string
-  date: string
+  date?: string
+  createdAt?: string
   images?: string[] | string | null
   status?: ApplicationStatus
 }
