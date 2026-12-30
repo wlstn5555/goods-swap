@@ -8,6 +8,12 @@ export type TradeMatch = {
   postId: number
   applicationId: number
   createdAt: string
+  status?: string | null
+  completedAt?: string | null
+  ownerTrackingCarrier?: string | null
+  ownerTrackingNumber?: string | null
+  applicantTrackingCarrier?: string | null
+  applicantTrackingNumber?: string | null
 }
 
 // 매칭 확정

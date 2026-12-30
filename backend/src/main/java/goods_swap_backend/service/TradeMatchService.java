@@ -11,6 +11,8 @@ import goods_swap_backend.repository.TradePostRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
+
 @Service
 public class TradeMatchService {
 
@@ -79,6 +81,7 @@ public class TradeMatchService {
         TradeMatch match = new TradeMatch();
         match.setPostId(postId);
         match.setApplicationId(applicationId);
+        match.setStatus("matched");
 
         return matchRepository.save(match);
     }
@@ -113,5 +116,131 @@ public class TradeMatchService {
         }
 
         return match;
+    }
+
+    // 매칭 단건 조회: 게시글 작성자 또는 선택된 신청자만 가능
+    @Transactional(readOnly = true)
+    public TradeMatch getMatchById(Long matchId, Long userId) {
+
+        MatchContext context = loadMatchContext(matchId);
+
+        if (!isParticipant(context, userId)) {
+            throw new IllegalArgumentException(
+                    "매칭된 거래 당사자만 매칭 정보를 조회할 수 있습니다.");
+        }
+
+        return context.match();
+    }
+
+    // 운송장 정보 저장/수정: 게시글 작성자 또는 매칭된 신청자 본인 쪽만 가능
+    @Transactional
+    public TradeMatch updateTracking(
+            Long matchId,
+            Long userId,
+            String carrier,
+            String trackingNumber) {
+
+        MatchContext context = loadMatchContext(matchId);
+
+        if (!isParticipant(context, userId)) {
+            throw new IllegalArgumentException(
+                    "매칭된 거래 당사자만 운송장 정보를 입력할 수 있습니다.");
+        }
+
+        if (carrier == null || carrier.isBlank()
+                || trackingNumber == null || trackingNumber.isBlank()) {
+            throw new IllegalArgumentException(
+                    "택배사와 운송장 번호를 모두 입력해 주세요.");
+        }
+
+        String trimmedCarrier = carrier.trim();
+        String trimmedNumber = trackingNumber.trim();
+
+        if (trimmedCarrier.length() > 40) {
+            throw new IllegalArgumentException(
+                    "택배사 이름은 40자 이하로 입력해 주세요.");
+        }
+
+        if (trimmedNumber.length() > 60) {
+            throw new IllegalArgumentException(
+                    "운송장 번호는 60자 이하로 입력해 주세요.");
+        }
+
+        TradeMatch match = context.match();
+
+        if (isOwner(context, userId)) {
+            match.setOwnerTrackingCarrier(trimmedCarrier);
+            match.setOwnerTrackingNumber(trimmedNumber);
+        } else {
+            match.setApplicantTrackingCarrier(trimmedCarrier);
+            match.setApplicantTrackingNumber(trimmedNumber);
+        }
+
+        return matchRepository.save(match);
+    }
+
+    // 거래 완료 처리: 게시글 작성자 또는 매칭된 신청자 본인만 가능
+    @Transactional
+    public TradeMatch completeMatch(Long matchId, Long userId) {
+
+        MatchContext context = loadMatchContext(matchId);
+
+        if (!isParticipant(context, userId)) {
+            throw new IllegalArgumentException(
+                    "매칭된 거래 당사자만 거래 완료 처리할 수 있습니다.");
+        }
+
+        TradeMatch match = context.match();
+
+        // 이미 완료된 거래는 완료 시각을 유지한 채 그대로 반환한다.
+        if (match.hasCompleted()) {
+            return match;
+        }
+
+        match.setStatus("completed");
+        match.setCompletedAt(LocalDateTime.now());
+
+        return matchRepository.save(match);
+    }
+
+    // 매칭 + 게시글 + 신청 정보를 함께 불러온다.
+    private MatchContext loadMatchContext(Long matchId) {
+
+        TradeMatch match = matchRepository.findById(matchId)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "매칭 정보를 찾을 수 없습니다."));
+
+        TradePost post = postRepository.findById(match.getPostId())
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "게시글을 찾을 수 없습니다."));
+
+        TradeApplication application = applicationRepository
+                .findById(match.getApplicationId())
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "매칭된 신청을 찾을 수 없습니다."));
+
+        return new MatchContext(match, post, application);
+    }
+
+    private boolean isOwner(MatchContext context, Long userId) {
+        return userId != null
+                && context.post().getUserId() != null
+                && context.post().getUserId().equals(userId);
+    }
+
+    private boolean isApplicant(MatchContext context, Long userId) {
+        return userId != null
+                && context.application().getUserId() != null
+                && context.application().getUserId().equals(userId);
+    }
+
+    private boolean isParticipant(MatchContext context, Long userId) {
+        return isOwner(context, userId) || isApplicant(context, userId);
+    }
+
+    private record MatchContext(
+            TradeMatch match,
+            TradePost post,
+            TradeApplication application) {
     }
 }
