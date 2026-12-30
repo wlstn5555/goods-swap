@@ -109,21 +109,12 @@ function LoginPage() {
             </button>
           </form>
 
-          <div className="mt-5 flex justify-center gap-4 text-sm text-gray-400">
+          <div className="mt-5 text-center text-sm text-gray-400">
             <Link
               to="/find-id"
-              className="hover:text-pink-500"
+              className="font-bold text-pink-500 hover:text-pink-600"
             >
-              아이디 찾기
-            </Link>
-
-            <span className="text-pink-200">|</span>
-
-            <Link
-              to="/find-password"
-              className="hover:text-pink-500"
-            >
-              비밀번호 찾기
+              아이디 · 비밀번호 찾기
             </Link>
           </div>
 
