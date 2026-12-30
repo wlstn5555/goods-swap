@@ -1,7 +1,8 @@
 
+import { API_BASE_URL } from '../config/api'
 import { getToken } from './authStorage'
 
-const API_URL = 'http://localhost:8080/api/reports'
+const API_URL = `${API_BASE_URL}/api/reports`
 
 export type ReportSubmitResult = {
   reportCount: number

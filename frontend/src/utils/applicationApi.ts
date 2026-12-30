@@ -1,8 +1,9 @@
 
+import { API_BASE_URL } from '../config/api'
 import type { TradeApplication } from './applicationStorage'
 import { getToken } from './authStorage'
 
-const API_URL = 'http://localhost:8080/api/applications'
+const API_URL = `${API_BASE_URL}/api/applications`
 
 // 공통 API 요청
 async function request<T>(

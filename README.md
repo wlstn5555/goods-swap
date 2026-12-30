@@ -257,3 +257,4 @@ UPDATE users SET role = 'USER' WHERE email = 'you@example.com';
 ## 📌 참고 문서
 
 - [운영정책 (신고 · 자동 제재)](docs/OPERATING_POLICY.md)
+- [배포 가이드 (Vercel + Railway)](docs/DEPLOY_GUIDE.md)
