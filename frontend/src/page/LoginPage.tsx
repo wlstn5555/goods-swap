@@ -2,6 +2,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { login } from '../utils/authStorage'
+import KakaoLoginButton from '../components/KakaoLoginButton'
 
 function LoginPage() {
   const navigate = useNavigate()
@@ -58,7 +59,19 @@ function LoginPage() {
             </p>
           </div>
 
-          <form onSubmit={handleLogin} className="mt-9 space-y-5">
+          <div className="mt-8">
+            <KakaoLoginButton />
+          </div>
+
+          <div className="my-7 flex items-center gap-3">
+            <span className="h-px flex-1 bg-pink-100" />
+            <span className="shrink-0 text-xs text-gray-400">
+              또는 이메일로 계속하기
+            </span>
+            <span className="h-px flex-1 bg-pink-100" />
+          </div>
+
+          <form onSubmit={handleLogin} className="mt-0 space-y-5">
             <div>
               <label className="mb-2 block text-sm font-bold text-[#51434A]">
                 이메일

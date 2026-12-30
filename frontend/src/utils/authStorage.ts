@@ -10,6 +10,7 @@ export type User = {
   createdAt: string
   profileImage?: string | null
   role?: string
+  loginProvider?: string
 }
 
 export type CurrentUser = {
@@ -18,6 +19,13 @@ export type CurrentUser = {
   email: string
   profileImage?: string | null
   role?: string
+  loginProvider?: string
+}
+
+export type KakaoAuthUrl = {
+  enabled: boolean
+  authUrl: string
+  message?: string
 }
 
 const USERS_KEY = 'goods-swap-users'
@@ -159,6 +167,77 @@ export async function login(
     email: data.email,
     profileImage: null,
     role: data.role ?? 'USER',
+    loginProvider: data.loginProvider ?? 'local',
+  }
+
+  saveToken(data.token)
+
+  localStorage.setItem(
+    CURRENT_USER_KEY,
+    JSON.stringify(currentUser),
+  )
+
+  return currentUser
+}
+
+// 카카오 로그인 인가 URL 조회 (서버에 키가 없으면 enabled=false)
+export async function fetchKakaoAuthUrlApi(
+  redirectUri?: string,
+): Promise<KakaoAuthUrl> {
+  const query = redirectUri
+    ? `?redirectUri=${encodeURIComponent(redirectUri)}`
+    : ''
+
+  const response = await fetch(`${API_URL}/auth/kakao/url${query}`, {
+    method: 'GET',
+  })
+
+  const data = await response.json().catch(() => ({}))
+
+  if (!response.ok) {
+    throw new Error(data.message || '카카오 로그인 정보를 불러오지 못했습니다.')
+  }
+
+  return {
+    enabled: Boolean(data.enabled),
+    authUrl: typeof data.authUrl === 'string' ? data.authUrl : '',
+    message: data.message,
+  }
+}
+
+// 카카오 인가 코드 → 로그인/회원가입 후 기존 로그인과 동일하게 토큰·회원 저장
+export async function kakaoLoginApi(
+  code: string,
+  redirectUri?: string,
+): Promise<CurrentUser> {
+  const response = await fetch(`${API_URL}/auth/kakao/login`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      code,
+      redirectUri: redirectUri ?? '',
+    }),
+  })
+
+  const data = await response.json().catch(() => ({}))
+
+  if (!response.ok) {
+    throw new Error(data.message || '카카오 로그인에 실패했습니다.')
+  }
+
+  if (!data.token || !data.id || !data.nickname || !data.email) {
+    throw new Error('서버 응답에 필요한 회원 정보가 없습니다.')
+  }
+
+  const currentUser: CurrentUser = {
+    id: data.id,
+    nickname: data.nickname,
+    email: data.email,
+    profileImage: data.profileImage || null,
+    role: data.role ?? 'USER',
+    loginProvider: data.loginProvider ?? 'kakao',
   }
 
   saveToken(data.token)
@@ -217,6 +296,7 @@ export async function fetchCurrentUser(): Promise<CurrentUser> {
     email: data.email,
     profileImage: data.profileImage || null,
     role: data.role ?? 'USER',
+    loginProvider: data.loginProvider ?? 'local',
   }
 
   localStorage.setItem(
@@ -261,6 +341,8 @@ export async function updateProfile(
     email: data.email,
     profileImage: data.profileImage || null,
     role: data.role ?? getCurrentUser()?.role ?? 'USER',
+    loginProvider:
+      data.loginProvider ?? getCurrentUser()?.loginProvider ?? 'local',
   }
 
   localStorage.setItem(

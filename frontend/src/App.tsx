@@ -15,6 +15,7 @@ import ChatPage from './page/ChatPage'
 import ChatsPage from './page/ChatsPage'
 import LoginPage from './page/LoginPage'
 import SignupPage from './page/SignupPage'
+import KakaoCallbackPage from './page/KakaoCallbackPage'
 import MyPage from './page/MyPage'
 import NotificationsPage from './page/NotificationsPage'
 import FindIdPage from './page/FindIdPage'
@@ -63,6 +64,10 @@ function App() {
 
             <Route path="/login" element={<LoginPage />} />
             <Route path="/signup" element={<SignupPage />} />
+            <Route
+              path="/auth/kakao/callback"
+              element={<KakaoCallbackPage />}
+            />
             <Route path="/find-id" element={<FindIdPage />} />
             <Route path="/find-password" element={<FindPasswordPage />} />
             <Route path="/mypage" element={<MyPage />} />

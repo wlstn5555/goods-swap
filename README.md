@@ -258,3 +258,4 @@ UPDATE users SET role = 'USER' WHERE email = 'you@example.com';
 
 - [운영정책 (신고 · 자동 제재)](docs/OPERATING_POLICY.md)
 - [배포 가이드 (Vercel + Railway)](docs/DEPLOY_GUIDE.md)
+- [카카오 로그인 설정 가이드](docs/KAKAO_LOGIN_GUIDE.md)

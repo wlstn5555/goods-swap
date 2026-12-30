@@ -57,6 +57,10 @@ public class SecurityConfig {
                                 "/api/users/login")
                         .permitAll()
 
+                        // 카카오 OAuth2 로그인 (인가 URL 조회 · 콜백 코드 교환)
+                        .requestMatchers("/api/auth/kakao/**")
+                        .permitAll()
+
                         // 게시글 조회는 비로그인 허용
                         .requestMatchers(
                                 HttpMethod.GET,

@@ -47,12 +47,27 @@ public class User {
     @Column(length = 20)
     private String role = "USER";
 
+    // 카카오 OAuth2 로그인 식별자 (카카오 회원이 아니면 NULL)
+    @Column(name = "kakao_id", unique = true, length = 64)
+    private String kakaoId;
+
+    // 로그인 방식: local(이메일) / kakao
+    // 기존 DB row는 NULL일 수 있으므로 effectiveLoginProvider()로 "local" 취급한다.
+    @Column(name = "login_provider", length = 20)
+    private String loginProvider = "local";
+
     public User() {
     }
 
     @PrePersist
     protected void onCreate() {
-        createdAt = LocalDateTime.now();
+        if (createdAt == null) {
+            createdAt = LocalDateTime.now();
+        }
+
+        if (loginProvider == null || loginProvider.isBlank()) {
+            loginProvider = "local";
+        }
     }
 
     public Long getId() {
@@ -137,6 +152,28 @@ public class User {
 
     public void setRole(String role) {
         this.role = role;
+    }
+
+    public String getKakaoId() {
+        return kakaoId;
+    }
+
+    public void setKakaoId(String kakaoId) {
+        this.kakaoId = kakaoId;
+    }
+
+    public String getLoginProvider() {
+        return loginProvider;
+    }
+
+    public void setLoginProvider(String loginProvider) {
+        this.loginProvider = loginProvider;
+    }
+
+    public String effectiveLoginProvider() {
+        return (loginProvider == null || loginProvider.isBlank())
+                ? "local"
+                : loginProvider;
     }
 
     // 기존 DB row의 NULL 값을 안전하게 처리하는 도우미들 (JSON에는 노출되지 않음)

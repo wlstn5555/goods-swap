@@ -534,6 +534,18 @@ function ChatPage() {
       </header>
 
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-3 py-5 sm:px-4">
+        <section className="mb-5 rounded-2xl border border-pink-100 bg-[#FFF4F6] px-4 py-3">
+          <p className="text-xs font-bold text-[#E78BAE]">
+            🛡️ 안전 교환 안내
+          </p>
+
+          <p className="mt-1 text-xs leading-5 text-[#6B5560]">
+            반값택배(편의점 점포명) 이용을 권장하며, 개인정보는 꼭 필요한
+            만큼만 공유해 주세요. 거래 완료 후 7일이 지나면 채팅 내역은 자동
+            삭제돼요.
+          </p>
+        </section>
+
         <section className="mb-5 rounded-2xl border border-pink-100 bg-white p-4 sm:p-5">
           <p className="text-xs text-gray-400">
             매칭된 교환 신청 정보

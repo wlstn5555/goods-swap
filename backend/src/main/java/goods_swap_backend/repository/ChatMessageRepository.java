@@ -19,4 +19,7 @@ public interface ChatMessageRepository extends JpaRepository<ChatMessage, Long> 
     // 채팅방의 마지막 메시지
     Optional<ChatMessage> findTopByApplicationIdOrderByCreatedAtDesc(
             Long applicationId);
+
+    // 거래 완료 후 일정 기간이 지난 채팅방의 메시지 전체 삭제
+    long deleteByApplicationId(Long applicationId);
 }

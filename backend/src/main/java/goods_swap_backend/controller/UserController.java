@@ -126,6 +126,7 @@ public class UserController {
                             "nickname", user.getNickname(),
                             "email", user.getEmail(),
                             "role", user.effectiveRole(),
+                            "loginProvider", user.effectiveLoginProvider(),
                             "birthDate", user.getBirthDate() == null
                                     ? ""
                                     : user.getBirthDate().toString(),
@@ -173,6 +174,7 @@ public class UserController {
             result.put("nickname", user.getNickname());
             result.put("email", user.getEmail());
             result.put("role", user.effectiveRole());
+            result.put("loginProvider", user.effectiveLoginProvider());
             result.put("profileImage", user.getProfileImage() == null
                     ? ""
                     : user.getProfileImage());

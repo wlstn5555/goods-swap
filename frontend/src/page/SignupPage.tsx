@@ -6,6 +6,7 @@ import {
   checkNicknameAvailable,
   checkEmailAvailable,
 } from '../utils/authStorage'
+import KakaoLoginButton from '../components/KakaoLoginButton'
 
 function SignupPage() {
   const navigate = useNavigate()
@@ -161,7 +162,41 @@ function SignupPage() {
           </p>
         </div>
 
-        <form onSubmit={handleSignup} className="mt-8 space-y-5">
+        <div className="mt-8 space-y-2">
+          <KakaoLoginButton requireAgreement agreed={agreed} />
+
+          <p className="text-center text-[11px] leading-relaxed text-gray-400">
+            카카오로 시작하면{' '}
+            <Link
+              to="/terms"
+              target="_blank"
+              rel="noreferrer"
+              className="font-bold text-[#E78BAE] underline"
+            >
+              이용약관
+            </Link>{' '}
+            및{' '}
+            <Link
+              to="/privacy"
+              target="_blank"
+              rel="noreferrer"
+              className="font-bold text-[#E78BAE] underline"
+            >
+              개인정보처리방침
+            </Link>
+            에 동의한 것으로 간주돼요. 아래 [필수] 동의 체크 후 이용해 주세요.
+          </p>
+        </div>
+
+        <div className="my-7 flex items-center gap-3">
+          <span className="h-px flex-1 bg-pink-100" />
+          <span className="shrink-0 text-xs text-gray-400">
+            또는 이메일로 계속하기
+          </span>
+          <span className="h-px flex-1 bg-pink-100" />
+        </div>
+
+        <form onSubmit={handleSignup} className="mt-0 space-y-5">
           {/* 닉네임 */}
           <div>
             <label className="mb-2 block text-sm font-bold">닉네임</label>
