@@ -5,10 +5,14 @@ import goods_swap_backend.entity.TradeApplication;
 import goods_swap_backend.entity.TradeMatch;
 import goods_swap_backend.entity.TradePost;
 import goods_swap_backend.entity.User;
+import goods_swap_backend.entity.UserNotification;
 import goods_swap_backend.repository.TradeApplicationRepository;
 import goods_swap_backend.repository.TradeMatchRepository;
 import goods_swap_backend.repository.TradePostRepository;
+import goods_swap_backend.repository.UserNotificationRepository;
 import goods_swap_backend.repository.UserRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,6 +23,9 @@ import java.util.List;
 @Service
 public class TradeApplicationService {
 
+        private static final Logger logger =
+                        LoggerFactory.getLogger(TradeApplicationService.class);
+
         private static final DateTimeFormatter DATE_TIME_FORMATTER =
                         DateTimeFormatter.ofPattern("yyyy년 M월 d일 HH:mm");
 
@@ -26,16 +33,19 @@ public class TradeApplicationService {
         private final TradePostRepository postRepository;
         private final UserRepository userRepository;
         private final TradeMatchRepository matchRepository;
+        private final UserNotificationRepository notificationRepository;
 
         public TradeApplicationService(
                         TradeApplicationRepository applicationRepository,
                         TradePostRepository postRepository,
                         UserRepository userRepository,
-                        TradeMatchRepository matchRepository) {
+                        TradeMatchRepository matchRepository,
+                        UserNotificationRepository notificationRepository) {
                 this.applicationRepository = applicationRepository;
                 this.postRepository = postRepository;
                 this.userRepository = userRepository;
                 this.matchRepository = matchRepository;
+                this.notificationRepository = notificationRepository;
         }
 
         // 특정 게시글의 신청 목록 조회
@@ -202,8 +212,41 @@ public class TradeApplicationService {
                 }
 
                 application.setStatus("rejected");
+                notifyRejectedApplicant(application, post);
 
                 return application;
+        }
+
+        // 신청자에게 거절 알림 1건 저장 (알림 저장 실패가 거절 처리를 깨지 않도록 분리)
+        private void notifyRejectedApplicant(
+                        TradeApplication application,
+                        TradePost post) {
+
+                if (application.getUserId() == null) {
+                        return;
+                }
+
+                try {
+                        String postTitle = post.getTitle() == null
+                                        ? ""
+                                        : post.getTitle().trim();
+
+                        UserNotification notification = new UserNotification();
+                        notification.setUserId(application.getUserId());
+                        notification.setType("application_rejected");
+                        notification.setTitle("교환 신청이 거절되었어요.");
+                        notification.setMessage(
+                                        "\"" + postTitle
+                                                        + "\" 게시글의 교환 신청이 거절되었어요.");
+                        notification.setLink("/product/" + post.getId());
+                        notification.setIsRead(false);
+                        notificationRepository.save(notification);
+                } catch (Exception e) {
+                        logger.warn(
+                                        "교환 신청 거절 알림 저장에 실패했습니다. applicationId={}",
+                                        application.getId(),
+                                        e);
+                }
         }
 
         // 채팅방용 신청 정보 조회
