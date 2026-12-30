@@ -59,6 +59,12 @@ public class SecurityConfig {
                                 "/api/posts/**")
                         .permitAll()
 
+                        // 게시글별 교환 신청 개수 조회는 비로그인 허용
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/applications/post/*/count")
+                        .permitAll()
+
                         // 나머지 API는 로그인 필수
                         .anyRequest().authenticated())
                 .addFilterBefore(

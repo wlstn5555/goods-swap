@@ -1,7 +1,8 @@
 import { useEffect, useState, type ChangeEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
-  fetchApplicationsByPost,
+  fetchApplicationCountByPost,
+  fetchMyApplications,
   createApplicationApi,
 } from '../utils/applicationApi'
 import { getMatchByPostId } from '../utils/matchStorage'
@@ -66,17 +67,17 @@ function ProductDetailPage() {
   useEffect(() => {
   if (!post) return
 
-  const loadApplications = async () => {
+  const loadApplicationCount = async () => {
     try {
-      const applications = await fetchApplicationsByPost(post.id)
-      setApplicationCount(applications.length)
+      const count = await fetchApplicationCountByPost(post.id)
+      setApplicationCount(count)
     } catch (error) {
-      console.error('교환 신청 목록 조회 실패:', error)
+      console.error('교환 신청 개수 조회 실패:', error)
       setApplicationCount(0)
     }
   }
 
-  loadApplications()
+  loadApplicationCount()
 }, [post])
 
   const matched = post
@@ -247,8 +248,7 @@ const removeApplicationImage = (index: number) => {
       })
     }
 
-    const applications = await fetchApplicationsByPost(post.id)
-    setApplicationCount(applications.length)
+    setApplicationCount((prev) => prev + 1)
 
     alert('교환 신청이 저장됐어요!')
 
@@ -280,30 +280,28 @@ const removeApplicationImage = (index: number) => {
       return
     }
 
-    if (user.id === post.userId) {
+    if (Number(user.id) === Number(post.userId)) {
       alert('내가 작성한 게시글이에요.')
       return
     }
 
     try {
-  const applications = await fetchApplicationsByPost(post.id)
+      const applications = await fetchMyApplications()
 
-  const alreadyApplied = applications.some(
-    (application) => Number(application.userId) === Number(user.id),
-  )
+      const alreadyApplied = applications.some(
+        (application) => Number(application.postId) === Number(post.id),
+      )
 
-  if (alreadyApplied) {
-    alert('이미 신청한 게시글이에요.')
-    return
-  }
+      if (alreadyApplied) {
+        alert('이미 신청한 게시글이에요.')
+        return
+      }
 
-  setShowApplyMessage(true)
-} catch (error) {
-  console.error('신청 내역 확인 실패:', error)
-  alert('신청 내역을 확인하지 못했어요. 다시 시도해 주세요.')
-}
-
-    setShowApplyMessage(true)
+      setShowApplyMessage(true)
+    } catch (error) {
+      console.error('신청 내역 확인 실패:', error)
+      alert('신청 내역을 확인하지 못했어요. 다시 시도해 주세요.')
+    }
   }
 
   const tradeMethodNames: Record<string, string> = {

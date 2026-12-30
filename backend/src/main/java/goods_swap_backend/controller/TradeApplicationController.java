@@ -12,6 +12,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/applications")
@@ -62,6 +63,25 @@ public class TradeApplicationController {
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                     .body(e.getMessage());
+        }
+    }
+
+    // 게시글별 신청 개수 (공개 API, 인증 불필요)
+    @GetMapping("/post/{postId}/count")
+    public ResponseEntity<?> getApplicationCountByPost(
+            @PathVariable Long postId) {
+        try {
+            return ResponseEntity.ok(
+                    Map.of("count", applicationService.getApplicationCountByPost(postId)));
+        } catch (IllegalArgumentException e) {
+            HttpStatus status = "게시글을 찾을 수 없습니다.".equals(e.getMessage())
+                    ? HttpStatus.NOT_FOUND
+                    : HttpStatus.BAD_REQUEST;
+            return ResponseEntity.status(status)
+                    .body(Map.of("message", e.getMessage() != null ? e.getMessage() : "요청 처리에 실패했습니다."));
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(Map.of("message", e.getMessage() != null ? e.getMessage() : "요청 처리에 실패했습니다."));
         }
     }
 
