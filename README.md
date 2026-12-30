@@ -1,0 +1,259 @@
+# GOODS SWAP 🎁
+
+> 치이카와 · 아이돌 · 애니 · 쿠지 굿즈를 안전하게 교환하는 웹 플랫폼
+
+**GOODS SWAP**은 가지고 있는 굿즈와 원하는 굿즈를 1:1로 맞교환할 수 있는 풀스택 웹 서비스입니다.
+단순한 게시판을 넘어 **교환 신청 권한 분리**, **신고 누적 자동 제재**, **관리자 대시보드**, **운송장 공유·거래 완료·후기/신뢰 배지**, **관심 키워드 알림**까지 실제 운영에 필요한 흐름을 end-to-end로 구현했습니다.
+
+- 저장소: [`wlstn5555/goods-swap`](https://github.com/wlstn5555/goods-swap)
+- 구성: `frontend/` (React + TypeScript + Vite) · `backend/` (Java 21 + Spring Boot) · `docs/` (운영정책 문서)
+
+---
+
+## ✨ 주요 기능
+
+### 1. 회원 · 인증 (JWT)
+- 회원가입 / 로그인 / 로그아웃, BCrypt 비밀번호 해시
+- JWT Bearer 토큰 기반 인증 (`JwtAuthenticationFilter`)
+- 마이페이지: 프로필 사진·닉네임 수정, 찜한 게시글, 작성한 게시글, 신청한 교환, 회원탈퇴
+- 로그인·내 정보 응답에 `role`(`USER` / `ADMIN`) 포함
+
+### 2. 굿즈 교환 게시글
+- 카테고리(치이카와 · 아이돌 · 쿠지 · 애니)별 게시글 조회, 검색, 상세 조회
+- 이미지·상태·교환 희망 굿즈·거래 방식·지역 정보 등록/수정/삭제
+- 숨김(`hidden`)·삭제(`deleted`) 게시글은 목록에서 제외하고 상세 화면 상단에 처리 안내 배너 표시
+
+### 3. 교환 신청 권한 분리 및 자동 매칭 (PR #1)
+- 게시글별 신청 개수는 **비로그인 공개 API**(`GET /api/applications/post/{postId}/count`)로 분리
+- 신청 목록은 **게시글 작성자만** 조회(POST 작성자 검증), 내가 신청한 목록은 `GET /api/applications/my`로 분리
+- 본인 글 신청 차단, 중복 신청 차단, 숨김·삭제 게시글 신청 차단, 정지·영구정지 계정 신청 차단
+- 작성자가 신청을 수락하면 **나머지 신청은 자동 거절**
+- `TradeApplicationController` 오류 응답을 `401` / `403` / `404` / `409` / `400` + `{"message": ...}` JSON으로 일관화
+
+### 4. 신고 · 자동 제재 · 운영정책 (PR #2)
+- 게시글 신고 접수: 본인 글 신고 불가(`403`), 중복 신고 불가(`409`), 사유 필수(`400`)
+- **신고 3건 누적 → `hidden` + `report_hidden` 알림**
+- **신고 5건 누적 → `deleted` + 위반 횟수 +1 + `report_deleted` 알림**
+- **삭제 누적 위반 3회 → 7일 정지(`suspended`) + `account_suspended` 알림**
+- **삭제 누적 위반 5회 → 영구 정지(`banned`) + `account_banned` 알림**
+- 알림은 DB(`user_notifications`) 저장 + 앱 내 알림 화면에서 읽음 처리
+- 운영정책 문서화: [`docs/OPERATING_POLICY.md`](docs/OPERATING_POLICY.md)
+
+### 5. 교환터 · 운송장 공유 · 거래 완료 · 후기/신뢰 배지 (PR #3)
+- `{닉네임}님의 교환터` (`/shop/:userId`): 공개 프로필, 등록 굿즈, 후기 목록, 평균 별점, 교환 완료 횟수
+- 신뢰 배지: `새싹 교환러` → `안심 교환러` → `단골 교환러` → `베스트 교환러`
+- 교환 매칭 후 **운송장 번호 공유**, **거래 완료** 처리, 상대방 **후기 작성(별점 + 내용)**
+
+### 6. 관심 키워드 알림 (PR #4)
+- 최대 10개까지 관심 키워드 등록(2~20자, 중복 불가)
+- 새 게시글이 등록되면 키워드가 일치하는 회원에게 자동 알림 발송
+
+### 7. 관리자 대시보드 (PR #5)
+- `ADMIN` 역할 전용 `/admin` 페이지 (마이페이지의 `🛡️ 관리자 대시보드` 버튼으로 진입)
+- 요약 카드: 신고 접수 게시글 수 / 임시 숨김 / 강제 삭제 / 제재 회원 수
+- 상태 탭 필터: `전체` | `숨김` | `삭제` | `활성`
+- 게시글 카드: 제목, 작성자(교환터 링크), 상태 배지, 누적 신고 수, 신고 상세 사유·상세·시각, 작성자 계정 상태·위반 횟수
+- 액션: **게시글 복구**, **강제 삭제(사유 입력)**, **계정 제한 해제** — 각 처리 시 작성자에게 DB 알림 발송
+- 관리자 API (`/api/admin`): `GET /me/check`, `GET /reports`, `PUT /posts/{postId}/restore`, `PUT /posts/{postId}/delete`, `PUT /users/{userId}/unlock`
+- 프론트엔드 `utils/adminApi.ts`, `page/AdminPage.tsx` + `App.tsx` 라우트 추가
+
+---
+
+## 🧱 기술 스택
+
+| 구분 | 기술 |
+| --- | --- |
+| **Frontend** | React 19 · TypeScript · Vite · Tailwind CSS 4 · React Router 7 · Firebase(푸시) |
+| **Backend** | Java 21 · Spring Boot · Spring Security · Spring Data JPA · JWT (jjwt 0.12.6) · BCrypt |
+| **Database** | PostgreSQL 18 (`goods_swap` DB, Hibernate `ddl-auto=update`) |
+| **Test** | JUnit 5 (JUnit Jupiter) · Mockito (`@ExtendWith(MockitoExtension.class)`) |
+| **Docs / Tools** | Markdown 운영정책 · Git / GitHub PR 워크플로 · Maven Wrapper · npm |
+
+---
+
+## 📁 프로젝트 구조
+
+```
+goods-swap/
+├── backend/
+│   ├── pom.xml
+│   └── src/
+│       ├── main/java/goods_swap_backend/
+│       │   ├── config/       SecurityConfig, WebConfig
+│       │   ├── controller/   User, TradePost, TradeApplication, TradeMatch,
+│       │   │                 TradeReview, Shop, Report, KeywordAlert, Admin
+│       │   ├── entity/       User, TradePost, TradeApplication, TradeMatch,
+│       │   │                 TradeReview, Report, KeywordAlert, UserNotification
+│       │   ├── repository/   JPA Repository 인터페이스
+│       │   ├── security/     JwtAuthenticationFilter
+│       │   └── service/      User, TradePost, TradeApplication, TradeMatch,
+│       │                     TradeReview, Shop, Report, KeywordAlert, Jwt, Admin
+│       ├── main/resources/application.properties
+│       └── test/java/goods_swap_backend/
+│           ├── BackendApplicationTests.java
+│           └── service/
+│               ├── TradeApplicationServiceTest.java
+│               └── ReportServiceTest.java
+├── frontend/
+│   └── src/
+│       ├── page/             Home, Category, ProductDetail, CreateTradePost,
+│       │                     ManageApplications, Chat, Chats, Login, Signup,
+│       │                     MyPage, Notifications, UserShopPage, AdminPage ...
+│       ├── components/       Header, BottomNav
+│       └── utils/            authStorage, applicationApi, reportApi, shopApi,
+│                             keywordApi, matchApi, tradePostApi, adminApi ...
+├── docs/OPERATING_POLICY.md
+└── README.md
+```
+
+---
+
+## 🧪 테스트
+
+핵심 비즈니스 로직은 외부 의존성 없이 **JUnit 5 + Mockito** 단위 테스트로 검증합니다.
+
+### `TradeApplicationServiceTest`
+| 테스트 | 검증 내용 |
+| --- | --- |
+| 본인 글 신청 차단 | 작성자 본인의 게시글에 신청 시 예외, 저장 호출 없음 |
+| 중복 신청 차단 | 이미 신청한 게시글에 재신청 시 예외 |
+| 비작성자 신청 목록 조회 차단 | 작성자가 아닌 사용자가 신청 목록 조회 시 예외 |
+| 신청 수락 시 나머지 자동 거절 | 선택한 신청은 `accepted`, 나머지는 `rejected` |
+
+### `ReportServiceTest`
+| 테스트 | 검증 내용 |
+| --- | --- |
+| 본인 글 신고 차단 | 자신의 게시글 신고 시 예외 |
+| 중복 신고 차단 | 같은 게시글 재신고 시 예외 |
+| 3건 누적 → 숨김 | `status = hidden`, `report_hidden` 알림 생성 |
+| 5건 누적 → 삭제 | `status = deleted`, `violationCount +1`, `report_deleted` 알림 생성 |
+| 위반 3회 → 7일 정지 | `accountStatus = suspended`, `suspendedUntil` 설정, `account_suspended` 알림 |
+| 위반 5회 → 영구 정지 | `accountStatus = banned`, `account_banned` 알림 |
+
+실행 방법 (프로젝트 루트 기준):
+
+```powershell
+cd backend
+.\mvnw.cmd test
+```
+
+---
+
+## 🚀 로컬 실행 방법 (Windows PowerShell 기준)
+
+### 1. 환경변수 설정
+
+민감 정보는 `application.properties`에 직접 쓰지 않고 환경변수로 분리합니다.
+
+```powershell
+# PowerShell 현재 세션에 환경변수 설정 예시
+$env:DB_PASSWORD = "postgres-비밀번호"
+$env:JWT_SECRET  = "32바이트-이상의-충분히-긴-임의의-문자열-예시-0123456789"
+```
+
+> `JWT_SECRET`은 HS256 서명 키로 사용되므로 **32바이트(256bit) 이상**이어야 합니다.
+> 영구 적용이 필요하면 시스템 환경변수(`setx DB_PASSWORD "..."`)로 등록하세요.
+
+### 2. PostgreSQL 준비
+- PostgreSQL 18 설치 후 `goods_swap` 데이터베이스를 생성합니다.
+- `application.properties`의 `spring.jpa.hibernate.ddl-auto=update` 설정으로 테이블이 자동 생성됩니다.
+
+### 3. 백엔드 실행
+
+```powershell
+cd backend
+.\mvnw.cmd spring-boot:run
+```
+
+- 기본 포트: `http://localhost:8080`
+- CORS 허용 origin: `http://localhost:5173`
+
+### 4. 프론트엔드 실행
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+- 접속 주소: `http://localhost:5173`
+
+> **Windows PowerShell 팁**: 실행 정책 때문에 `npm.ps1`이 차단된다면 `npm.cmd`를 사용하세요.
+>
+> ```powershell
+> npm.cmd install
+> npm.cmd run dev
+> ```
+
+---
+
+## 🛡️ 관리자 계정 설정
+
+관리자 대시보드는 `users.role = 'ADMIN'`인 계정만 접근할 수 있습니다.
+회원가입 후 아래 SQL 한 줄로 관리자 권한을 부여하세요.
+
+```sql
+UPDATE users SET role = 'ADMIN' WHERE email = 'you@example.com';
+```
+
+- 기존 DB의 `role` 값이 `NULL`이어도 서버는 `effectiveRole()`로 `USER`로 안전하게 처리합니다(null-safe).
+- 관리자 권한을 다시 되돌리려면:
+
+```sql
+UPDATE users SET role = 'USER' WHERE email = 'you@example.com';
+```
+
+### 관리자 페이지 PC 테스트 체크리스트
+1. 일반 계정으로 `/admin` 접속 → `🔒 관리자 권한이 필요해요` 안내 + 홈 이동 버튼 확인
+2. 관리자 계정으로 로그인 → 마이페이지에 `🛡️ 관리자 대시보드` 버튼 노출 확인
+3. `/admin` 진입 → 요약 카드·탭 필터(전체/숨김/삭제/활성)·게시글 카드 표시 확인
+4. 일반 계정으로 게시글 신고 3건 누적 → `숨김` 탭에 노출 → **게시글 복구** → `활성`으로 복귀 + 작성자 알림 확인
+5. 신고 5건 누적 게시글 → **강제 삭제**에 사유 입력 후 확인 → `삭제` 상태, 작성자 위반 횟수 +1, 알림 확인
+6. 위반 3회 이상 계정(정지/영구정지) → **계정 제한 해제** → 계정 상태 `정상` 복귀 + 알림 확인
+7. 새로고침 후에도 권한·상태가 유지되는지 확인
+
+---
+
+## 🔧 트러블슈팅
+
+실제 개발·운영 중 겪고 해결한 사례를 기록합니다.
+
+### 1. 신청자(비작성자)의 작성자 전용 신청 목록 API 호출로 인한 권한 오류
+- **문제**: 상세 화면에서 "신청 N건"을 표시하려고 작성자 전용 신청 목록 API(`GET /api/applications/post/{postId}`)를 호출했는데,
+  신청자(비작성자)나 비로그인 사용자가 호출하면 `403`/`401` 오류가 발생해 화면이 깨졌습니다.
+- **원인**: 화면에 필요한 "신청 개수"와 작성자만 볼 수 있는 "신청 목록"이 하나의 API에 섞여 있었고,
+  내가 신청한 내역까지 같은 엔드포인트로 처리하고 있었습니다.
+- **해결**:
+  - 신청 개수 전용 **공개 API** `GET /api/applications/post/{postId}/count` 분리 (`SecurityConfig`에서 `permitAll`)
+  - 내가 신청한 목록 전용 API `GET /api/applications/my` 분리
+  - 신청 목록 조회는 게시글 작성자만 가능하도록 서버 검증 강화 + 오류 상태코드를 `401/403/404/409/400` + `{"message"}` JSON으로 통일
+- **결과**: 비로그인·신청자도 상세 화면이 정상 동작하고, 권한 없는 사용자는 명확한 `403` 안내를 받습니다.
+
+### 2. 환경변수 분리와 PowerShell `npm.ps1` 실행 정책 오류
+- **문제**:
+  - `DB_PASSWORD`, `JWT_SECRET` 같은 민감 정보가 설정 파일에 노출될 위험이 있었습니다.
+  - Windows PowerShell에서 `npm install` 실행 시 `이 시스템에서 스크립트 실행이 금지되어 있으므로 npm.ps1을 로드할 수 없습니다` 오류가 발생했습니다.
+- **원인**: Spring 설정에 환경변수 플레이스홀더가 없었고, PowerShell 기본 실행 정책(`Restricted`)이 `npm.ps1` 스크립트를 차단했습니다.
+- **해결**:
+  - `application.properties`에서 `spring.datasource.password=${DB_PASSWORD}`, `jwt.secret=${JWT_SECRET}`로 환경변수 분리
+  - PowerShell에서는 `npm.cmd install` / `npm.cmd run dev`로 실행(또는 `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`)
+  - `.gitignore`에 `.env`, `.env.*`를 추가해 비밀값 커밋 방지
+- **결과**: 비밀값이 저장소에 남지 않고, PowerShell 환경에서도 빌드·실행이 정상 동작합니다.
+
+---
+
+## 📜 PR 히스토리
+
+| PR | 브랜치 | 내용 |
+| --- | --- | --- |
+| #1 | `fix/application-permissions-and-count` | 교환 신청 권한 분리, 공개 count API |
+| #2 | `feat/report-and-moderation` | 신고 접수, 단계별 자동 제재, 운영정책 문서, DB 알림 |
+| #3 | `feat/trade-completion-reviews-shop` | 교환터 페이지, 운송장 공유, 거래 완료, 후기·신뢰 배지 |
+| #4 | `feat/keyword-alerts` | 관심 키워드 등록·삭제, 새 게시글 매칭 알림 |
+| #5 | `feat/admin-readme-tests` | 관리자 대시보드, 오류 상태코드 일관화, 단위 테스트, README |
+
+---
+
+## 📌 참고 문서
+
+- [운영정책 (신고 · 자동 제재)](docs/OPERATING_POLICY.md)

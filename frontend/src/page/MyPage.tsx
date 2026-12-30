@@ -303,6 +303,15 @@ function MyPage() {
             >
               프로필 수정
             </button>
+
+            {currentUser.role === 'ADMIN' && (
+              <Link
+                to="/admin"
+                className="rounded-full bg-[#E78BAE] px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#D9789D]"
+              >
+                🛡️ 관리자 대시보드
+              </Link>
+            )}
           </div>
 
           {isEditingProfile && (
