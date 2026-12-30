@@ -84,7 +84,7 @@ function HomePage() {
 
       setApplicationCounts(counts)
 
-      const jjimIds = await fetchMyJjimsApi().catch(() => [])
+      const jjimIds: number[] = await fetchMyJjimsApi().catch((): number[] => [])
       setJjimPostIds(jjimIds)
     } catch (error) {
       console.error('게시글 불러오기 실패:', error)

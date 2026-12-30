@@ -77,7 +77,7 @@ function CategoryPage() {
         const data = await fetchTradePosts()
         setPosts(data)
 
-        const jjimIds = await fetchMyJjimsApi().catch(() => [])
+        const jjimIds: number[] = await fetchMyJjimsApi().catch((): number[] => [])
         setJjimPostIds(jjimIds)
       } catch (error) {
         console.error('카테고리 게시글 조회 실패:', error)

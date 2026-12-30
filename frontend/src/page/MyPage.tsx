@@ -72,7 +72,7 @@ function MyPage() {
         )
 
         // 찜한 게시글도 DB 데이터에서 가져오기
-        const jjimIds = await fetchMyJjimsApi().catch(() => [])
+        const jjimIds: number[] = await fetchMyJjimsApi().catch((): number[] => [])
         setMyJjimPosts(
           allPosts.filter((post) => jjimIds.includes(post.id)),
         )
