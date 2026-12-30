@@ -20,12 +20,15 @@ public class TradePostService {
 
     private final TradePostRepository tradePostRepository;
     private final UserRepository userRepository;
+    private final KeywordAlertService keywordAlertService;
 
     public TradePostService(
             TradePostRepository tradePostRepository,
-            UserRepository userRepository) {
+            UserRepository userRepository,
+            KeywordAlertService keywordAlertService) {
         this.tradePostRepository = tradePostRepository;
         this.userRepository = userRepository;
+        this.keywordAlertService = keywordAlertService;
     }
 
     // 전체 게시글 조회 (숨김·삭제 게시글 제외)
@@ -73,7 +76,16 @@ public class TradePostService {
         post.setModerationReason(null);
         post.setModeratedAt(null);
 
-        return tradePostRepository.save(post);
+        TradePost savedPost = tradePostRepository.save(post);
+
+        // 관심 키워드 알림 발송 실패가 게시글 등록 자체를 막지 않도록 방어한다.
+        try {
+            keywordAlertService.notifyMatchingUsersForNewPost(savedPost);
+        } catch (Exception ignored) {
+            // 알림은 부가 기능이므로 실패해도 게시글 등록 결과는 유지한다.
+        }
+
+        return savedPost;
     }
 
     // 게시글 수정
