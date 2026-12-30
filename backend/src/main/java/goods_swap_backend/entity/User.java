@@ -16,6 +16,15 @@ public class User {
     @Column(nullable = false, unique = true, length = 30)
     private String nickname;
 
+    // 로그인 아이디 (신규 가입: 영문 소문자·숫자·_·-, 4~20자)
+    // 기존 이메일 가입 회원의 row는 username이 NULL일 수 있으므로 nullable로 두고,
+    // 로그인 시 아이디(username) → 이메일(email) 순서로 조회해 기존 계정도 그대로 로그인할 수 있다.
+    @Column(nullable = true, unique = true, length = 50)
+    private String username;
+
+    // 기존 이메일 가입 회원 호환용 컬럼 (DB에서는 NOT NULL + UNIQUE 유지)
+    // 이메일을 받지 않는 신규 회원은 서버 내부용 placeholder("id_아이디@id.goodsswap")를
+    // 저장하고 화면에는 노출하지 않는다.
     @Column(nullable = false, unique = true, length = 100)
     private String email;
 
@@ -74,6 +83,14 @@ public class User {
 
     public void setNickname(String nickname) {
         this.nickname = nickname;
+    }
+
+    public String getUsername() {
+        return username;
+    }
+
+    public void setUsername(String username) {
+        this.username = username;
     }
 
     public String getEmail() {

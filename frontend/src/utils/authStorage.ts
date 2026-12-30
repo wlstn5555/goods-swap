@@ -3,6 +3,7 @@ import { API_BASE_URL } from '../config/api'
 
 export type User = {
   id: number
+  username?: string | null
   nickname: string
   email: string
   passwordHash: string
@@ -15,12 +16,26 @@ export type User = {
 
 export type CurrentUser = {
   id: number
+  username?: string | null
   nickname: string
-  email: string
+  email?: string | null
   profileImage?: string | null
   openChatUrl?: string | null
   role?: string
 }
+
+export type CheckAvailabilityResult = {
+  available: boolean
+  message: string
+}
+
+// 신규 회원 아이디 규칙: 영문 소문자·숫자·_·-, 4~20자
+export const USERNAME_REGEX = /^[a-z0-9_-]{4,20}$/
+export const USERNAME_RULE_MESSAGE =
+  '아이디는 영문 소문자, 숫자, 밑줄(_), 하이픈(-)을 사용해 4~20자로 입력해 주세요.'
+
+// 이메일을 받지 않는 신규 회원의 서버 내부 placeholder 이메일 도메인
+const PLACEHOLDER_EMAIL_DOMAIN = '@id.goodsswap'
 
 const USERS_KEY = 'goods-swap-users'
 const CURRENT_USER_KEY = 'goods-swap-current-user'
@@ -64,49 +79,124 @@ async function hashPassword(password: string): Promise<string> {
     .join('')
 }
 
-// 닉네임 중복 확인 (현재 로컬 회원 기준)
-export function checkNicknameAvailable(
-  nickname: string,
-  excludeUserId?: number,
-): boolean {
-  const normalizedNickname = nickname.trim().toLowerCase()
+// 화면에 보여줄 계정 식별자: 아이디 → (기존 이메일 회원) 이메일 순서.
+// 신규 회원의 내부 placeholder 이메일(@id.goodsswap)은 숨긴다.
+export function getDisplayAccountId(
+  user: Pick<CurrentUser, 'username' | 'email'> | null,
+): string {
+  if (!user) return ''
 
-  if (!normalizedNickname) return false
+  if (user.username) return user.username
 
-  return !getUsers().some(
-    (user) =>
-      user.id !== excludeUserId &&
-      user.nickname.trim().toLowerCase() === normalizedNickname,
-  )
-}
+  const email = user.email ?? ''
 
-// 이메일 중복 확인 (현재 로컬 회원 기준)
-export function checkEmailAvailable(email: string): boolean {
-  const normalizedEmail = email.trim().toLowerCase()
-
-  if (!normalizedEmail) return false
-
-  return !getUsers().some(
-    (user) => user.email.trim().toLowerCase() === normalizedEmail,
-  )
-}
-
-// 백엔드 회원가입
-export async function signup(
-  nickname: string,
-  email: string,
-  password: string,
-  birthDate = '',
-): Promise<void> {
-  const normalizedNickname = nickname.trim()
-  const normalizedEmail = email.trim().toLowerCase()
-
-  if (!normalizedNickname || !normalizedEmail || !password) {
-    throw new Error('모든 항목을 입력해 주세요.')
+  if (!email || email.toLowerCase().endsWith(PLACEHOLDER_EMAIL_DOMAIN)) {
+    return ''
   }
 
-  if (!birthDate) {
-    throw new Error('생년월일을 입력해 주세요.')
+  return email
+}
+
+// 아이디 중복 확인 (백엔드 DB 기준)
+export async function checkUsernameApi(
+  username: string,
+): Promise<CheckAvailabilityResult> {
+  const trimmed = username.trim().toLowerCase()
+
+  if (!trimmed) {
+    return { available: false, message: '아이디를 먼저 입력해 주세요.' }
+  }
+
+  if (!USERNAME_REGEX.test(trimmed)) {
+    return { available: false, message: USERNAME_RULE_MESSAGE }
+  }
+
+  try {
+    const response = await fetch(
+      `${API_URL}/users/check-username?username=${encodeURIComponent(trimmed)}`,
+    )
+    const data = await response.json()
+
+    if (!response.ok) {
+      return {
+        available: false,
+        message: data.message || '아이디를 확인하지 못했습니다.',
+      }
+    }
+
+    return {
+      available: Boolean(data.available),
+      message:
+        data.message ||
+        (data.available
+          ? '사용할 수 있는 아이디입니다.'
+          : '이미 사용 중인 아이디입니다.'),
+    }
+  } catch {
+    return {
+      available: false,
+      message: '서버에 연결할 수 없어 아이디를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.',
+    }
+  }
+}
+
+// 닉네임 중복 확인 (백엔드 DB 기준)
+export async function checkNicknameApi(
+  nickname: string,
+): Promise<CheckAvailabilityResult> {
+  const trimmed = nickname.trim()
+
+  if (!trimmed) {
+    return { available: false, message: '닉네임을 먼저 입력해 주세요.' }
+  }
+
+  if (trimmed.length < 2 || trimmed.length > 15) {
+    return {
+      available: false,
+      message: '닉네임은 2자 이상 15자 이하로 입력해 주세요.',
+    }
+  }
+
+  try {
+    const response = await fetch(
+      `${API_URL}/users/check-nickname?nickname=${encodeURIComponent(trimmed)}`,
+    )
+    const data = await response.json()
+
+    if (!response.ok) {
+      return {
+        available: false,
+        message: data.message || '닉네임을 확인하지 못했습니다.',
+      }
+    }
+
+    return {
+      available: Boolean(data.available),
+      message:
+        data.message ||
+        (data.available
+          ? '사용할 수 있는 닉네임입니다.'
+          : '이미 사용 중인 닉네임입니다.'),
+    }
+  } catch {
+    return {
+      available: false,
+      message: '서버에 연결할 수 없어 닉네임을 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.',
+    }
+  }
+}
+
+// 백엔드 회원가입 (아이디 + 닉네임 + 비밀번호)
+export async function signupApi(
+  username: string,
+  nickname: string,
+  password: string,
+): Promise<void> {
+  const normalizedUsername = username.trim().toLowerCase()
+  const normalizedNickname = nickname.trim()
+
+  if (!normalizedUsername || !normalizedNickname || !password) {
+    throw new Error('모든 항목을 입력해 주세요.')
   }
 
   const response = await fetch(`${API_URL}/users/signup`, {
@@ -115,10 +205,9 @@ export async function signup(
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
+      username: normalizedUsername,
       nickname: normalizedNickname,
-      email: normalizedEmail,
       password,
-      birthDate,
     }),
   })
 
@@ -129,20 +218,24 @@ export async function signup(
   }
 }
 
-// 백엔드 로그인
-export async function login(
-  email: string,
+// 백엔드 로그인 (아이디 또는 기존 회원 이메일 + 비밀번호)
+export async function loginApi(
+  identifier: string,
   password: string,
 ): Promise<CurrentUser> {
+  const trimmedIdentifier = identifier.trim()
+
+  // 아이디는 소문자로, 기존 이메일 회원은 email 필드로 보내 하위 호환을 유지한다.
+  const credentials = trimmedIdentifier.includes('@')
+    ? { email: trimmedIdentifier.toLowerCase(), password }
+    : { username: trimmedIdentifier.toLowerCase(), password }
+
   const response = await fetch(`${API_URL}/users/login`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({
-      email: email.trim().toLowerCase(),
-      password,
-    }),
+    body: JSON.stringify(credentials),
   })
 
   const data = await response.json()
@@ -151,14 +244,15 @@ export async function login(
     throw new Error(data.message || '로그인에 실패했습니다.')
   }
 
-  if (!data.token || !data.id || !data.nickname || !data.email) {
+  if (!data.token || !data.id || !data.nickname) {
     throw new Error('서버 응답에 필요한 회원 정보가 없습니다.')
   }
 
   const currentUser: CurrentUser = {
     id: data.id,
+    username: data.username ?? null,
     nickname: data.nickname,
-    email: data.email,
+    email: data.email ?? null,
     profileImage: null,
     openChatUrl: data.openChatUrl || null,
     role: data.role ?? 'USER',
@@ -216,8 +310,9 @@ export async function fetchCurrentUser(): Promise<CurrentUser> {
 
   const currentUser: CurrentUser = {
     id: data.id,
+    username: data.username ?? null,
     nickname: data.nickname,
-    email: data.email,
+    email: data.email ?? null,
     profileImage: data.profileImage || null,
     openChatUrl: data.openChatUrl || null,
     role: data.role ?? 'USER',
@@ -263,8 +358,9 @@ export async function updateProfile(
 
   const updatedUser: CurrentUser = {
     id: data.id,
+    username: data.username ?? getCurrentUser()?.username ?? null,
     nickname: data.nickname,
-    email: data.email,
+    email: data.email ?? null,
     profileImage: data.profileImage || null,
     openChatUrl: data.openChatUrl || null,
     role: data.role ?? getCurrentUser()?.role ?? 'USER',
@@ -367,6 +463,7 @@ export function getUserById(userId: number): CurrentUser | null {
 
   return {
     id: user.id,
+    username: user.username ?? null,
     nickname: user.nickname,
     email: user.email,
     profileImage: user.profileImage ?? null,
@@ -398,4 +495,3 @@ export async function deleteAccount(password: string): Promise<void> {
 
   logout()
 }
-

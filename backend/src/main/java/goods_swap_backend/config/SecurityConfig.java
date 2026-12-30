@@ -51,10 +51,12 @@ public class SecurityConfig {
                         // CORS 사전 요청 허용
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
 
-                        // 회원가입 및 로그인
+                        // 회원가입·로그인·아이디/닉네임 중복 확인
                         .requestMatchers(
                                 "/api/users/signup",
-                                "/api/users/login")
+                                "/api/users/login",
+                                "/api/users/check-username",
+                                "/api/users/check-nickname")
                         .permitAll()
 
                         // 게시글 조회는 비로그인 허용

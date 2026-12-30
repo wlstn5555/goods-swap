@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   getCurrentUser,
+  getDisplayAccountId,
   logout,
   deleteAccount,
   updateProfile,
@@ -278,6 +279,10 @@ function MyPage() {
 
   if (!currentUser) return null
 
+  // 신규 회원은 아이디를, 기존 이메일 회원은 이메일을 표시한다.
+  // 내부 placeholder 이메일(@id.goodsswap)은 숨긴다.
+  const displayAccountId = getDisplayAccountId(currentUser)
+
   void profileRefresh
 
   return (
@@ -315,9 +320,13 @@ function MyPage() {
               <h2 className="mt-1 text-2xl font-black text-[#51434A]">
                 {currentUser.nickname}님
               </h2>
-              <p className="mt-2 text-sm text-gray-400">
-                {currentUser.email}
-              </p>
+              {displayAccountId && (
+                <p className="mt-2 text-sm text-gray-400">
+                  {currentUser.username
+                    ? `아이디 ${displayAccountId}`
+                    : displayAccountId}
+                </p>
+              )}
 
               {sanitizeOpenChatUrl(currentUser.openChatUrl) ? (
                 <p className="mt-2 inline-flex items-center gap-1 rounded-full bg-[#FEE500]/70 px-3 py-1 text-xs font-bold text-[#3C1E1E]">
