@@ -1,21 +1,6 @@
 import { Link } from 'react-router-dom'
-import { CONTACT_EMAIL } from '../config/api'
-
-const MAIL_SUBJECT = '[GOODS SWAP] 계정 확인 문의'
-
-const MAIL_BODY = [
-  '안녕하세요, GOODS SWAP 계정 확인을 문의드립니다.',
-  '',
-  '기억나는 닉네임 : ',
-  '가입 대략 시점 : ',
-  '작성한 글 제목 등 : ',
-].join('\n')
 
 function AccountRecoveryGuide() {
-  const mailtoHref = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(
-    MAIL_SUBJECT,
-  )}&body=${encodeURIComponent(MAIL_BODY)}`
-
   return (
     <main className="flex min-h-[80vh] items-center justify-center bg-[#FFF9F5] px-5 py-12">
       <div className="w-full max-w-lg rounded-[32px] border border-pink-100 bg-white px-7 py-10 shadow-sm sm:px-10">
@@ -48,16 +33,16 @@ function AccountRecoveryGuide() {
             </p>
 
             <p className="mt-2 text-xs leading-5 text-gray-400">
-              기억나는 닉네임, 가입 대략 시점, 작성한 글 제목 등을 메일에 적어
-              보내 주시면 계정 확인을 도와드려요.
+              문의 채널은 현재 준비 중이에요. 당분간은 아래 새 계정 시작으로
+              이용해 주세요.
             </p>
 
-            <a
-              href={mailtoHref}
-              className="mt-4 flex w-full items-center justify-center rounded-2xl bg-pink-400 px-4 py-4 text-sm font-bold text-white transition hover:bg-pink-500"
+            <div
+              aria-disabled="true"
+              className="mt-4 flex w-full cursor-default items-center justify-center rounded-2xl border border-pink-100 bg-pink-50 px-4 py-4 text-sm font-bold text-pink-300"
             >
-              {CONTACT_EMAIL}로 문의하기
-            </a>
+              운영자 문의 채널 (준비 중)
+            </div>
           </section>
 
           <section className="rounded-2xl border border-pink-100 bg-[#FFFCFA] p-5">
