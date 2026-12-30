@@ -279,12 +279,12 @@ function MyPage() {
     const nickname = getAuthorNickname(post)
 
     return (
-      <div className="flex min-w-0 items-center gap-2">
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-pink-100 text-sm">
+      <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-pink-100 text-xs sm:h-8 sm:w-8 sm:text-sm">
           🌸
         </div>
 
-        <span className="truncate text-xs font-semibold text-gray-500">
+        <span className="min-w-0 truncate text-[11px] font-semibold text-gray-500 sm:text-xs">
           {nickname}
         </span>
       </div>
@@ -300,95 +300,99 @@ function MyPage() {
   void profileRefresh
 
   return (
-    <main className="min-h-screen bg-[#FFF9F5] px-5 py-12">
+    <main className="min-h-screen bg-[#FFF9F5] px-4 py-8 sm:px-5 sm:py-12">
       <div className="mx-auto max-w-5xl">
 
-        <div className="mb-10">
-          <p className="text-sm font-bold text-[#E78BAE]">
+        <div className="mb-8 sm:mb-10">
+          <p className="text-xs font-bold text-[#E78BAE] sm:text-sm">
             GOODS SWAP
           </p>
-          <h1 className="mt-2 text-3xl font-black text-[#51434A]">
+          <h1 className="mt-2 break-keep text-2xl font-black text-[#51434A] sm:text-3xl">
             마이페이지
           </h1>
-          <p className="mt-3 text-sm text-gray-400">
+          <p className="mt-2 break-keep text-xs text-gray-500 sm:mt-3 sm:text-sm">
             나의 굿즈 교환 활동을 관리해 보세요.
           </p>
         </div>
 
-        <section className="rounded-[28px] border border-pink-100 bg-white p-7 shadow-sm sm:p-9">
-          <div className="flex flex-wrap items-center gap-5">
-            {currentUser.profileImage ? (
-              <img
-                src={currentUser.profileImage}
-                alt="프로필 사진"
-                className="h-20 w-20 shrink-0 rounded-full border-2 border-pink-100 object-cover"
-              />
-            ) : (
-              <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-[#FCE8EF] text-4xl">
-                🧸
-              </div>
-            )}
-
-            <div className="min-w-0 flex-1">
-              <p className="text-sm text-gray-400">안녕하세요!</p>
-              <h2 className="mt-1 text-2xl font-black text-[#51434A]">
-                {currentUser.nickname}님
-              </h2>
-              {displayAccountId && (
-                <p className="mt-2 text-sm text-gray-400">
-                  {currentUser.username
-                    ? `아이디 ${displayAccountId}`
-                    : displayAccountId}
-                </p>
-              )}
-
-              {sanitizeOpenChatUrl(currentUser.openChatUrl) ? (
-                <p className="mt-2 inline-flex items-center gap-1 rounded-full bg-[#FEE500]/70 px-3 py-1 text-xs font-bold text-[#3C1E1E]">
-                  💬 카카오톡 오픈채팅 링크 등록됨
-                </p>
+        <section className="rounded-3xl border border-pink-100 bg-white p-4 shadow-sm sm:p-9">
+          <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center sm:gap-5">
+            <div className="flex min-w-0 items-center gap-4 sm:flex-1 sm:gap-5">
+              {currentUser.profileImage ? (
+                <img
+                  src={currentUser.profileImage}
+                  alt="프로필 사진"
+                  className="h-16 w-16 shrink-0 rounded-full border-2 border-pink-100 object-cover sm:h-20 sm:w-20"
+                />
               ) : (
-                <p className="mt-2 text-xs text-gray-300">
-                  카카오톡 오픈채팅 링크가 아직 등록되지 않았어요.
-                </p>
+                <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-[#FCE8EF] text-3xl sm:h-20 sm:w-20 sm:text-4xl">
+                  🧸
+                </div>
               )}
+
+              <div className="min-w-0 flex-1">
+                <p className="text-xs text-gray-500 sm:text-sm">안녕하세요!</p>
+                <h2 className="mt-0.5 text-lg font-black leading-snug text-[#51434A] sm:mt-1 sm:text-2xl">
+                  {currentUser.nickname}님
+                </h2>
+                {displayAccountId && (
+                  <p className="mt-1 truncate text-xs text-gray-500 sm:mt-2 sm:text-sm">
+                    {currentUser.username
+                      ? `아이디 ${displayAccountId}`
+                      : displayAccountId}
+                  </p>
+                )}
+
+                {sanitizeOpenChatUrl(currentUser.openChatUrl) ? (
+                  <p className="mt-2 inline-block max-w-full break-keep rounded-full bg-[#FEE500]/70 px-3 py-1 text-[11px] font-semibold leading-snug text-[#3C1E1E] sm:text-xs">
+                    💬 카카오톡 오픈채팅 링크 등록됨
+                  </p>
+                ) : (
+                  <p className="mt-2 break-keep text-[11px] leading-snug text-gray-500 sm:text-xs">
+                    카카오톡 오픈채팅 링크가 아직 등록되지 않았어요.
+                  </p>
+                )}
+              </div>
             </div>
 
-            <button
-              type="button"
-              onClick={openProfileEditor}
-              className="rounded-full bg-[#FCE8EF] px-5 py-3 text-sm font-bold text-[#D9789D] transition hover:bg-pink-100"
-            >
-              프로필 수정
-            </button>
-
-            {currentUser.role === 'ADMIN' && (
-              <Link
-                to="/admin"
-                className="rounded-full bg-[#E78BAE] px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#D9789D]"
+            <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center sm:gap-3">
+              <button
+                type="button"
+                onClick={openProfileEditor}
+                className="w-full whitespace-nowrap rounded-full bg-[#FCE8EF] px-5 py-2.5 text-sm font-bold text-[#D9789D] transition hover:bg-pink-100 sm:w-auto sm:py-3"
               >
-                🛡️ 관리자 대시보드
-              </Link>
-            )}
+                프로필 수정
+              </button>
+
+              {currentUser.role === 'ADMIN' && (
+                <Link
+                  to="/admin"
+                  className="inline-flex w-full items-center justify-center whitespace-nowrap rounded-full bg-[#E78BAE] px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#D9789D] sm:w-auto sm:py-3"
+                >
+                  🛡️ 관리자 대시보드
+                </Link>
+              )}
+            </div>
           </div>
 
           {isEditingProfile && (
             <form
               onSubmit={handleSaveProfile}
-              className="mt-8 rounded-3xl border border-pink-100 bg-[#FFFCFA] p-6"
+              className="mt-6 rounded-3xl border border-pink-100 bg-[#FFFCFA] p-4 sm:mt-8 sm:p-6"
             >
-              <h3 className="text-lg font-black text-[#51434A]">
+              <h3 className="text-base font-bold text-[#51434A] sm:text-lg">
                 프로필 수정
               </h3>
 
-              <div className="mt-6 flex flex-col items-center">
+              <div className="mt-5 flex flex-col items-center sm:mt-6">
                 {editProfileImage ? (
                   <img
                     src={editProfileImage}
                     alt="프로필 미리보기"
-                    className="h-28 w-28 rounded-full border-2 border-pink-100 object-cover"
+                    className="h-24 w-24 rounded-full border-2 border-pink-100 object-cover sm:h-28 sm:w-28"
                   />
                 ) : (
-                  <div className="flex h-28 w-28 items-center justify-center rounded-full bg-[#FCE8EF] text-5xl">
+                  <div className="flex h-24 w-24 items-center justify-center rounded-full bg-[#FCE8EF] text-4xl sm:h-28 sm:w-28 sm:text-5xl">
                     🧸
                   </div>
                 )}
@@ -405,7 +409,7 @@ function MyPage() {
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="rounded-full bg-[#E78BAE] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#D9789D]"
+                    className="whitespace-nowrap rounded-full bg-[#E78BAE] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#D9789D]"
                   >
                     사진 선택
                   </button>
@@ -414,19 +418,19 @@ function MyPage() {
                     <button
                       type="button"
                       onClick={() => setEditProfileImage(null)}
-                      className="rounded-full border border-pink-200 bg-white px-5 py-2.5 text-sm font-bold text-gray-500 hover:bg-pink-50"
+                      className="whitespace-nowrap rounded-full border border-pink-200 bg-white px-5 py-2.5 text-sm font-bold text-gray-500 hover:bg-pink-50"
                     >
                       사진 삭제
                     </button>
                   )}
                 </div>
 
-                <p className="mt-3 text-xs text-gray-400">
+                <p className="mt-3 text-center text-[11px] text-gray-500 sm:text-xs">
                   JPG, PNG 등 이미지 파일 · 1MB 이하
                 </p>
               </div>
 
-              <div className="mt-7">
+              <div className="mt-6 sm:mt-7">
                 <label
                   htmlFor="editNickname"
                   className="mb-2 block text-sm font-bold text-[#51434A]"
@@ -442,17 +446,17 @@ function MyPage() {
                   maxLength={15}
                   required
                   placeholder="새로운 닉네임을 입력해 주세요."
-                  className="w-full rounded-xl border border-pink-100 bg-white px-4 py-3 text-sm outline-none focus:border-[#E78BAE]"
+                  className="w-full min-w-0 rounded-xl border border-pink-100 bg-white px-4 py-3 text-sm outline-none focus:border-[#E78BAE]"
                 />
-                <p className="mt-2 text-xs text-gray-400">
+                <p className="mt-2 text-[11px] text-gray-500 sm:text-xs">
                   최대 15자까지 입력할 수 있어요.
                 </p>
               </div>
 
-              <div className="mt-6">
+              <div className="mt-5 sm:mt-6">
                 <label
                   htmlFor="editOpenChatUrl"
-                  className="mb-2 block text-sm font-bold text-[#51434A]"
+                  className="mb-2 block break-keep text-sm font-bold text-[#51434A]"
                 >
                   카카오톡 오픈채팅 링크 (선택)
                 </label>
@@ -471,30 +475,30 @@ function MyPage() {
                   }}
                   maxLength={255}
                   placeholder="https://open.kakao.com/o/..."
-                  className="w-full rounded-xl border border-pink-100 bg-white px-4 py-3 text-sm outline-none focus:border-[#E78BAE]"
+                  className="w-full min-w-0 rounded-xl border border-pink-100 bg-white px-4 py-3 text-sm outline-none focus:border-[#E78BAE]"
                 />
 
                 {openChatUrlError ? (
-                  <p className="mt-2 text-xs font-semibold text-red-500">
+                  <p className="mt-2 break-keep text-[11px] font-semibold text-red-500 sm:text-xs">
                     {openChatUrlError}
                   </p>
                 ) : (
-                  <p className="mt-2 text-xs text-gray-400">
+                  <p className="mt-2 break-keep text-[11px] leading-snug text-gray-500 sm:text-xs sm:leading-normal">
                     https://open.kakao.com/ 로 시작하는 카카오톡 오픈채팅
                     주소만 등록할 수 있어요. 비워 두면 링크가 삭제돼요.
                   </p>
                 )}
 
-                <p className="mt-2 rounded-xl bg-[#FFF4F7] px-4 py-3 text-xs leading-5 text-[#D9789D]">
+                <p className="mt-2 break-keep rounded-xl bg-[#FFF4F7] px-4 py-3 text-[11px] leading-5 text-[#D9789D] sm:text-xs">
                   매칭이 확정된 교환 상대에게만 공개돼요. 채팅으로
                   주소·연락처를 우리 사이트에 남기지 않아도 돼요!
                 </p>
               </div>
 
-              <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+              <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:gap-3">
                 <button
                   type="submit"
-                  className="rounded-xl bg-[#E78BAE] px-6 py-3 text-sm font-bold text-white hover:bg-[#D9789D]"
+                  className="w-full rounded-xl bg-[#E78BAE] px-6 py-3 text-sm font-bold text-white hover:bg-[#D9789D] sm:w-auto"
                 >
                   변경사항 저장
                 </button>
@@ -502,7 +506,7 @@ function MyPage() {
                 <button
                   type="button"
                   onClick={() => setIsEditingProfile(false)}
-                  className="rounded-xl border border-pink-200 bg-white px-6 py-3 text-sm font-bold text-gray-500 hover:bg-pink-50"
+                  className="w-full rounded-xl border border-pink-200 bg-white px-6 py-3 text-sm font-bold text-gray-500 hover:bg-pink-50 sm:w-auto"
                 >
                   취소
                 </button>
@@ -510,53 +514,53 @@ function MyPage() {
             </form>
           )}
 
-          <div className="mt-7 grid grid-cols-3 gap-3 border-t border-pink-100 pt-6">
-            <div className="rounded-2xl bg-[#FFFCFA] p-4">
-              <p className="text-xs font-bold text-gray-400">
+          <div className="mt-6 grid grid-cols-3 gap-2 border-t border-pink-100 pt-5 sm:mt-7 sm:gap-3 sm:pt-6">
+            <div className="rounded-2xl bg-[#FFFCFA] px-2 py-3 text-center sm:p-4 sm:text-left">
+              <p className="break-keep text-[11px] font-semibold leading-tight text-gray-500 sm:text-xs sm:font-bold">
                 작성한 게시글
               </p>
-              <p className="mt-2 text-xl font-black text-[#E78BAE]">
+              <p className="mt-1.5 text-lg font-black tabular-nums text-[#E78BAE] sm:mt-2 sm:text-xl">
                 {myPosts.length}개
               </p>
             </div>
 
-            <div className="rounded-2xl bg-[#FFFCFA] p-4">
-              <p className="text-xs font-bold text-gray-400">
+            <div className="rounded-2xl bg-[#FFFCFA] px-2 py-3 text-center sm:p-4 sm:text-left">
+              <p className="break-keep text-[11px] font-semibold leading-tight text-gray-500 sm:text-xs sm:font-bold">
                 신청한 교환
               </p>
-              <p className="mt-2 text-xl font-black text-[#E78BAE]">
+              <p className="mt-1.5 text-lg font-black tabular-nums text-[#E78BAE] sm:mt-2 sm:text-xl">
                 {myApplications.length}개
               </p>
             </div>
 
-            <div className="rounded-2xl bg-[#FFFCFA] p-4">
-              <p className="text-xs font-bold text-gray-400">
+            <div className="rounded-2xl bg-[#FFFCFA] px-2 py-3 text-center sm:p-4 sm:text-left">
+              <p className="break-keep text-[11px] font-semibold leading-tight text-gray-500 sm:text-xs sm:font-bold">
                 찜한 게시글
               </p>
-              <p className="mt-2 text-xl font-black text-[#E78BAE]">
+              <p className="mt-1.5 text-lg font-black tabular-nums text-[#E78BAE] sm:mt-2 sm:text-xl">
                 {myJjimPosts.length}개
               </p>
             </div>
           </div>
         </section>
 
-        <section className="mt-10">
-          <div className="mb-5">
-            <h2 className="text-xl font-black text-[#51434A]">
+        <section className="mt-8 sm:mt-10">
+          <div className="mb-4 sm:mb-5">
+            <h2 className="break-keep text-lg font-bold text-[#51434A] sm:text-xl">
               ❤️ 내가 찜한 게시글
             </h2>
-            <p className="mt-1 text-sm text-gray-400">
+            <p className="mt-1 break-keep text-xs text-gray-500 sm:text-sm">
               마음에 들어서 저장해 둔 굿즈
             </p>
           </div>
 
           {myJjimPosts.length === 0 ? (
-            <div className="rounded-[24px] border border-pink-100 bg-white px-5 py-12 text-center">
+            <div className="rounded-3xl border border-pink-100 bg-white px-5 py-10 text-center sm:py-12">
               <p className="text-4xl">♡</p>
-              <p className="mt-4 font-bold text-[#51434A]">
+              <p className="mt-4 break-keep text-sm font-bold text-[#51434A] sm:text-base">
                 아직 찜한 게시글이 없어요.
               </p>
-              <p className="mt-2 text-sm text-gray-400">
+              <p className="mt-2 break-keep text-xs text-gray-500 sm:text-sm">
                 마음에 드는 굿즈를 찜해 보세요!
               </p>
               <Link
@@ -567,45 +571,47 @@ function MyPage() {
               </Link>
             </div>
           ) : (
-            <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3">
               {myJjimPosts.map((post) => (
                 <div
                   key={post.id}
-                  className="relative overflow-hidden rounded-[24px] border border-pink-100 bg-white transition hover:-translate-y-1 hover:shadow-md"
+                  className="relative flex flex-col overflow-hidden rounded-3xl border border-pink-100 bg-white transition hover:-translate-y-1 hover:shadow-md"
                 >
                   {isTradeCompleted(post) && (
-                    <span className="pointer-events-none absolute left-3 top-3 z-10 rounded-full bg-[#493C42] px-2.5 py-1 text-[11px] font-bold text-white shadow-sm">
+                    <span className="pointer-events-none absolute left-2.5 top-2.5 z-10 rounded-full bg-[#493C42] px-2 py-0.5 text-[11px] font-semibold leading-none text-white shadow-sm sm:left-3 sm:top-3 sm:px-2.5 sm:py-1">
                       교환 완료
                     </span>
                   )}
 
-                  <Link to={`/product/${post.id}`} className="block">
+                  <Link to={`/product/${post.id}`} className="flex flex-1 flex-col">
                     {post.images.length > 0 ? (
                       <img
                         src={post.images[0]}
                         alt={post.title}
-                        className="h-40 w-full object-cover"
+                        className="h-32 w-full object-cover sm:h-40"
                       />
                     ) : (
-                      <div className="flex h-40 items-center justify-center bg-[#FCE8EF] text-5xl">
+                      <div className="flex h-32 items-center justify-center bg-[#FCE8EF] text-4xl sm:h-40 sm:text-5xl">
                         🎁
                       </div>
                     )}
 
-                    <div className="p-4">
+                    <div className="flex flex-1 flex-col p-3 sm:p-4">
                       {renderAuthor(post)}
-                      <p className="mt-3 text-xs font-bold text-[#E78BAE]">
+                      <p className="mt-2.5 truncate text-[11px] font-bold text-[#E78BAE] sm:mt-3 sm:text-xs">
                         {post.category}
                       </p>
-                      <h3 className="mt-2 truncate font-bold text-[#51434A]">
+                      <h3 className="mt-1.5 truncate text-sm font-bold text-[#51434A] sm:mt-2 sm:text-base">
                         {post.title}
                       </h3>
-                      <p className="mt-2 truncate text-sm text-gray-400">
+                      <p className="mt-1.5 truncate text-xs text-gray-500 sm:mt-2 sm:text-sm">
                         교환 희망: {post.wanted}
                       </p>
-                      <div className="mt-3 flex items-center gap-1 border-t border-pink-50 pt-3 text-xs font-semibold text-[#E78BAE]">
+                      <div className="mt-3 flex items-center gap-1 border-t border-pink-50 pt-2.5 text-[11px] font-semibold text-[#E78BAE] tabular-nums sm:pt-3 sm:text-xs">
                         <span>👥</span>
-                        <span>신청 {post.applicationCount ?? 0}명</span>
+                        <span className="whitespace-nowrap">
+                          신청 {post.applicationCount ?? 0}명
+                        </span>
                       </div>
                     </div>
                   </Link>
@@ -615,7 +621,7 @@ function MyPage() {
                     onClick={() => handleRemoveJjim(post.id)}
                     aria-label="찜 취소"
                     title="찜 취소"
-                    className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-white/95 text-xl text-pink-500 shadow-md transition hover:scale-110"
+                    className="absolute right-2.5 top-2.5 flex h-8 w-8 items-center justify-center rounded-full bg-white/95 text-lg leading-none text-pink-500 shadow-md transition hover:scale-110 sm:right-3 sm:top-3 sm:h-9 sm:w-9 sm:text-xl"
                   >
                     ♥
                   </button>
@@ -625,32 +631,32 @@ function MyPage() {
           )}
         </section>
 
-        <section className="mt-10">
-          <div className="mb-5 flex items-center justify-between">
-            <div>
-              <h2 className="text-xl font-black text-[#51434A]">
+        <section className="mt-8 sm:mt-10">
+          <div className="mb-4 flex items-center justify-between gap-3 sm:mb-5">
+            <div className="min-w-0">
+              <h2 className="break-keep text-lg font-bold text-[#51434A] sm:text-xl">
                 📦 내가 작성한 게시글
               </h2>
-              <p className="mt-1 text-sm text-gray-400">
+              <p className="mt-1 break-keep text-xs text-gray-500 sm:text-sm">
                 내가 등록한 교환 굿즈
               </p>
             </div>
 
             <Link
               to="/create"
-              className="rounded-full bg-[#FCE8EF] px-4 py-2 text-sm font-bold text-[#D9789D] hover:bg-pink-100"
+              className="shrink-0 whitespace-nowrap rounded-full bg-[#FCE8EF] px-3 py-2 text-xs font-bold text-[#D9789D] hover:bg-pink-100 sm:px-4 sm:text-sm"
             >
               + 등록하기
             </Link>
           </div>
 
           {myPosts.length === 0 ? (
-            <div className="rounded-[24px] border border-pink-100 bg-white px-5 py-12 text-center">
+            <div className="rounded-3xl border border-pink-100 bg-white px-5 py-10 text-center sm:py-12">
               <p className="text-4xl">📦</p>
-              <p className="mt-4 font-bold text-[#51434A]">
+              <p className="mt-4 break-keep text-sm font-bold text-[#51434A] sm:text-base">
                 아직 작성한 게시글이 없어요.
               </p>
-              <p className="mt-2 text-sm text-gray-400">
+              <p className="mt-2 break-keep text-xs text-gray-500 sm:text-sm">
                 첫 번째 교환 게시글을 등록해 보세요!
               </p>
               <Link
@@ -661,15 +667,15 @@ function MyPage() {
               </Link>
             </div>
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-3 sm:grid-cols-2 sm:gap-4">
               {myPosts.map((post) => (
                 <Link
                   key={post.id}
                   to={`/product/${post.id}`}
-                  className="relative block overflow-hidden rounded-[24px] border border-pink-100 bg-white transition hover:-translate-y-1 hover:shadow-md"
+                  className="relative block overflow-hidden rounded-3xl border border-pink-100 bg-white transition hover:-translate-y-1 hover:shadow-md"
                 >
                   {isTradeCompleted(post) && (
-                    <span className="pointer-events-none absolute left-3 top-3 z-10 rounded-full bg-[#493C42] px-2.5 py-1 text-[11px] font-bold text-white shadow-sm">
+                    <span className="pointer-events-none absolute left-2.5 top-2.5 z-10 rounded-full bg-[#493C42] px-2 py-0.5 text-[11px] font-semibold leading-none text-white shadow-sm sm:left-3 sm:top-3 sm:px-2.5 sm:py-1">
                       교환 완료
                     </span>
                   )}
@@ -678,31 +684,33 @@ function MyPage() {
                     <img
                       src={post.images[0]}
                       alt={post.title}
-                      className="h-48 w-full object-cover"
+                      className="h-40 w-full object-cover sm:h-48"
                     />
                   ) : (
-                    <div className="flex h-48 items-center justify-center bg-[#FCE8EF] text-5xl">
+                    <div className="flex h-40 items-center justify-center bg-[#FCE8EF] text-5xl sm:h-48">
                       🎁
                     </div>
                   )}
 
-                  <div className="p-5">
+                  <div className="p-4 sm:p-5">
                     {renderAuthor(post)}
-                    <p className="mt-3 text-xs font-bold text-[#E78BAE]">
+                    <p className="mt-2.5 truncate text-[11px] font-bold text-[#E78BAE] sm:mt-3 sm:text-xs">
                       {post.category}
                     </p>
-                    <h3 className="mt-2 font-bold text-[#51434A]">
+                    <h3 className="mt-1.5 truncate text-sm font-bold text-[#51434A] sm:mt-2 sm:text-base">
                       {post.title}
                     </h3>
-                    <p className="mt-2 text-sm text-gray-400">
+                    <p className="mt-1.5 truncate text-xs text-gray-500 sm:mt-2 sm:text-sm">
                       교환 희망: {post.wanted}
                     </p>
-                    <p className="mt-3 text-xs text-gray-400">
-                      {formatDate(post.createdAt)}
-                    </p>
-                    <div className="mt-3 flex items-center gap-1 border-t border-pink-50 pt-3 text-xs font-semibold text-[#E78BAE]">
-                      <span>👥</span>
-                      <span>신청 {post.applicationCount ?? 0}명</span>
+                    <div className="mt-3 flex items-center justify-between gap-2 border-t border-pink-50 pt-3">
+                      <span className="shrink-0 whitespace-nowrap text-[11px] text-gray-500 tabular-nums sm:text-xs">
+                        {formatDate(post.createdAt)}
+                      </span>
+                      <span className="inline-flex items-center gap-1 whitespace-nowrap text-[11px] font-semibold text-[#E78BAE] tabular-nums sm:text-xs">
+                        <span>👥</span>
+                        <span>신청 {post.applicationCount ?? 0}명</span>
+                      </span>
                     </div>
                   </div>
                 </Link>
@@ -711,23 +719,23 @@ function MyPage() {
           )}
         </section>
 
-        <section className="mt-12">
-          <div className="mb-5">
-            <h2 className="text-xl font-black text-[#51434A]">
+        <section className="mt-10 sm:mt-12">
+          <div className="mb-4 sm:mb-5">
+            <h2 className="break-keep text-lg font-bold text-[#51434A] sm:text-xl">
               💌 내가 신청한 교환
             </h2>
-            <p className="mt-1 text-sm text-gray-400">
+            <p className="mt-1 break-keep text-xs text-gray-500 sm:text-sm">
               다른 회원에게 신청한 교환 내역
             </p>
           </div>
 
           {myApplications.length === 0 ? (
-            <div className="rounded-[24px] border border-pink-100 bg-white px-5 py-12 text-center">
+            <div className="rounded-3xl border border-pink-100 bg-white px-5 py-10 text-center sm:py-12">
               <p className="text-4xl">💌</p>
-              <p className="mt-4 font-bold text-[#51434A]">
+              <p className="mt-4 break-keep text-sm font-bold text-[#51434A] sm:text-base">
                 아직 신청한 교환이 없어요.
               </p>
-              <p className="mt-2 text-sm text-gray-400">
+              <p className="mt-2 break-keep text-xs text-gray-500 sm:text-sm">
                 마음에 드는 굿즈를 찾아 교환을 신청해 보세요!
               </p>
               <Link
@@ -738,16 +746,16 @@ function MyPage() {
               </Link>
             </div>
           ) : (
-            <div className="flex flex-col gap-4">
+            <div className="flex flex-col gap-3 sm:gap-4">
               {myApplications.map((application) => (
                 <Link
                   key={application.id}
                   to={`/product/${application.postId}`}
-                  className="rounded-[24px] border border-pink-100 bg-white p-6 transition hover:shadow-md"
+                  className="block rounded-3xl border border-pink-100 bg-white p-4 transition hover:shadow-md sm:p-6"
                 >
-                  <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center justify-between gap-2">
                     <span
-                      className={`rounded-full px-3 py-1 text-xs font-bold ${
+                      className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold leading-none sm:px-3 sm:text-xs ${
                         application.status === 'accepted'
                           ? 'bg-green-100 text-green-700'
                           : application.status === 'rejected'
@@ -761,24 +769,24 @@ function MyPage() {
                           ? '거절됨'
                           : '교환 신청'}
                     </span>
-                    <span className="text-xs text-gray-400">
+                    <span className="shrink-0 whitespace-nowrap text-[11px] text-gray-500 tabular-nums sm:text-xs">
                       {formatDate(application.date ?? application.createdAt ?? '')}
                     </span>
                   </div>
 
-                  <h3 className="mt-4 font-bold text-[#51434A]">
+                  <h3 className="mt-3 break-keep text-sm font-bold text-[#51434A] sm:mt-4 sm:text-base">
                     신청한 굿즈: {application.item}
                   </h3>
 
-                  <p className="mt-2 text-sm text-gray-400">
+                  <p className="mt-1.5 break-keep text-xs text-gray-500 sm:mt-2 sm:text-sm">
                     굿즈 상태: {application.condition}
                   </p>
 
-                  <p className="mt-3 text-sm leading-6 text-gray-500">
+                  <p className="mt-2.5 whitespace-pre-wrap break-keep text-sm leading-6 text-gray-600 sm:mt-3">
                     {application.message}
                   </p>
 
-                  <p className="mt-4 text-xs font-bold text-[#E78BAE]">
+                  <p className="mt-3 text-xs font-bold text-[#E78BAE] sm:mt-4">
                     게시글 확인하기 →
                   </p>
                 </Link>
@@ -787,34 +795,35 @@ function MyPage() {
           )}
         </section>
 
-        <section className="mt-12 rounded-[28px] border border-pink-100 bg-white p-7 shadow-sm sm:p-9">
-          <h2 className="text-xl font-black text-[#51434A]">
-            <div className="mb-8 rounded-2xl border border-pink-100 bg-[#FFFCFA] p-6">
-              <h2 className="text-lg font-black text-[#51434A]">
-                🔔 푸시 알림 설정
-              </h2>
+        <section className="mt-10 rounded-3xl border border-pink-100 bg-white p-4 shadow-sm sm:mt-12 sm:p-9">
+          <div className="rounded-2xl border border-pink-100 bg-[#FFFCFA] p-4 sm:p-6">
+            <h2 className="break-keep text-base font-bold text-[#51434A] sm:text-lg">
+              🔔 푸시 알림 설정
+            </h2>
 
-              <p className="mt-2 text-sm leading-6 text-gray-400">
-                교환 신청이나 새로운 채팅이 도착하면 브라우저 알림으로 알려드려요.
-              </p>
+            <p className="mt-2 break-keep text-xs leading-5 text-gray-500 sm:text-sm sm:leading-6">
+              교환 신청이나 새로운 채팅이 도착하면 브라우저 알림으로 알려드려요.
+            </p>
 
-              <button
-                type="button"
-                onClick={handleEnablePush}
-                disabled={isPushLoading}
-                className="mt-5 rounded-xl bg-[#E78BAE] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#D9789D] disabled:opacity-50"
-              >
-                {isPushLoading ? '알림 설정 중...' : '푸시 알림 켜기'}
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={handleEnablePush}
+              disabled={isPushLoading}
+              className="mt-4 w-full rounded-xl bg-[#E78BAE] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#D9789D] disabled:opacity-50 sm:mt-5 sm:w-auto"
+            >
+              {isPushLoading ? '알림 설정 중...' : '푸시 알림 켜기'}
+            </button>
+          </div>
+
+          <h2 className="mt-6 text-lg font-bold text-[#51434A] sm:mt-8 sm:text-xl">
             계정 관리
           </h2>
 
-          <div className="mt-6 flex flex-col gap-4 sm:flex-row">
+          <div className="mt-4 flex flex-col gap-2 sm:mt-6 sm:flex-row sm:gap-4">
             <button
               type="button"
               onClick={handleLogout}
-              className="rounded-2xl border border-pink-200 px-6 py-4 text-sm font-bold text-[#51434A] hover:bg-pink-50"
+              className="w-full rounded-2xl border border-pink-200 px-6 py-3.5 text-sm font-bold text-[#51434A] hover:bg-pink-50 sm:w-auto sm:py-4"
             >
               로그아웃
             </button>
@@ -822,7 +831,7 @@ function MyPage() {
             <button
               type="button"
               onClick={() => setShowDeleteForm(!showDeleteForm)}
-              className="rounded-2xl border border-red-200 px-6 py-4 text-sm font-bold text-red-500 hover:bg-red-50"
+              className="w-full rounded-2xl border border-red-200 px-6 py-3.5 text-sm font-bold text-red-500 hover:bg-red-50 sm:w-auto sm:py-4"
             >
               회원탈퇴
             </button>
@@ -831,13 +840,13 @@ function MyPage() {
           {showDeleteForm && (
             <form
               onSubmit={handleDeleteAccount}
-              className="mt-7 rounded-2xl bg-red-50 p-6"
+              className="mt-6 rounded-2xl bg-red-50 p-4 sm:mt-7 sm:p-6"
             >
-              <h3 className="font-bold text-red-600">
+              <h3 className="text-sm font-bold text-red-600 sm:text-base">
                 회원탈퇴 확인
               </h3>
 
-              <p className="mt-2 text-sm leading-6 text-gray-500">
+              <p className="mt-2 break-keep text-xs leading-5 text-gray-500 sm:text-sm sm:leading-6">
                 본인 확인을 위해 현재 비밀번호를 입력해 주세요.
               </p>
 
@@ -847,14 +856,14 @@ function MyPage() {
                 onChange={(e) => setDeletePassword(e.target.value)}
                 placeholder="현재 비밀번호"
                 required
-                className="mt-5 w-full rounded-xl border border-red-100 bg-white px-4 py-4 text-sm outline-none focus:border-red-300"
+                className="mt-4 w-full min-w-0 rounded-xl border border-red-100 bg-white px-4 py-3.5 text-sm outline-none focus:border-red-300 sm:mt-5 sm:py-4"
               />
 
-              <div className="mt-4 flex flex-col gap-3 sm:flex-row">
+              <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:gap-3">
                 <button
                   type="submit"
                   disabled={isDeleting}
-                  className="rounded-xl bg-red-500 px-6 py-3 text-sm font-bold text-white hover:bg-red-600 disabled:opacity-50"
+                  className="w-full rounded-xl bg-red-500 px-6 py-3 text-sm font-bold text-white hover:bg-red-600 disabled:opacity-50 sm:w-auto"
                 >
                   {isDeleting ? '탈퇴 처리 중...' : '회원탈퇴 진행'}
                 </button>
@@ -865,7 +874,7 @@ function MyPage() {
                     setShowDeleteForm(false)
                     setDeletePassword('')
                   }}
-                  className="rounded-xl border border-gray-200 bg-white px-6 py-3 text-sm font-bold text-gray-500"
+                  className="w-full rounded-xl border border-gray-200 bg-white px-6 py-3 text-sm font-bold text-gray-500 sm:w-auto"
                 >
                   취소
                 </button>
