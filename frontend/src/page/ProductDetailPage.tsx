@@ -14,6 +14,7 @@ import {
 } from '../utils/tradePostApi'
 import { getCurrentUser } from '../utils/authStorage'
 import { submitReportApi } from '../utils/reportApi'
+import { compressImageToDataUrl } from '../utils/imageCompress'
 
 const categoryNames: Record<string, string> = {
   chiikawa: '치이카와',
@@ -253,7 +254,7 @@ function ProductDetailPage() {
   }
 
   // 교환 신청 사진 선택
-const handleApplicationImageChange = (
+const handleApplicationImageChange = async (
   e: ChangeEvent<HTMLInputElement>,
 ) => {
   const files = Array.from(e.target.files ?? [])
@@ -278,20 +279,15 @@ const handleApplicationImageChange = (
     return true
   })
 
-  validFiles.forEach((file) => {
-    const reader = new FileReader()
+  try {
+    const newImages = await Promise.all(
+      validFiles.map((file) => compressImageToDataUrl(file)),
+    )
 
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setApplicationImages((prev) => {
-          if (prev.length >= 5) return prev
-          return [...prev, reader.result as string]
-        })
-      }
-    }
-
-    reader.readAsDataURL(file)
-  })
+    setApplicationImages((prev) => [...prev, ...newImages].slice(0, 5))
+  } catch {
+    alert('이미지를 불러오지 못했어요.')
+  }
 
   e.target.value = ''
 }

@@ -69,6 +69,7 @@ function HomePage() {
   const [applicationCounts, setApplicationCounts] = useState<Record<number, number>>({})
   const [jjimPostIds, setJjimPostIds] = useState<number[]>([])
   const [profileRefresh] = useState(0)
+  const [isLoadingPosts, setIsLoadingPosts] = useState(true)
 
   useEffect(() => {
   const loadPosts = async () => {
@@ -89,6 +90,8 @@ function HomePage() {
     } catch (error) {
       console.error('게시글 불러오기 실패:', error)
       alert('게시글을 불러오지 못했어요. 다시 시도해 주세요.')
+    } finally {
+      setIsLoadingPosts(false)
     }
   }
 
@@ -238,7 +241,17 @@ function HomePage() {
           </div>
         </div>
 
-        {posts.length === 0 ? (
+        {isLoadingPosts ? (
+          <div className="mt-8 rounded-3xl border border-pink-100 bg-white px-6 py-16 text-center">
+            <div className="text-5xl">⏳</div>
+            <h3 className="mt-5 font-bold text-[#51434A]">
+              게시글을 불러오는 중이에요...
+            </h3>
+            <p className="mt-2 text-sm text-gray-400">
+              잠시만 기다려 주세요!
+            </p>
+          </div>
+        ) : posts.length === 0 ? (
           <div className="mt-8 rounded-3xl border border-pink-100 bg-white px-6 py-16 text-center">
             <div className="text-5xl">📦</div>
             <h3 className="mt-5 font-bold text-[#51434A]">
