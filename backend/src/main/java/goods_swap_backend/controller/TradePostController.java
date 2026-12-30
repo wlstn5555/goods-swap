@@ -14,7 +14,6 @@ import org.springframework.http.HttpStatus;
 import java.util.Map;
 import java.util.List;
 
-@CrossOrigin(origins = "http://localhost:5173")
 @RestController
 @RequestMapping("/api/posts")
 public class TradePostController {

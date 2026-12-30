@@ -26,6 +26,7 @@ function SignupPage() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
 
   const [isLoading, setIsLoading] = useState(false)
+  const [agreed, setAgreed] = useState(false)
 
   const handleNicknameChange = (value: string) => {
     setNickname(value)
@@ -117,6 +118,11 @@ function SignupPage() {
 
     if (password !== confirmPassword) {
       alert('비밀번호가 일치하지 않아요.')
+      return
+    }
+
+    if (!agreed) {
+      alert('이용약관 및 개인정보처리방침에 동의해 주세요.')
       return
     }
 
@@ -295,13 +301,54 @@ function SignupPage() {
             </div>
           </div>
 
+          {/* 이용약관 · 개인정보처리방침 동의 */}
+          <div className="rounded-2xl border border-pink-100 bg-[#FFFCFA] px-4 py-4">
+            <label className="flex cursor-pointer items-start gap-3">
+              <input
+                type="checkbox"
+                checked={agreed}
+                onChange={(e) => setAgreed(e.target.checked)}
+                className="mt-0.5 h-4 w-4 shrink-0 accent-pink-400"
+              />
+
+              <span className="text-xs leading-relaxed text-[#51434A]">
+                <span className="font-bold text-pink-500">[필수]</span>{' '}
+                <Link
+                  to="/terms"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-bold text-[#E78BAE] underline"
+                >
+                  이용약관
+                </Link>{' '}
+                및{' '}
+                <Link
+                  to="/privacy"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-bold text-[#E78BAE] underline"
+                >
+                  개인정보처리방침
+                </Link>
+                에 동의합니다.
+              </span>
+            </label>
+          </div>
+
           <button
             type="submit"
-            disabled={isLoading}
+            disabled={isLoading || !agreed}
             className="w-full rounded-2xl bg-pink-400 py-4 font-bold text-white hover:bg-pink-500 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isLoading ? '가입 처리 중...' : '회원가입'}
           </button>
+
+          {!agreed && (
+            <p className="text-center text-xs text-gray-400">
+              이용약관 및 개인정보처리방침에 동의하면 회원가입 버튼이
+              활성화돼요.
+            </p>
+          )}
         </form>
 
         <p className="mt-7 text-center text-sm text-gray-400">

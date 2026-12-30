@@ -1,8 +1,9 @@
 
+import { API_BASE_URL } from '../config/api'
 import type { TradePost } from './tradePostStorage'
 import { getToken } from './authStorage'
 
-const API_URL = 'http://localhost:8080/api/posts'
+const API_URL = `${API_BASE_URL}/api/posts`
 
 // 게시글 전체 조회
 export async function fetchTradePosts(): Promise<TradePost[]> {

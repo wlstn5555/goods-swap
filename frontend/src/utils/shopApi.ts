@@ -1,8 +1,9 @@
 
+import { API_BASE_URL } from '../config/api'
 import { getToken } from './authStorage'
 import type { TradePost } from './tradePostStorage'
 
-const BASE_URL = 'http://localhost:8080/api'
+const BASE_URL = `${API_BASE_URL}/api`
 const SHOP_URL = `${BASE_URL}/shops`
 const REVIEW_URL = `${BASE_URL}/reviews`
 const MATCH_URL = `${BASE_URL}/matches`

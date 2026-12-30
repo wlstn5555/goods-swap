@@ -1,4 +1,6 @@
 
+import { API_BASE_URL } from '../config/api'
+
 export type User = {
   id: number
   nickname: string
@@ -21,7 +23,7 @@ export type CurrentUser = {
 const USERS_KEY = 'goods-swap-users'
 const CURRENT_USER_KEY = 'goods-swap-current-user'
 const TOKEN_KEY = 'goods-swap-token'
-const API_URL = 'http://localhost:8080/api'
+const API_URL = `${API_BASE_URL}/api`
 
 // JWT 토큰 관리
 export function saveToken(token: string): void {

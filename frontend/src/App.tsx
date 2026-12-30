@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import Header from './components/Header'
 import BottomNav from './components/BottomNav'
+import Footer from './components/Footer'
 import { fetchCurrentUser, getToken } from './utils/authStorage'
 
 import HomePage from './page/HomePage'
@@ -20,6 +21,8 @@ import FindIdPage from './page/FindIdPage'
 import FindPasswordPage from './page/FindPasswordPage'
 import UserShopPage from './page/UserShopPage'
 import AdminPage from './page/AdminPage'
+import TermsPage from './page/TermsPage'
+import PrivacyPage from './page/PrivacyPage'
 
 function App() {
   useEffect(() => {
@@ -42,7 +45,7 @@ function App() {
       <div className="flex min-h-screen flex-col bg-[#FFF9F5]">
         <Header />
 
-        <main className="flex-1 pb-24 md:pb-0">
+        <main className="flex-1">
           <Routes>
             <Route path="/" element={<HomePage />} />
             <Route path="/category/:categoryId" element={<CategoryPage />} />
@@ -64,6 +67,8 @@ function App() {
             <Route path="/find-password" element={<FindPasswordPage />} />
             <Route path="/mypage" element={<MyPage />} />
             <Route path="/admin" element={<AdminPage />} />
+            <Route path="/terms" element={<TermsPage />} />
+            <Route path="/privacy" element={<PrivacyPage />} />
 
             <Route
               path="/notifications"
@@ -87,9 +92,7 @@ function App() {
           </Routes>
         </main>
 
-        <footer className="bg-white px-5 py-8 text-center text-xs text-gray-400">
-          © 2026 GOODS SWAP. All rights reserved.
-        </footer>
+        <Footer />
 
         <BottomNav />
       </div>

@@ -1,7 +1,8 @@
 
+import { API_BASE_URL } from '../config/api'
 import { getToken } from './authStorage'
 
-const API_URL = 'http://localhost:8080/api/matches'
+const API_URL = `${API_BASE_URL}/api/matches`
 
 export type TradeMatch = {
   id: number
