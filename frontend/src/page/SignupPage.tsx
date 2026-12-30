@@ -2,25 +2,30 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
-  signup,
-  checkNicknameAvailable,
-  checkEmailAvailable,
+  signupApi,
+  checkUsernameApi,
+  checkNicknameApi,
+  USERNAME_REGEX,
+  USERNAME_RULE_MESSAGE,
 } from '../utils/authStorage'
 
 function SignupPage() {
   const navigate = useNavigate()
 
+  const [username, setUsername] = useState('')
   const [nickname, setNickname] = useState('')
-  const [email, setEmail] = useState('')
-  const [birthDate, setBirthDate] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
 
+  const [usernameChecked, setUsernameChecked] = useState(false)
+  const [usernameAvailable, setUsernameAvailable] = useState(false)
+  const [usernameMessage, setUsernameMessage] = useState('')
+  const [isCheckingUsername, setIsCheckingUsername] = useState(false)
+
   const [nicknameChecked, setNicknameChecked] = useState(false)
   const [nicknameAvailable, setNicknameAvailable] = useState(false)
-
-  const [emailChecked, setEmailChecked] = useState(false)
-  const [emailAvailable, setEmailAvailable] = useState(false)
+  const [nicknameMessage, setNicknameMessage] = useState('')
+  const [isCheckingNickname, setIsCheckingNickname] = useState(false)
 
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
@@ -28,86 +33,98 @@ function SignupPage() {
   const [isLoading, setIsLoading] = useState(false)
   const [agreed, setAgreed] = useState(false)
 
+  const handleUsernameChange = (value: string) => {
+    setUsername(value.toLowerCase())
+
+    setUsernameChecked(false)
+    setUsernameAvailable(false)
+    setUsernameMessage('')
+  }
+
   const handleNicknameChange = (value: string) => {
     setNickname(value)
+
     setNicknameChecked(false)
     setNicknameAvailable(false)
+    setNicknameMessage('')
   }
 
-  const handleEmailChange = (value: string) => {
-    setEmail(value)
-    setEmailChecked(false)
-    setEmailAvailable(false)
+  const handleUsernameCheck = async () => {
+    const value = username.trim()
+
+    if (!value) {
+      alert('아이디를 먼저 입력해 주세요.')
+      return
+    }
+
+    if (!USERNAME_REGEX.test(value)) {
+      setUsernameChecked(true)
+      setUsernameAvailable(false)
+      setUsernameMessage(USERNAME_RULE_MESSAGE)
+      return
+    }
+
+    try {
+      setIsCheckingUsername(true)
+
+      const result = await checkUsernameApi(value)
+
+      setUsernameChecked(true)
+      setUsernameAvailable(result.available)
+      setUsernameMessage(result.message)
+    } finally {
+      setIsCheckingUsername(false)
+    }
   }
 
-  const handleNicknameCheck = () => {
-    if (!nickname.trim()) {
+  const handleNicknameCheck = async () => {
+    const value = nickname.trim()
+
+    if (!value) {
       alert('닉네임을 먼저 입력해 주세요.')
       return
     }
 
-    if (nickname.trim().length < 2) {
-      alert('닉네임은 2자 이상 입력해 주세요.')
+    if (value.length < 2 || value.length > 15) {
+      setNicknameChecked(true)
+      setNicknameAvailable(false)
+      setNicknameMessage('닉네임은 2자 이상 15자 이하로 입력해 주세요.')
       return
     }
 
-    const available = checkNicknameAvailable(nickname)
+    try {
+      setIsCheckingNickname(true)
 
-    setNicknameChecked(true)
-    setNicknameAvailable(available)
+      const result = await checkNicknameApi(value)
 
-    alert(
-      available
-        ? '사용할 수 있는 닉네임입니다!'
-        : '이미 사용 중인 닉네임입니다.',
-    )
-  }
-
-  const handleEmailCheck = () => {
-    if (!email.trim()) {
-      alert('이메일을 먼저 입력해 주세요.')
-      return
+      setNicknameChecked(true)
+      setNicknameAvailable(result.available)
+      setNicknameMessage(result.message)
+    } finally {
+      setIsCheckingNickname(false)
     }
-
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-
-    if (!emailRegex.test(email.trim())) {
-      alert('올바른 이메일 형식으로 입력해 주세요.')
-      return
-    }
-
-    const available = checkEmailAvailable(email)
-
-    setEmailChecked(true)
-    setEmailAvailable(available)
-
-    alert(
-      available
-        ? '사용할 수 있는 이메일입니다!'
-        : '이미 가입된 이메일입니다.',
-    )
   }
 
   const handleSignup = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
 
-    if (!nickname.trim() || !email.trim() || !password) {
+    if (!username.trim() || !nickname.trim() || !password) {
       alert('모든 항목을 입력해 주세요.')
       return
     }
 
-    if (!birthDate) {
-      alert('생년월일을 입력해 주세요.')
+    if (!USERNAME_REGEX.test(username.trim())) {
+      alert(USERNAME_RULE_MESSAGE)
+      return
+    }
+
+    if (!usernameChecked || !usernameAvailable) {
+      alert('아이디 중복확인을 해 주세요.')
       return
     }
 
     if (!nicknameChecked || !nicknameAvailable) {
       alert('닉네임 중복확인을 해 주세요.')
-      return
-    }
-
-    if (!emailChecked || !emailAvailable) {
-      alert('이메일 중복확인을 해 주세요.')
       return
     }
 
@@ -129,7 +146,7 @@ function SignupPage() {
     try {
       setIsLoading(true)
 
-      await signup(nickname, email, password, birthDate)
+      await signupApi(username, nickname, password)
 
       alert('회원가입이 완료됐어요! 로그인해 주세요.')
       navigate('/login')
@@ -159,18 +176,79 @@ function SignupPage() {
           <p className="mt-2 text-sm text-gray-400">
             굿즈 교환의 즐거움을 함께해요!
           </p>
+
+          <p className="mt-6 rounded-2xl bg-[#FFF4F7] px-4 py-3 text-xs font-semibold leading-relaxed text-[#D9789D]">
+            🔒 이메일·생년월일·전화번호를 받지 않아요! 아이디와 닉네임만으로
+            안전하게 시작하세요.
+          </p>
         </div>
 
         <form onSubmit={handleSignup} className="mt-8 space-y-5">
-          {/* 닉네임 */}
+          {/* 아이디 */}
           <div>
-            <label className="mb-2 block text-sm font-bold">닉네임</label>
+            <label
+              htmlFor="signupUsername"
+              className="mb-2 block text-sm font-bold"
+            >
+              아이디
+            </label>
 
             <div className="flex gap-2">
               <input
+                id="signupUsername"
+                value={username}
+                onChange={(e) => handleUsernameChange(e.target.value)}
+                placeholder="영문 소문자·숫자·_·- 4~20자"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                maxLength={20}
+                required
+                className="min-w-0 flex-1 rounded-2xl border border-pink-100 bg-[#FFFCFA] px-4 py-4 text-sm outline-none focus:border-pink-400"
+              />
+
+              <button
+                type="button"
+                onClick={handleUsernameCheck}
+                disabled={isCheckingUsername}
+                className="shrink-0 rounded-2xl bg-[#FCE8EF] px-4 text-sm font-bold text-pink-600 hover:bg-pink-100 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {isCheckingUsername ? '확인 중...' : '중복확인'}
+              </button>
+            </div>
+
+            {usernameChecked ? (
+              <p
+                className={`mt-2 text-xs font-medium ${
+                  usernameAvailable ? 'text-green-600' : 'text-red-500'
+                }`}
+              >
+                {usernameMessage}
+              </p>
+            ) : (
+              <p className="mt-2 text-xs text-gray-400">
+                로그인할 때 사용할 아이디예요. 영문 소문자, 숫자, 밑줄(_),
+                하이픈(-)으로 4~20자.
+              </p>
+            )}
+          </div>
+
+          {/* 닉네임 */}
+          <div>
+            <label
+              htmlFor="signupNickname"
+              className="mb-2 block text-sm font-bold"
+            >
+              닉네임
+            </label>
+
+            <div className="flex gap-2">
+              <input
+                id="signupNickname"
                 value={nickname}
                 onChange={(e) => handleNicknameChange(e.target.value)}
-                placeholder="사용할 닉네임"
+                placeholder="사용할 닉네임 (2~15자)"
+                maxLength={15}
                 required
                 className="min-w-0 flex-1 rounded-2xl border border-pink-100 bg-[#FFFCFA] px-4 py-4 text-sm outline-none focus:border-pink-400"
               />
@@ -178,9 +256,10 @@ function SignupPage() {
               <button
                 type="button"
                 onClick={handleNicknameCheck}
-                className="shrink-0 rounded-2xl bg-[#FCE8EF] px-4 text-sm font-bold text-pink-600 hover:bg-pink-100"
+                disabled={isCheckingNickname}
+                className="shrink-0 rounded-2xl bg-[#FCE8EF] px-4 text-sm font-bold text-pink-600 hover:bg-pink-100 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                중복확인
+                {isCheckingNickname ? '확인 중...' : '중복확인'}
               </button>
             </div>
 
@@ -190,76 +269,30 @@ function SignupPage() {
                   nicknameAvailable ? 'text-green-600' : 'text-red-500'
                 }`}
               >
-                {nicknameAvailable
-                  ? '사용할 수 있는 닉네임입니다.'
-                  : '이미 사용 중이거나 사용할 수 없는 닉네임입니다.'}
+                {nicknameMessage}
               </p>
             )}
-          </div>
-
-          {/* 이메일 */}
-          <div>
-            <label className="mb-2 block text-sm font-bold">이메일</label>
-
-            <div className="flex gap-2">
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => handleEmailChange(e.target.value)}
-                placeholder="example@email.com"
-                required
-                className="min-w-0 flex-1 rounded-2xl border border-pink-100 bg-[#FFFCFA] px-4 py-4 text-sm outline-none focus:border-pink-400"
-              />
-
-              <button
-                type="button"
-                onClick={handleEmailCheck}
-                className="shrink-0 rounded-2xl bg-[#FCE8EF] px-4 text-sm font-bold text-pink-600 hover:bg-pink-100"
-              >
-                중복확인
-              </button>
-            </div>
-
-            {emailChecked && (
-              <p
-                className={`mt-2 text-xs font-medium ${
-                  emailAvailable ? 'text-green-600' : 'text-red-500'
-                }`}
-              >
-                {emailAvailable
-                  ? '사용할 수 있는 이메일입니다.'
-                  : '이미 가입된 이메일이거나 올바르지 않은 이메일입니다.'}
-              </p>
-            )}
-          </div>
-          {/* 생년월일 */}
-          <div>
-            <label className="mb-2 block text-sm font-bold">
-              생년월일
-            </label>
-
-            <input
-              type="date"
-              value={birthDate}
-              onChange={(e) => setBirthDate(e.target.value)}
-              required
-              max={new Date().toISOString().split('T')[0]}
-              className="w-full rounded-2xl border border-pink-100 bg-[#FFFCFA] px-4 py-4 text-sm outline-none focus:border-pink-400"
-            />
           </div>
 
           {/* 비밀번호 */}
           <div>
-            <label className="mb-2 block text-sm font-bold">비밀번호</label>
+            <label
+              htmlFor="signupPassword"
+              className="mb-2 block text-sm font-bold"
+            >
+              비밀번호
+            </label>
 
             <div className="relative">
               <input
+                id="signupPassword"
                 type={showPassword ? 'text' : 'password'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="8자 이상 입력해 주세요."
                 required
                 minLength={8}
+                maxLength={72}
                 className="w-full rounded-2xl border border-pink-100 bg-[#FFFCFA] px-4 py-4 pr-16 text-sm outline-none focus:border-pink-400"
               />
 
@@ -275,17 +308,22 @@ function SignupPage() {
 
           {/* 비밀번호 확인 */}
           <div>
-            <label className="mb-2 block text-sm font-bold">
+            <label
+              htmlFor="signupConfirmPassword"
+              className="mb-2 block text-sm font-bold"
+            >
               비밀번호 확인
             </label>
 
             <div className="relative">
               <input
+                id="signupConfirmPassword"
                 type={showConfirmPassword ? 'text' : 'password'}
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="비밀번호를 다시 입력해 주세요."
                 required
+                maxLength={72}
                 className="w-full rounded-2xl border border-pink-100 bg-[#FFFCFA] px-4 py-4 pr-16 text-sm outline-none focus:border-pink-400"
               />
 
@@ -320,7 +358,7 @@ function SignupPage() {
                   className="font-bold text-[#E78BAE] underline"
                 >
                   이용약관
-                </Link>{' '}
+                </Link>
                 및{' '}
                 <Link
                   to="/privacy"

@@ -1,27 +1,27 @@
 
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { login } from '../utils/authStorage'
+import { loginApi } from '../utils/authStorage'
 
 function LoginPage() {
   const navigate = useNavigate()
 
-  const [email, setEmail] = useState('')
+  const [identifier, setIdentifier] = useState('')
   const [password, setPassword] = useState('')
   const [isLoading, setIsLoading] = useState(false)
 
   const handleLogin = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
 
-    if (!email.trim() || !password) {
-      alert('이메일과 비밀번호를 입력해 주세요.')
+    if (!identifier.trim() || !password) {
+      alert('아이디와 비밀번호를 입력해 주세요.')
       return
     }
 
     try {
       setIsLoading(true)
 
-      await login(email, password)
+      await loginApi(identifier, password)
 
       alert('로그인 성공! 반가워요.')
       navigate('/')
@@ -60,26 +60,37 @@ function LoginPage() {
 
           <form onSubmit={handleLogin} className="mt-9 space-y-5">
             <div>
-              <label className="mb-2 block text-sm font-bold text-[#51434A]">
-                이메일
+              <label
+                htmlFor="loginIdentifier"
+                className="mb-2 block text-sm font-bold text-[#51434A]"
+              >
+                아이디
               </label>
 
               <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="example@email.com"
+                id="loginIdentifier"
+                type="text"
+                value={identifier}
+                onChange={(e) => setIdentifier(e.target.value)}
+                placeholder="아이디 입력 (기존 회원은 이메일)"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
                 required
                 className="w-full rounded-2xl border border-pink-100 bg-[#FFFCFA] px-4 py-4 text-sm outline-none transition focus:border-pink-400"
               />
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-bold text-[#51434A]">
+              <label
+                htmlFor="loginPassword"
+                className="mb-2 block text-sm font-bold text-[#51434A]"
+              >
                 비밀번호
               </label>
 
               <input
+                id="loginPassword"
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
