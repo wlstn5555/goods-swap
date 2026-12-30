@@ -65,6 +65,12 @@ public class SecurityConfig {
                                 "/api/applications/post/*/count")
                         .permitAll()
 
+                        // 게시글별 찜 개수 조회는 비로그인 허용
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/jjims/post/*/count")
+                        .permitAll()
+
                         // 교환터(유저 공개 프로필) 및 사용자 후기 조회는 비로그인 허용
                         .requestMatchers(
                                 HttpMethod.GET,

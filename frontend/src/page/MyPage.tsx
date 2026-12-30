@@ -15,9 +15,9 @@ import {
   type TradeApplication,
 } from '../utils/applicationStorage'
 import {
-  getJjimPostIds,
-  toggleJjim,
-} from '../utils/jjimStorage'
+  fetchMyJjimsApi,
+  toggleJjimApi,
+} from '../utils/jjimApi'
 
 function MyPage() {
   const navigate = useNavigate()
@@ -72,7 +72,7 @@ function MyPage() {
         )
 
         // 찜한 게시글도 DB 데이터에서 가져오기
-        const jjimIds = getJjimPostIds()
+        const jjimIds: number[] = await fetchMyJjimsApi().catch((): number[] => [])
         setMyJjimPosts(
           allPosts.filter((post) => jjimIds.includes(post.id)),
         )
@@ -168,15 +168,21 @@ function MyPage() {
   }
 }
 
-  const handleRemoveJjim = (postId: number) => {
+  const handleRemoveJjim = async (postId: number) => {
     try {
-      toggleJjim(postId)
+      const result = await toggleJjimApi(postId)
 
-      setMyJjimPosts((previous) =>
-        previous.filter((post) => post.id !== postId),
+      if (!result.jjimed) {
+        setMyJjimPosts((previous) =>
+          previous.filter((post) => post.id !== postId),
+        )
+      }
+    } catch (error) {
+      alert(
+        error instanceof Error
+          ? error.message
+          : '찜 취소에 실패했어요. 다시 시도해 주세요.',
       )
-    } catch {
-      alert('찜 취소에 실패했어요. 다시 시도해 주세요.')
     }
   }
 

@@ -12,11 +12,11 @@ import type { TradePost } from '../utils/tradePostStorage'
 import { getCurrentUser, getUserById } from '../utils/authStorage'
 
 import {
-  getMessagesByApplication,
-  saveChatMessage,
-  markChatAsRead,
+  fetchChatMessagesApi,
+  sendChatMessageApi,
+  markChatReadApi,
   type ChatMessage,
-} from '../utils/chatStorage'
+} from '../utils/chatApi'
 
 import { createNotification } from '../utils/notificationStorage'
 
@@ -44,9 +44,9 @@ function ChatPage() {
 
   const [message, setMessage] = useState('')
 
-  const [messages, setMessages] = useState<ChatMessage[]>(() =>
-    getMessagesByApplication(applicationId),
-  )
+  const [messages, setMessages] = useState<ChatMessage[]>([])
+
+  const [isSending, setIsSending] = useState(false)
 
   const [otherUserId, setOtherUserId] = useState<number | undefined>()
 
@@ -162,7 +162,8 @@ function ChatPage() {
             : postData.userId,
         )
 
-        setMessages(getMessagesByApplication(applicationId))
+        const chatMessages = await fetchChatMessagesApi(applicationId)
+        setMessages(chatMessages)
       } catch (error) {
         console.error('채팅방 조회 실패:', error)
         setAccessError(true)
@@ -182,55 +183,86 @@ function ChatPage() {
     }
   }, [currentUser?.id, navigate])
 
+  const lastMessageId =
+    messages.length > 0 ? messages[messages.length - 1].id : 0
+
   // 채팅 읽음 처리
   useEffect(() => {
-    if (currentUser && canAccess) {
-      markChatAsRead(currentUser.id, applicationId)
-    }
-  }, [currentUser?.id, applicationId, messages.length, canAccess])
+    if (!currentUser || !canAccess) return
 
-  // 새 메시지 갱신
+    markChatReadApi(applicationId).catch((error) => {
+      console.error('채팅 읽음 처리 실패:', error)
+    })
+  }, [currentUser?.id, applicationId, canAccess, lastMessageId])
+
+  // 새 메시지 갱신 (5초 간격 폴링)
   useEffect(() => {
-    const refreshMessages = () => {
-      setMessages(getMessagesByApplication(applicationId))
+    if (!currentUser || !canAccess) return
+
+    let cancelled = false
+
+    const refreshMessages = async () => {
+      try {
+        const latestMessages = await fetchChatMessagesApi(applicationId)
+
+        if (!cancelled) {
+          setMessages(latestMessages)
+        }
+      } catch (error) {
+        console.error('채팅 메시지 갱신 실패:', error)
+      }
     }
 
-    window.addEventListener('goods-swap-chat-update', refreshMessages)
-    window.addEventListener('storage', refreshMessages)
+    const intervalId = window.setInterval(refreshMessages, 5000)
 
     return () => {
-      window.removeEventListener('goods-swap-chat-update', refreshMessages)
-      window.removeEventListener('storage', refreshMessages)
+      cancelled = true
+      window.clearInterval(intervalId)
     }
-  }, [applicationId])
+  }, [applicationId, currentUser?.id, canAccess])
 
   // 메시지 전송
-  const handleSend = () => {
-    if (!message.trim()) return
+  const handleSend = async () => {
+    const content = message.trim()
+
+    if (!content) return
 
     if (!canAccess || !currentUser || !matchedApplication) {
       alert('채팅 권한이 없습니다.')
       return
     }
 
-    const newMessage = saveChatMessage({
-      applicationId,
-      senderId: currentUser.id,
-      senderNickname: currentUser.nickname,
-      text: message.trim(),
-    })
+    if (isSending) return
 
-    setMessages(getMessagesByApplication(applicationId))
-    setMessage('')
+    try {
+      setIsSending(true)
 
-    if (typeof otherUserId === 'number') {
-      createNotification({
-        userId: otherUserId,
-        type: 'new_message',
-        title: '💬 새로운 메시지가 도착했어요!',
-        message: `${currentUser.nickname}님이 메시지를 보냈어요: ${newMessage.text}`,
-        link: `/chat/${applicationId}`,
-      })
+      const newMessage = await sendChatMessageApi(applicationId, content)
+
+      setMessage('')
+      setMessages((previous) =>
+        previous.some((item) => item.id === newMessage.id)
+          ? previous
+          : [...previous, newMessage],
+      )
+
+      if (typeof otherUserId === 'number') {
+        createNotification({
+          userId: otherUserId,
+          type: 'new_message',
+          title: '💬 새로운 메시지가 도착했어요!',
+          message: `${currentUser.nickname}님이 메시지를 보냈어요: ${newMessage.content}`,
+          link: `/chat/${applicationId}`,
+        })
+      }
+    } catch (error) {
+      alert(
+        error instanceof Error
+          ? error.message
+          : '메시지 전송에 실패했어요. 다시 시도해 주세요.',
+      )
+    } finally {
+      setIsSending(false)
     }
   }
 
@@ -764,7 +796,7 @@ function ChatPage() {
                           : 'rounded-bl-sm bg-white text-[#493C42]'
                       }`}
                     >
-                      {item.text}
+                      {item.content}
                     </div>
 
                     <p
@@ -807,7 +839,7 @@ function ChatPage() {
             <button
               type="button"
               onClick={handleSend}
-              disabled={!message.trim()}
+              disabled={!message.trim() || isSending}
               className="shrink-0 rounded-xl bg-pink-400 px-5 py-3 text-sm font-bold text-white transition hover:bg-pink-500 disabled:cursor-not-allowed disabled:bg-gray-300"
             >
               전송
