@@ -19,6 +19,7 @@ import MyPage from './page/MyPage'
 import NotificationsPage from './page/NotificationsPage'
 import FindIdPage from './page/FindIdPage'
 import FindPasswordPage from './page/FindPasswordPage'
+import InquiryPage from './page/InquiryPage'
 import UserShopPage from './page/UserShopPage'
 import AdminPage from './page/AdminPage'
 import TermsPage from './page/TermsPage'
@@ -65,6 +66,7 @@ function App() {
             <Route path="/signup" element={<SignupPage />} />
             <Route path="/find-id" element={<FindIdPage />} />
             <Route path="/find-password" element={<FindPasswordPage />} />
+            <Route path="/inquiry" element={<InquiryPage />} />
             <Route path="/mypage" element={<MyPage />} />
             <Route path="/admin" element={<AdminPage />} />
             <Route path="/terms" element={<TermsPage />} />
