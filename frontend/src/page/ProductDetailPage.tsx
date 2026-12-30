@@ -571,26 +571,55 @@ const removeApplicationImage = (index: number) => {
                 POSTED BY
               </p>
 
-              <div className="flex items-center gap-4">
-                <div className="flex h-14 w-14 items-center justify-center rounded-full bg-pink-50 text-2xl">
-                  🌸
-                </div>
+              {typeof post.userId === 'number' ? (
+                <Link
+                  to={`/shop/${post.userId}`}
+                  className="group flex items-center gap-4"
+                >
+                  <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-pink-50 text-2xl transition group-hover:bg-pink-100">
+                    🌸
+                  </div>
 
-                <div className="min-w-0">
-                  <p className="font-bold text-[#493C42]">
-                    {authorNickname}
-                  </p>
-                  <p className="mt-1 text-xs text-gray-400">
-                    GOODS SWAP 회원
-                  </p>
-                </div>
+                  <div className="min-w-0">
+                    <p className="font-bold text-[#493C42] transition group-hover:text-[#E78BAE]">
+                      {authorNickname}
+                    </p>
+                    <p className="mt-1 text-xs text-gray-400">
+                      GOODS SWAP 회원
+                    </p>
+                    <p className="mt-1 text-xs font-bold text-[#E78BAE]">
+                      교환터 구경하기 →
+                    </p>
+                  </div>
 
-                {isMyPost && (
-                  <span className="ml-auto rounded-full bg-pink-50 px-3 py-1 text-xs font-bold text-pink-500">
-                    내 게시글
-                  </span>
-                )}
-              </div>
+                  {isMyPost && (
+                    <span className="ml-auto shrink-0 rounded-full bg-pink-50 px-3 py-1 text-xs font-bold text-pink-500">
+                      내 게시글
+                    </span>
+                  )}
+                </Link>
+              ) : (
+                <div className="flex items-center gap-4">
+                  <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-pink-50 text-2xl">
+                    🌸
+                  </div>
+
+                  <div className="min-w-0">
+                    <p className="font-bold text-[#493C42]">
+                      {authorNickname}
+                    </p>
+                    <p className="mt-1 text-xs text-gray-400">
+                      GOODS SWAP 회원
+                    </p>
+                  </div>
+
+                  {isMyPost && (
+                    <span className="ml-auto shrink-0 rounded-full bg-pink-50 px-3 py-1 text-xs font-bold text-pink-500">
+                      내 게시글
+                    </span>
+                  )}
+                </div>
+              )}
 
               {/* 내 게시글에만 수정·삭제 버튼 표시 */}
               {isMyPost && (

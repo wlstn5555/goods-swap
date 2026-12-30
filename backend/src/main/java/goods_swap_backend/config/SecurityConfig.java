@@ -65,6 +65,13 @@ public class SecurityConfig {
                                 "/api/applications/post/*/count")
                         .permitAll()
 
+                        // 교환터(유저 공개 프로필) 및 사용자 후기 조회는 비로그인 허용
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/shops/**",
+                                "/api/reviews/user/**")
+                        .permitAll()
+
                         // 나머지 API는 로그인 필수
                         .anyRequest().authenticated())
                 .addFilterBefore(

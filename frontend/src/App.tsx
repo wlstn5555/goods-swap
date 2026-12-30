@@ -18,6 +18,7 @@ import MyPage from './page/MyPage'
 import NotificationsPage from './page/NotificationsPage'
 import FindIdPage from './page/FindIdPage'
 import FindPasswordPage from './page/FindPasswordPage'
+import UserShopPage from './page/UserShopPage'
 
 function App() {
   useEffect(() => {
@@ -40,6 +41,7 @@ function App() {
             <Route path="/" element={<HomePage />} />
             <Route path="/category/:categoryId" element={<CategoryPage />} />
             <Route path="/product/:productId" element={<ProductDetailPage />} />
+            <Route path="/shop/:userId" element={<UserShopPage />} />
             <Route path="/create" element={<CreateTradePostPage />} />
             <Route path="/edit/:postId" element={<CreateTradePostPage />} />
             <Route path="/chats" element={<ChatsPage />} />

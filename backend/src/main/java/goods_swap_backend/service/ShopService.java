@@ -1,0 +1,67 @@
+
+package goods_swap_backend.service;
+
+import goods_swap_backend.entity.TradePost;
+import goods_swap_backend.entity.User;
+import goods_swap_backend.repository.TradePostRepository;
+import goods_swap_backend.repository.UserRepository;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+@Service
+public class ShopService {
+
+    private final UserRepository userRepository;
+    private final TradePostRepository tradePostRepository;
+    private final TradeReviewService tradeReviewService;
+
+    public ShopService(
+            UserRepository userRepository,
+            TradePostRepository tradePostRepository,
+            TradeReviewService tradeReviewService) {
+
+        this.userRepository = userRepository;
+        this.tradePostRepository = tradePostRepository;
+        this.tradeReviewService = tradeReviewService;
+    }
+
+    // 교환터(유저 공개 프로필) 조회 (비로그인 공개)
+    // 개인정보(이메일·비밀번호·생년월일·제재 정보 등)는 절대 포함하지 않는다.
+    @Transactional(readOnly = true)
+    public Map<String, Object> getUserShop(Long userId) {
+
+        if (userId == null) {
+            throw new IllegalArgumentException(
+                    TradeReviewService.NOT_FOUND_USER_MESSAGE);
+        }
+
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        TradeReviewService.NOT_FOUND_USER_MESSAGE));
+
+        List<TradePost> posts = tradePostRepository
+                .findByUserIdOrderByCreatedAtDesc(userId)
+                .stream()
+                .filter(post -> !post.hiddenOrDeleted())
+                .toList();
+
+        String profileImage = user.getProfileImage();
+        if (profileImage == null || profileImage.isBlank()) {
+            profileImage = null;
+        }
+
+        Map<String, Object> shop = new LinkedHashMap<>();
+        shop.put("userId", user.getId());
+        shop.put("nickname", user.getNickname());
+        shop.put("profileImage", profileImage);
+        shop.put("posts", posts);
+        shop.putAll(tradeReviewService.buildReviewSummary(userId));
+
+        return shop;
+    }
+}
