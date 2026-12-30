@@ -3,7 +3,6 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { isTradeCompleted, type TradePost } from '../utils/tradePostStorage'
 import { fetchTradePosts } from '../utils/tradePostApi'
-import { getApplicationsByPost } from '../utils/applicationStorage'
 import {
   fetchMyJjimsApi,
   toggleJjimApi,
@@ -66,7 +65,6 @@ function HomePage() {
   const navigate = useNavigate()
 
   const [posts, setPosts] = useState<TradePost[]>([])
-  const [applicationCounts, setApplicationCounts] = useState<Record<number, number>>({})
   const [jjimPostIds, setJjimPostIds] = useState<number[]>([])
   const [profileRefresh] = useState(0)
   const [isLoadingPosts, setIsLoadingPosts] = useState(true)
@@ -76,14 +74,6 @@ function HomePage() {
     try {
       const savedPosts = await fetchTradePosts()
       setPosts(savedPosts)
-
-      const counts: Record<number, number> = {}
-
-      savedPosts.forEach((post) => {
-        counts[post.id] = getApplicationsByPost(String(post.id)).length
-      })
-
-      setApplicationCounts(counts)
 
       const jjimIds: number[] = await fetchMyJjimsApi().catch((): number[] => [])
       setJjimPostIds(jjimIds)
@@ -335,7 +325,7 @@ function HomePage() {
                       <div className="mt-3 flex items-center gap-1 border-t border-pink-50 pt-3 text-xs font-semibold text-[#E78BAE]">
                         <span>👥</span>
                         <span>
-                          신청 {applicationCounts[post.id] ?? 0}명
+                          신청 {post.applicationCount ?? 0}명
                         </span>
                       </div>
                     </div>

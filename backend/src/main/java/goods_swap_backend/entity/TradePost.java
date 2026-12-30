@@ -67,6 +67,11 @@ public class TradePost {
     @Transient
     private boolean tradeCompleted;
 
+    // 응답용 파생 값: 이 게시글에 실제 DB에 저장된 교환 신청 건수
+    // (trade_applications 행 수, DB 컬럼이 아닌 @Transient 값)
+    @Transient
+    private int applicationCount;
+
     public TradePost() {
     }
 
@@ -217,6 +222,14 @@ public class TradePost {
 
     public void setTradeCompleted(boolean tradeCompleted) {
         this.tradeCompleted = tradeCompleted;
+    }
+
+    public int getApplicationCount() {
+        return applicationCount;
+    }
+
+    public void setApplicationCount(int applicationCount) {
+        this.applicationCount = applicationCount;
     }
 
     // 기존 DB row의 NULL 값을 안전하게 처리하는 도우미들 (JSON에는 노출되지 않음)

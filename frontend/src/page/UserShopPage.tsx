@@ -334,6 +334,11 @@ function UserShopPage() {
                         ? `📍 ${post.location}`
                         : '📦 택배 거래'}
                     </p>
+
+                    <div className="mt-3 flex items-center gap-1 border-t border-pink-50 pt-3 text-xs font-semibold text-[#E78BAE]">
+                      <span>👥</span>
+                      <span>신청 {post.applicationCount ?? 0}명</span>
+                    </div>
                   </div>
                 </Link>
               ))}
