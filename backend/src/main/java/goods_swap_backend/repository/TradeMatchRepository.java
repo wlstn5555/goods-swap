@@ -3,6 +3,7 @@ package goods_swap_backend.repository;
 import goods_swap_backend.entity.TradeMatch;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -17,4 +18,6 @@ public interface TradeMatchRepository
     boolean existsByPostId(Long postId);
 
     List<TradeMatch> findByStatus(String status);
+
+    List<TradeMatch> findByPostIdIn(Collection<Long> postIds);
 }

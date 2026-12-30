@@ -7,7 +7,7 @@ import {
 } from '../utils/applicationApi'
 import { getMatchByPostId } from '../utils/matchStorage'
 import { createNotification } from '../utils/notificationStorage'
-import type { TradePost } from '../utils/tradePostStorage'
+import { isTradeCompleted, type TradePost } from '../utils/tradePostStorage'
 import {
   fetchTradePost,
   deleteTradePost,
@@ -138,6 +138,9 @@ function ProductDetailPage() {
 
   const isModerated =
     post.status === 'hidden' || post.status === 'deleted'
+
+  // 교환 완료된 게시글 (서버의 tradeCompleted 기준)
+  const isCompleted = isTradeCompleted(post)
 
   const formatModeratedAt = (date: string) => {
     const parsed = new Date(date)
@@ -324,6 +327,12 @@ const removeApplicationImage = (index: number) => {
     return
   }
 
+  if (isCompleted) {
+    alert('이미 교환이 완료된 게시글입니다.')
+    setShowApplyMessage(false)
+    return
+  }
+
   if (!myItem.trim()) {
     alert('교환할 굿즈 이름을 입력해 주세요.')
     return
@@ -395,6 +404,11 @@ const removeApplicationImage = (index: number) => {
       return
     }
 
+    if (isCompleted) {
+      alert('이미 교환이 완료된 게시글입니다.')
+      return
+    }
+
     try {
       const applications = await fetchMyApplications()
 
@@ -446,6 +460,22 @@ const removeApplicationImage = (index: number) => {
                 처리 시각: {formatModeratedAt(post.moderatedAt)}
               </p>
             )}
+          </div>
+        )}
+
+        {isCompleted && (
+          <div className="mb-6 rounded-2xl border border-pink-100 bg-white px-5 py-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-full bg-[#493C42] px-3 py-1 text-xs font-bold text-white">
+                교환 완료
+              </span>
+              <p className="text-sm font-bold text-[#493C42]">
+                교환 완료된 게시글이에요.
+              </p>
+            </div>
+            <p className="mt-2 text-xs leading-5 text-gray-400">
+              교환은 마무리됐지만 기록으로 계속 남아 있어요. 새 교환 신청은 받지 않아요.
+            </p>
           </div>
         )}
 
@@ -509,7 +539,11 @@ const removeApplicationImage = (index: number) => {
               </strong>
             </div>
 
-            {matched && (
+            {isCompleted ? (
+              <div className="mt-4 rounded-xl bg-gray-100 px-4 py-3 text-sm font-semibold text-gray-500">
+                ✅ 교환이 완료된 게시글이에요.
+              </div>
+            ) : matched && (
               <div className="mt-4 rounded-xl bg-gray-100 px-4 py-3 text-sm font-semibold text-gray-500">
                 🔒 교환 상대가 결정되어 신청이 마감됐어요.
               </div>
@@ -678,6 +712,10 @@ const removeApplicationImage = (index: number) => {
           ) : isModerated ? (
             <div className="mt-5 rounded-xl bg-gray-100 p-4 text-center text-sm font-semibold text-gray-500">
               신고 누적으로 숨김·삭제 처리된 게시글에는 교환을 신청할 수 없어요.
+            </div>
+          ) : isCompleted ? (
+            <div className="mt-5 rounded-xl bg-gray-100 p-4 text-center text-sm font-semibold text-gray-500">
+              교환이 완료된 게시글이라 새 교환 신청을 받지 않아요.
             </div>
           ) : matched ? (
             <div className="mt-5 rounded-xl bg-gray-100 p-4 text-center text-sm font-semibold text-gray-500">

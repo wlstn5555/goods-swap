@@ -9,7 +9,7 @@ import {
   updateProfile,
   type CurrentUser,
 } from '../utils/authStorage'
-import type { TradePost } from '../utils/tradePostStorage'
+import { isTradeCompleted, type TradePost } from '../utils/tradePostStorage'
 import { fetchTradePosts } from '../utils/tradePostApi'
 import {
   getApplicationsByUser,
@@ -559,6 +559,12 @@ function MyPage() {
                   key={post.id}
                   className="relative overflow-hidden rounded-[24px] border border-pink-100 bg-white transition hover:-translate-y-1 hover:shadow-md"
                 >
+                  {isTradeCompleted(post) && (
+                    <span className="pointer-events-none absolute left-3 top-3 z-10 rounded-full bg-[#493C42] px-2.5 py-1 text-[11px] font-bold text-white shadow-sm">
+                      교환 완료
+                    </span>
+                  )}
+
                   <Link to={`/product/${post.id}`} className="block">
                     {post.images.length > 0 ? (
                       <img
@@ -642,8 +648,14 @@ function MyPage() {
                 <Link
                   key={post.id}
                   to={`/product/${post.id}`}
-                  className="overflow-hidden rounded-[24px] border border-pink-100 bg-white transition hover:-translate-y-1 hover:shadow-md"
+                  className="relative block overflow-hidden rounded-[24px] border border-pink-100 bg-white transition hover:-translate-y-1 hover:shadow-md"
                 >
+                  {isTradeCompleted(post) && (
+                    <span className="pointer-events-none absolute left-3 top-3 z-10 rounded-full bg-[#493C42] px-2.5 py-1 text-[11px] font-bold text-white shadow-sm">
+                      교환 완료
+                    </span>
+                  )}
+
                   {post.images.length > 0 ? (
                     <img
                       src={post.images[0]}

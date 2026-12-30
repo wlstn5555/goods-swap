@@ -62,6 +62,11 @@ public class TradePost {
     @Column(name = "moderated_at")
     private LocalDateTime moderatedAt;
 
+    // 응답용 파생 값: 연결된 교환 매칭이 완료(completed)되었는지 여부
+    // (trade_matches.status = "completed", DB 컬럼이 아닌 @Transient 값)
+    @Transient
+    private boolean tradeCompleted;
+
     public TradePost() {
     }
 
@@ -204,6 +209,14 @@ public class TradePost {
 
     public void setModeratedAt(LocalDateTime moderatedAt) {
         this.moderatedAt = moderatedAt;
+    }
+
+    public boolean isTradeCompleted() {
+        return tradeCompleted;
+    }
+
+    public void setTradeCompleted(boolean tradeCompleted) {
+        this.tradeCompleted = tradeCompleted;
     }
 
     // 기존 DB row의 NULL 값을 안전하게 처리하는 도우미들 (JSON에는 노출되지 않음)

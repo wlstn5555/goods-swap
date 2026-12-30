@@ -19,15 +19,18 @@ public class ShopService {
     private final UserRepository userRepository;
     private final TradePostRepository tradePostRepository;
     private final TradeReviewService tradeReviewService;
+    private final TradeCompletionService tradeCompletionService;
 
     public ShopService(
             UserRepository userRepository,
             TradePostRepository tradePostRepository,
-            TradeReviewService tradeReviewService) {
+            TradeReviewService tradeReviewService,
+            TradeCompletionService tradeCompletionService) {
 
         this.userRepository = userRepository;
         this.tradePostRepository = tradePostRepository;
         this.tradeReviewService = tradeReviewService;
+        this.tradeCompletionService = tradeCompletionService;
     }
 
     // 교환터(유저 공개 프로필) 조회 (비로그인 공개)
@@ -49,6 +52,9 @@ public class ShopService {
                 .stream()
                 .filter(post -> !post.hiddenOrDeleted())
                 .toList();
+
+        // 교환 완료된 게시글도 계속 노출하되 tradeCompleted로 표시한다.
+        tradeCompletionService.markCompleted(posts);
 
         String profileImage = user.getProfileImage();
         if (profileImage == null || profileImage.isBlank()) {
