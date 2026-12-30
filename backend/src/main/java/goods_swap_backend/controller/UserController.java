@@ -145,6 +145,9 @@ public class UserController {
             result.put("role", user.effectiveRole());
             result.put("openChatUrl",
                     UserService.safeOpenChatUrl(user.getOpenChatUrl()));
+            result.put("profileImage", user.getProfileImage() == null
+                    ? ""
+                    : user.getProfileImage());
             result.put("token", token);
 
             return ResponseEntity.ok(result);

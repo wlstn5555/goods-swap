@@ -293,8 +293,16 @@ function CategoryPage() {
 
                       <div className="p-4">
                         <div className="mb-3 flex min-w-0 items-center gap-2">
-                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-pink-100 text-sm">
-                            🌸
+                          <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-pink-100 text-sm">
+                            {product.authorProfileImage ? (
+                              <img
+                                src={product.authorProfileImage}
+                                alt={`${authorNickname} 프로필`}
+                                className="h-full w-full object-cover"
+                              />
+                            ) : (
+                              '🌸'
+                            )}
                           </div>
 
                           <span className="truncate text-xs font-semibold text-gray-500">

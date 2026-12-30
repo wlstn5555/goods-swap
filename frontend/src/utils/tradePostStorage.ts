@@ -5,6 +5,8 @@ export type TradePost = {
   id: number
   userId?: number
   authorNickname?: string
+  // 서버가 users.profile_image 최신 값으로 채워 내려주는 작성자 프로필 사진
+  authorProfileImage?: string | null
   title: string
   category: string
   condition: string
