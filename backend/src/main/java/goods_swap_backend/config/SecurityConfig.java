@@ -85,6 +85,12 @@ public class SecurityConfig {
                                 "/api/reviews/user/**")
                         .permitAll()
 
+                        // 1:1 문의 접수는 비로그인 허용 (토큰이 있으면 컨트롤러에서 userId를 함께 저장)
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/inquiries")
+                        .permitAll()
+
                         // 관리자 API(/api/admin/**)를 포함한 나머지 API는 로그인 필수
                         // (관리자 여부는 AdminService.verifyAdmin에서 403으로 검증)
                         .anyRequest().authenticated())
@@ -103,7 +109,7 @@ public class SecurityConfig {
         configuration.setAllowedOrigins(parseAllowedOrigins());
 
         configuration.setAllowedMethods(
-                List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+                List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
 
         configuration.setAllowedHeaders(
                 List.of("Authorization", "Content-Type"));

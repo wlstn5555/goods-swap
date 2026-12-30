@@ -1,10 +1,12 @@
 
 package goods_swap_backend.service;
 
+import goods_swap_backend.entity.Inquiry;
 import goods_swap_backend.entity.Report;
 import goods_swap_backend.entity.TradePost;
 import goods_swap_backend.entity.User;
 import goods_swap_backend.entity.UserNotification;
+import goods_swap_backend.repository.InquiryRepository;
 import goods_swap_backend.repository.ReportRepository;
 import goods_swap_backend.repository.TradePostRepository;
 import goods_swap_backend.repository.UserNotificationRepository;
@@ -32,16 +34,19 @@ public class AdminService {
     private final TradePostRepository tradePostRepository;
     private final UserRepository userRepository;
     private final UserNotificationRepository notificationRepository;
+    private final InquiryRepository inquiryRepository;
 
     public AdminService(
             ReportRepository reportRepository,
             TradePostRepository tradePostRepository,
             UserRepository userRepository,
-            UserNotificationRepository notificationRepository) {
+            UserNotificationRepository notificationRepository,
+            InquiryRepository inquiryRepository) {
         this.reportRepository = reportRepository;
         this.tradePostRepository = tradePostRepository;
         this.userRepository = userRepository;
         this.notificationRepository = notificationRepository;
+        this.inquiryRepository = inquiryRepository;
     }
 
     // 관리자 권한 확인 ("ADMIN"이 아니면 403 처리용 SecurityException)
@@ -257,6 +262,56 @@ public class AdminService {
         result.put("message", "계정 이용 제한이 해제되었습니다.");
         result.put("userId", user.getId());
         result.put("accountStatus", user.effectiveAccountStatus());
+        return result;
+    }
+
+    // 1:1 문의 전체 목록 (최신순)
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> getInquiries() {
+
+        List<Inquiry> inquiries = inquiryRepository.findAllByOrderByCreatedAtDesc();
+        List<Map<String, Object>> result = new ArrayList<>();
+
+        for (Inquiry inquiry : inquiries) {
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("id", inquiry.getId());
+            item.put("category", inquiry.getCategory());
+            item.put("contact", inquiry.getContact());
+            item.put("nickname", inquiry.getNickname());
+            item.put("content", inquiry.getContent());
+            item.put("status", inquiry.getStatus());
+            item.put("userId", inquiry.getUserId());
+            item.put("createdAt", inquiry.getCreatedAt());
+            item.put("resolvedAt", inquiry.getResolvedAt());
+            result.add(item);
+        }
+
+        return result;
+    }
+
+    // 1:1 문의 처리 완료 (이미 DONE이면 그대로 200 반환)
+    @Transactional
+    public Map<String, Object> resolveInquiry(Long inquiryId) {
+
+        if (inquiryId == null) {
+            throw new IllegalArgumentException("문의를 찾을 수 없습니다.");
+        }
+
+        Inquiry inquiry = inquiryRepository.findById(inquiryId)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "문의를 찾을 수 없습니다."));
+
+        if (!"DONE".equals(inquiry.getStatus())) {
+            inquiry.setStatus("DONE");
+            inquiry.setResolvedAt(LocalDateTime.now());
+            inquiryRepository.save(inquiry);
+        }
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("message", "문의가 처리 완료되었습니다.");
+        result.put("id", inquiry.getId());
+        result.put("status", inquiry.getStatus());
+        result.put("resolvedAt", inquiry.getResolvedAt());
         return result;
     }
 

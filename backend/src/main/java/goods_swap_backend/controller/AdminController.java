@@ -59,6 +59,7 @@ public class AdminController {
                 return HttpStatus.UNAUTHORIZED;
             case "게시글을 찾을 수 없습니다.":
             case "회원을 찾을 수 없습니다.":
+            case "문의를 찾을 수 없습니다.":
                 return HttpStatus.NOT_FOUND;
             default:
                 return HttpStatus.BAD_REQUEST;
@@ -193,6 +194,57 @@ public class AdminController {
             return errorResponse(e.getMessage(), "계정 제한 해제에 실패했습니다.");
         } catch (Exception e) {
             return errorResponse(e.getMessage(), "계정 제한 해제에 실패했습니다.");
+        }
+    }
+
+    // 1:1 문의 전체 목록 (관리자 전용)
+    @GetMapping("/inquiries")
+    public ResponseEntity<?> getInquiries(
+            @RequestHeader(value = "Authorization", required = false) String authorization) {
+        try {
+            User user = getLoggedInUser(authorization);
+            adminService.verifyAdmin(user);
+
+            List<Map<String, Object>> inquiries = adminService.getInquiries();
+
+            return ResponseEntity.ok(inquiries);
+
+        } catch (SecurityException e) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of(
+                            "message",
+                            e.getMessage() != null
+                                    ? e.getMessage()
+                                    : AdminService.ADMIN_REQUIRED_MESSAGE));
+        } catch (IllegalArgumentException e) {
+            return errorResponse(e.getMessage(), "문의 목록을 불러오지 못했습니다.");
+        } catch (Exception e) {
+            return errorResponse(e.getMessage(), "문의 목록을 불러오지 못했습니다.");
+        }
+    }
+
+    // 1:1 문의 처리 완료 (관리자 전용)
+    @PatchMapping("/inquiries/{inquiryId}/resolve")
+    public ResponseEntity<?> resolveInquiry(
+            @PathVariable Long inquiryId,
+            @RequestHeader(value = "Authorization", required = false) String authorization) {
+        try {
+            User user = getLoggedInUser(authorization);
+            adminService.verifyAdmin(user);
+
+            return ResponseEntity.ok(adminService.resolveInquiry(inquiryId));
+
+        } catch (SecurityException e) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of(
+                            "message",
+                            e.getMessage() != null
+                                    ? e.getMessage()
+                                    : AdminService.ADMIN_REQUIRED_MESSAGE));
+        } catch (IllegalArgumentException e) {
+            return errorResponse(e.getMessage(), "문의 처리에 실패했습니다.");
+        } catch (Exception e) {
+            return errorResponse(e.getMessage(), "문의 처리에 실패했습니다.");
         }
     }
 }

@@ -57,6 +57,13 @@
 - 관리자 API (`/api/admin`): `GET /me/check`, `GET /reports`, `PUT /posts/{postId}/restore`, `PUT /posts/{postId}/delete`, `PUT /users/{userId}/unlock`
 - 프론트엔드 `utils/adminApi.ts`, `page/AdminPage.tsx` + `App.tsx` 라우트 추가
 
+### 8. 1:1 문의 · 관리자 문의 처리 (PR #14)
+- 비로그인도 작성 가능한 `/inquiry` 1:1 문의 폼: 문의 유형(`아이디 찾기` / `비밀번호 분실` / `신고/제재` / `기타`), 답변받을 연락처, 기억나는 닉네임·아이디(선택), 문의 내용
+- 공개 API: `POST /api/inquiries` (`permitAll`, 토큰이 있으면 `userId` 함께 저장) — 연락처 200자·닉네임 100자·내용 2000자 제한
+- 아이디 · 비밀번호 찾기 안내(`AccountRecoveryGuide`)에서 운영자 이메일을 제거하고 **1:1 문의 남기기**(`/inquiry`) 버튼으로 연결
+- 관리자 대시보드 `/admin`에 **💌 1:1 문의** 탭 추가: 유형·상태(`접수` / `처리 완료`)·연락처·닉네임·내용·접수/처리 시각 표시, **처리 완료** 버튼
+- 관리자 API: `GET /api/admin/inquiries`, `PATCH /api/admin/inquiries/{id}/resolve` (이미 `DONE`이면 그대로 200)
+
 ---
 
 ## 🧱 기술 스택

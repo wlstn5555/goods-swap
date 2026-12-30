@@ -9,6 +9,11 @@ import {
   unlockUserAdminApi,
   type AdminReportedPost,
 } from '../utils/adminApi'
+import {
+  fetchAdminInquiries,
+  resolveAdminInquiry,
+  type AdminInquiry,
+} from '../utils/inquiryApi'
 
 type StatusFilter = 'all' | 'hidden' | 'deleted' | 'active'
 
@@ -43,6 +48,37 @@ const filterTabs: { key: StatusFilter; label: string }[] = [
   { key: 'active', label: '활성' },
 ]
 
+type AdminSection = 'reports' | 'inquiries'
+type InquiryStatusFilter = 'all' | 'open' | 'done'
+
+const sectionTabs: { key: AdminSection; label: string }[] = [
+  { key: 'reports', label: '🚨 신고 · 제재' },
+  { key: 'inquiries', label: '💌 1:1 문의' },
+]
+
+const inquiryCategoryLabel: Record<string, string> = {
+  ACCOUNT_FIND: '아이디 찾기',
+  PASSWORD_RESET: '비밀번호 분실',
+  REPORT: '신고/제재',
+  OTHER: '기타',
+}
+
+const inquiryStatusLabel: Record<string, string> = {
+  OPEN: '접수',
+  DONE: '처리 완료',
+}
+
+const inquiryStatusBadgeClass: Record<string, string> = {
+  OPEN: 'bg-amber-50 text-amber-600',
+  DONE: 'bg-green-50 text-green-600',
+}
+
+const inquiryFilterTabs: { key: InquiryStatusFilter; label: string }[] = [
+  { key: 'all', label: '전체' },
+  { key: 'open', label: '접수' },
+  { key: 'done', label: '처리 완료' },
+]
+
 function formatDateTime(value: string | null): string {
   if (!value) return '-'
 
@@ -73,6 +109,14 @@ function AdminPage() {
   const [deleteReason, setDeleteReason] = useState('')
   const [busyKey, setBusyKey] = useState<string | null>(null)
 
+  const [section, setSection] = useState<AdminSection>('reports')
+  const [inquiries, setInquiries] = useState<AdminInquiry[]>([])
+  const [isInquiryLoading, setIsInquiryLoading] = useState(false)
+  const [inquiryLoadError, setInquiryLoadError] = useState('')
+  const [inquiryFilter, setInquiryFilter] =
+    useState<InquiryStatusFilter>('all')
+  const [inquiryBusyId, setInquiryBusyId] = useState<number | null>(null)
+
   const loadReports = useCallback(async () => {
     setIsLoading(true)
     setLoadError('')
@@ -92,6 +136,25 @@ function AdminPage() {
     }
   }, [])
 
+  const loadInquiries = useCallback(async () => {
+    setIsInquiryLoading(true)
+    setInquiryLoadError('')
+
+    try {
+      const data = await fetchAdminInquiries()
+      setInquiries(data)
+    } catch (error) {
+      console.error('관리자 1:1 문의 목록 조회 실패:', error)
+      setInquiryLoadError(
+        error instanceof Error
+          ? error.message
+          : '1:1 문의 목록을 불러오지 못했어요.',
+      )
+    } finally {
+      setIsInquiryLoading(false)
+    }
+  }, [])
+
   useEffect(() => {
     let cancelled = false
 
@@ -104,7 +167,7 @@ function AdminPage() {
         setIsAdmin(admin)
 
         if (admin) {
-          await loadReports()
+          await Promise.all([loadReports(), loadInquiries()])
         }
       } catch (error) {
         if (cancelled) return
@@ -127,7 +190,7 @@ function AdminPage() {
     return () => {
       cancelled = true
     }
-  }, [loadReports])
+  }, [loadReports, loadInquiries])
 
   const summary = useMemo(() => {
     const hidden = posts.filter((post) => post.status === 'hidden').length
@@ -158,6 +221,28 @@ function AdminPage() {
 
     return posts.filter((post) => post.status === filter)
   }, [posts, filter])
+
+  const inquirySummary = useMemo(() => {
+    const open = inquiries.filter(
+      (inquiry) => inquiry.status !== 'DONE',
+    ).length
+
+    return {
+      total: inquiries.length,
+      open,
+      done: inquiries.length - open,
+    }
+  }, [inquiries])
+
+  const filteredInquiries = useMemo(() => {
+    if (inquiryFilter === 'all') return inquiries
+
+    if (inquiryFilter === 'open') {
+      return inquiries.filter((inquiry) => inquiry.status !== 'DONE')
+    }
+
+    return inquiries.filter((inquiry) => inquiry.status === 'DONE')
+  }, [inquiries, inquiryFilter])
 
   const handleRestore = async (post: AdminReportedPost) => {
     const confirmed = window.confirm(
@@ -243,6 +328,30 @@ function AdminPage() {
     }
   }
 
+  const handleResolveInquiry = async (inquiry: AdminInquiry) => {
+    const confirmed = window.confirm(
+      `#${inquiry.id} 1:1 문의를 처리 완료로 변경하시겠어요?\n상태가 '처리 완료'로 바뀝니다.`,
+    )
+
+    if (!confirmed) return
+
+    setInquiryBusyId(inquiry.id)
+
+    try {
+      await resolveAdminInquiry(inquiry.id)
+      alert('문의가 처리 완료되었습니다.')
+      await loadInquiries()
+    } catch (error) {
+      alert(
+        error instanceof Error
+          ? error.message
+          : '문의 처리에 실패했어요.',
+      )
+    } finally {
+      setInquiryBusyId(null)
+    }
+  }
+
   if (isChecking) {
     return (
       <main className="flex min-h-[60vh] items-center justify-center bg-[#FFF9F7] px-4">
@@ -292,10 +401,29 @@ function AdminPage() {
             🛡️ 관리자 대시보드
           </h1>
           <p className="mt-3 text-sm text-gray-400">
-            신고가 접수된 게시글과 계정 제재 내역을 검토하고 복구·삭제·제한 해제를 처리해 보세요.
+            신고가 접수된 게시글과 계정 제재 내역, 1:1 문의를 검토하고 복구·삭제·제한 해제·처리 완료를 진행해 보세요.
           </p>
         </div>
 
+        <div className="mb-6 flex gap-2 overflow-x-auto rounded-full border border-pink-100 bg-white p-1.5 sm:w-fit">
+          {sectionTabs.map((tab) => (
+            <button
+              key={tab.key}
+              type="button"
+              onClick={() => setSection(tab.key)}
+              className={`flex-1 whitespace-nowrap rounded-full px-5 py-2.5 text-sm font-bold transition sm:flex-none sm:px-7 ${
+                section === tab.key
+                  ? 'bg-[#E78BAE] text-white'
+                  : 'text-gray-400 hover:text-[#E78BAE]'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        {section === 'reports' ? (
+          <>
         <section className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
           <div className="rounded-3xl border border-pink-100 bg-white p-5 shadow-sm">
             <p className="text-xs font-bold text-gray-400">
@@ -609,6 +737,180 @@ function AdminPage() {
               )
             })}
           </div>
+        )}
+          </>
+        ) : (
+          <>
+            <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+              <div className="rounded-3xl border border-pink-100 bg-white p-5 shadow-sm">
+                <p className="text-xs font-bold text-gray-400">전체 문의</p>
+                <p className="mt-2 text-2xl font-black text-[#E78BAE]">
+                  {inquirySummary.total}건
+                </p>
+              </div>
+
+              <div className="rounded-3xl border border-pink-100 bg-white p-5 shadow-sm">
+                <p className="text-xs font-bold text-gray-400">접수 대기</p>
+                <p className="mt-2 text-2xl font-black text-amber-500">
+                  {inquirySummary.open}건
+                </p>
+              </div>
+
+              <div className="rounded-3xl border border-pink-100 bg-white p-5 shadow-sm">
+                <p className="text-xs font-bold text-gray-400">처리 완료</p>
+                <p className="mt-2 text-2xl font-black text-green-600">
+                  {inquirySummary.done}건
+                </p>
+              </div>
+            </section>
+
+            <div className="mt-6 flex gap-2 overflow-x-auto rounded-full border border-pink-100 bg-white p-1.5 sm:w-fit">
+              {inquiryFilterTabs.map((tab) => (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => setInquiryFilter(tab.key)}
+                  className={`flex-1 whitespace-nowrap rounded-full px-5 py-2.5 text-sm font-bold transition sm:flex-none sm:px-7 ${
+                    inquiryFilter === tab.key
+                      ? 'bg-[#E78BAE] text-white'
+                      : 'text-gray-400 hover:text-[#E78BAE]'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
+            {isInquiryLoading ? (
+              <div className="mt-8 rounded-3xl border border-pink-100 bg-white px-6 py-16 text-center">
+                <p className="font-bold text-pink-500">
+                  1:1 문의 목록을 불러오는 중이에요... 💌
+                </p>
+              </div>
+            ) : inquiryLoadError ? (
+              <div className="mt-8 rounded-3xl border border-pink-100 bg-white px-6 py-16 text-center">
+                <p className="text-4xl">⚠️</p>
+                <p className="mt-4 font-bold text-[#493C42]">
+                  {inquiryLoadError}
+                </p>
+                <button
+                  type="button"
+                  onClick={loadInquiries}
+                  className="mt-5 rounded-full bg-[#E78BAE] px-6 py-3 text-sm font-bold text-white hover:bg-[#D9789D]"
+                >
+                  다시 불러오기
+                </button>
+              </div>
+            ) : filteredInquiries.length === 0 ? (
+              <div className="mt-8 rounded-3xl border border-pink-100 bg-white px-6 py-16 text-center">
+                <p className="text-5xl">💌</p>
+                <p className="mt-4 font-bold text-[#493C42]">
+                  해당 상태의 1:1 문의가 없어요.
+                </p>
+                <p className="mt-2 text-sm text-gray-400">
+                  사용자가 남긴 1:1 문의가 이곳에 최신순으로 표시됩니다.
+                </p>
+              </div>
+            ) : (
+              <div className="mt-6 flex flex-col gap-5">
+                {filteredInquiries.map((inquiry) => {
+                  const isDone = inquiry.status === 'DONE'
+                  const categoryText =
+                    inquiryCategoryLabel[inquiry.category] ?? inquiry.category
+                  const statusText = inquiryStatusLabel[
+                    isDone ? 'DONE' : 'OPEN'
+                  ]
+                  const statusClass =
+                    inquiryStatusBadgeClass[isDone ? 'DONE' : 'OPEN']
+
+                  return (
+                    <article
+                      key={inquiry.id}
+                      className="rounded-3xl border border-pink-100 bg-white p-5 shadow-sm sm:p-7"
+                    >
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span
+                          className={`rounded-full px-3 py-1 text-xs font-bold ${statusClass}`}
+                        >
+                          {statusText}
+                        </span>
+                        <span className="rounded-full bg-[#FCE8EF] px-3 py-1 text-xs font-bold text-[#D9789D]">
+                          {categoryText}
+                        </span>
+                        <span className="text-xs text-gray-400">
+                          #{inquiry.id}
+                        </span>
+                        {inquiry.userId != null && (
+                          <span className="text-xs text-gray-400">
+                            회원 ID {inquiry.userId}
+                          </span>
+                        )}
+                      </div>
+
+                      <dl className="mt-4 space-y-2 text-sm">
+                        <div className="flex flex-wrap gap-x-2">
+                          <dt className="shrink-0 text-xs font-bold text-gray-500">
+                            연락처
+                          </dt>
+                          <dd className="break-all font-semibold text-[#493C42]">
+                            {inquiry.contact}
+                          </dd>
+                        </div>
+                        <div className="flex flex-wrap gap-x-2">
+                          <dt className="shrink-0 text-xs font-bold text-gray-500">
+                            기억나는 닉네임 / 아이디
+                          </dt>
+                          <dd className="break-all text-[#493C42]">
+                            {inquiry.nickname ? (
+                              inquiry.nickname
+                            ) : (
+                              <span className="text-gray-400">-</span>
+                            )}
+                          </dd>
+                        </div>
+                      </dl>
+
+                      <div className="mt-4 rounded-2xl bg-[#FFF9F7] px-4 py-3">
+                        <p className="text-xs font-bold text-[#D9789D]">
+                          문의 내용
+                        </p>
+                        <p className="mt-1 whitespace-pre-wrap break-words text-xs leading-6 text-gray-600">
+                          {inquiry.content}
+                        </p>
+                      </div>
+
+                      <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-gray-400">
+                        <span>접수 시각: {formatDateTime(inquiry.createdAt)}</span>
+                        {inquiry.resolvedAt && (
+                          <>
+                            <span className="text-gray-300">·</span>
+                            <span>
+                              처리 시각: {formatDateTime(inquiry.resolvedAt)}
+                            </span>
+                          </>
+                        )}
+                      </div>
+
+                      {!isDone && (
+                        <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+                          <button
+                            type="button"
+                            onClick={() => handleResolveInquiry(inquiry)}
+                            disabled={inquiryBusyId !== null}
+                            className="rounded-xl bg-[#E78BAE] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#D9789D] disabled:opacity-50"
+                          >
+                            {inquiryBusyId === inquiry.id
+                              ? '처리 중...'
+                              : '처리 완료'}
+                          </button>
+                        </div>
+                      )}
+                    </article>
+                  )
+                })}
+              </div>
+            )}
+          </>
         )}
       </div>
     </main>
