@@ -3,14 +3,21 @@ import { CONTACT_EMAIL } from '../config/api'
 
 function PrivacyPage() {
   return (
-    <main className="min-h-[80vh] bg-[#FFF9F5] px-5 py-12">
-      <div className="mx-auto max-w-3xl rounded-[32px] border border-pink-100 bg-white px-6 py-10 shadow-sm sm:px-10">
+    <main className="min-h-[80vh] bg-white px-5 py-12">
+      <div className="mx-auto max-w-3xl rounded-3xl border border-gray-100 bg-white px-6 py-10 shadow-sm sm:px-10">
         <div className="text-center">
-          <Link to="/" className="text-2xl font-black text-[#E78BAE]">
+          <Link
+            to="/"
+            className="inline-flex items-center gap-1.5 text-2xl font-black tracking-tight text-[#1C1A1E]"
+          >
             GOODS SWAP
+            <span
+              aria-hidden="true"
+              className="mt-0.5 inline-block h-1.5 w-1.5 rounded-full bg-[#E78BAE]"
+            />
           </Link>
 
-          <h1 className="mt-6 text-2xl font-black text-[#51434A]">
+          <h1 className="mt-6 text-2xl font-black text-[#1C1A1E]">
             개인정보처리방침
           </h1>
 
@@ -19,8 +26,8 @@ function PrivacyPage() {
           </p>
         </div>
 
-        <div className="mt-9 space-y-8 text-sm leading-relaxed text-[#51434A]">
-          <p className="rounded-2xl bg-[#FFF4F7] px-5 py-4 font-medium">
+        <div className="mt-9 space-y-8 text-sm leading-relaxed text-gray-600">
+          <p className="rounded-2xl bg-[#FDF4F8] px-5 py-4 font-medium text-[#7A6470]">
             GOODS SWAP(이하 ‘서비스’)는 비영리·무료 1:1 캐릭터 굿즈 교환
             플랫폼으로서, 이용자의 개인정보를 개인정보 보호법에 따라 최소한으로
             수집하고 안전하게 처리합니다. 회원가입 시에는 아이디·닉네임·비밀번호만
@@ -28,7 +35,7 @@ function PrivacyPage() {
           </p>
 
           <section>
-            <h2 className="mb-3 text-base font-black text-[#51434A]">
+            <h2 className="mb-3 text-base font-black text-[#1C1A1E]">
               1. 처리하는 개인정보
             </h2>
             <ul className="list-disc space-y-1 pl-5">
@@ -87,7 +94,7 @@ function PrivacyPage() {
           </section>
 
           <section>
-            <h2 className="mb-3 text-base font-black text-[#51434A]">
+            <h2 className="mb-3 text-base font-black text-[#1C1A1E]">
               2. 처리 목적
             </h2>
             <ul className="list-disc space-y-1 pl-5">
@@ -110,7 +117,7 @@ function PrivacyPage() {
           </section>
 
           <section>
-            <h2 className="mb-3 text-base font-black text-[#51434A]">
+            <h2 className="mb-3 text-base font-black text-[#1C1A1E]">
               3. 보유 기간
             </h2>
             <ul className="list-disc space-y-1 pl-5">
@@ -141,7 +148,7 @@ function PrivacyPage() {
           </section>
 
           <section>
-            <h2 className="mb-3 text-base font-black text-[#51434A]">
+            <h2 className="mb-3 text-base font-black text-[#1C1A1E]">
               4. 개인정보의 제3자 제공
             </h2>
             <ul className="list-disc space-y-1 pl-5">
@@ -167,7 +174,7 @@ function PrivacyPage() {
           </section>
 
           <section>
-            <h2 className="mb-3 text-base font-black text-[#51434A]">
+            <h2 className="mb-3 text-base font-black text-[#1C1A1E]">
               5. 처리 위탁 및 국외 이전(호스팅)
             </h2>
             <ul className="list-disc space-y-1 pl-5">
@@ -189,7 +196,7 @@ function PrivacyPage() {
           </section>
 
           <section>
-            <h2 className="mb-3 text-base font-black text-[#51434A]">
+            <h2 className="mb-3 text-base font-black text-[#1C1A1E]">
               6. 파기 방법
             </h2>
             <p>
@@ -199,7 +206,7 @@ function PrivacyPage() {
           </section>
 
           <section>
-            <h2 className="mb-3 text-base font-black text-[#51434A]">
+            <h2 className="mb-3 text-base font-black text-[#1C1A1E]">
               7. 이용자의 권리
             </h2>
             <ul className="list-disc space-y-1 pl-5">
@@ -217,7 +224,7 @@ function PrivacyPage() {
           </section>
 
           <section>
-            <h2 className="mb-3 text-base font-black text-[#51434A]">
+            <h2 className="mb-3 text-base font-black text-[#1C1A1E]">
               8. 안전성 확보 조치
             </h2>
             <ul className="list-disc space-y-1 pl-5">
@@ -249,7 +256,7 @@ function PrivacyPage() {
           </section>
 
           <section>
-            <h2 className="mb-3 text-base font-black text-[#51434A]">
+            <h2 className="mb-3 text-base font-black text-[#1C1A1E]">
               9. 개인정보 문의처
             </h2>
             <p>
@@ -259,7 +266,7 @@ function PrivacyPage() {
             <p className="mt-2">
               <a
                 href={`mailto:${CONTACT_EMAIL}`}
-                className="font-bold text-[#E78BAE] underline"
+                className="font-bold text-[#D66A94] underline hover:text-[#B8507A]"
               >
                 {CONTACT_EMAIL}
               </a>
@@ -273,7 +280,7 @@ function PrivacyPage() {
         <div className="mt-10 flex justify-center">
           <Link
             to="/"
-            className="rounded-full bg-[#FCE8EF] px-6 py-3 text-sm font-bold text-pink-600 transition hover:bg-pink-100"
+            className="rounded-full bg-[#D66A94] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#C25C86]"
           >
             홈으로 돌아가기
           </Link>

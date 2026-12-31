@@ -3,23 +3,30 @@ import { CONTACT_EMAIL } from '../config/api'
 
 function TermsPage() {
   return (
-    <main className="min-h-[80vh] bg-[#FFF9F5] px-5 py-12">
-      <div className="mx-auto max-w-3xl rounded-[32px] border border-pink-100 bg-white px-6 py-10 shadow-sm sm:px-10">
+    <main className="min-h-[80vh] bg-white px-5 py-12">
+      <div className="mx-auto max-w-3xl rounded-3xl border border-gray-100 bg-white px-6 py-10 shadow-sm sm:px-10">
         <div className="text-center">
-          <Link to="/" className="text-2xl font-black text-[#E78BAE]">
+          <Link
+            to="/"
+            className="inline-flex items-center gap-1.5 text-2xl font-black tracking-tight text-[#1C1A1E]"
+          >
             GOODS SWAP
+            <span
+              aria-hidden="true"
+              className="mt-0.5 inline-block h-1.5 w-1.5 rounded-full bg-[#E78BAE]"
+            />
           </Link>
 
-          <h1 className="mt-6 text-2xl font-black text-[#51434A]">이용약관</h1>
+          <h1 className="mt-6 text-2xl font-black text-[#1C1A1E]">이용약관</h1>
 
           <p className="mt-2 text-sm text-gray-400">
             시행일: 2026년 12월 30일
           </p>
         </div>
 
-        <div className="mt-9 space-y-8 text-sm leading-relaxed text-[#51434A]">
+        <div className="mt-9 space-y-8 text-sm leading-relaxed text-gray-600">
           <section>
-            <h2 className="mb-3 text-base font-black text-[#51434A]">
+            <h2 className="mb-3 text-base font-black text-[#1C1A1E]">
               제1조 (목적)
             </h2>
             <p>
@@ -30,7 +37,7 @@ function TermsPage() {
           </section>
 
           <section>
-            <h2 className="mb-3 text-base font-black text-[#51434A]">
+            <h2 className="mb-3 text-base font-black text-[#1C1A1E]">
               제2조 (비공식 팬 플랫폼)
             </h2>
             <ul className="list-disc space-y-1 pl-5">
@@ -50,7 +57,7 @@ function TermsPage() {
           </section>
 
           <section>
-            <h2 className="mb-3 text-base font-black text-[#51434A]">
+            <h2 className="mb-3 text-base font-black text-[#1C1A1E]">
               제3조 (회원가입 및 계정)
             </h2>
             <ul className="list-disc space-y-1 pl-5">
@@ -70,7 +77,7 @@ function TermsPage() {
           </section>
 
           <section>
-            <h2 className="mb-3 text-base font-black text-[#51434A]">
+            <h2 className="mb-3 text-base font-black text-[#1C1A1E]">
               제4조 (서비스 내용 및 교환 거래)
             </h2>
             <ul className="list-disc space-y-1 pl-5">
@@ -96,7 +103,7 @@ function TermsPage() {
           </section>
 
           <section>
-            <h2 className="mb-3 text-base font-black text-[#51434A]">
+            <h2 className="mb-3 text-base font-black text-[#1C1A1E]">
               제5조 (금지 행위)
             </h2>
             <p>회원은 다음 행위를 할 수 없습니다.</p>
@@ -114,7 +121,7 @@ function TermsPage() {
           </section>
 
           <section>
-            <h2 className="mb-3 text-base font-black text-[#51434A]">
+            <h2 className="mb-3 text-base font-black text-[#1C1A1E]">
               제6조 (신고 및 자동 제재)
             </h2>
             <p>
@@ -124,7 +131,7 @@ function TermsPage() {
                 href="https://github.com/wlstn5555/goods-swap/blob/main/docs/OPERATING_POLICY.md"
                 target="_blank"
                 rel="noreferrer"
-                className="font-bold text-[#E78BAE] underline"
+                className="font-bold text-[#D66A94] underline hover:text-[#B8507A]"
               >
                 운영정책
               </a>
@@ -154,7 +161,7 @@ function TermsPage() {
           </section>
 
           <section>
-            <h2 className="mb-3 text-base font-black text-[#51434A]">
+            <h2 className="mb-3 text-base font-black text-[#1C1A1E]">
               제7조 (서비스의 변경·중단 및 책임의 제한)
             </h2>
             <ul className="list-disc space-y-1 pl-5">
@@ -175,7 +182,7 @@ function TermsPage() {
           </section>
 
           <section>
-            <h2 className="mb-3 text-base font-black text-[#51434A]">
+            <h2 className="mb-3 text-base font-black text-[#1C1A1E]">
               제8조 (약관의 변경)
             </h2>
             <p>
@@ -186,7 +193,7 @@ function TermsPage() {
           </section>
 
           <section>
-            <h2 className="mb-3 text-base font-black text-[#51434A]">
+            <h2 className="mb-3 text-base font-black text-[#1C1A1E]">
               제9조 (문의)
             </h2>
             <p>
@@ -195,7 +202,7 @@ function TermsPage() {
             <p className="mt-2">
               <a
                 href={`mailto:${CONTACT_EMAIL}`}
-                className="font-bold text-[#E78BAE] underline"
+                className="font-bold text-[#D66A94] underline hover:text-[#B8507A]"
               >
                 {CONTACT_EMAIL}
               </a>
@@ -206,7 +213,7 @@ function TermsPage() {
         <div className="mt-10 flex justify-center">
           <Link
             to="/"
-            className="rounded-full bg-[#FCE8EF] px-6 py-3 text-sm font-bold text-pink-600 transition hover:bg-pink-100"
+            className="rounded-full bg-[#D66A94] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#C25C86]"
           >
             홈으로 돌아가기
           </Link>
