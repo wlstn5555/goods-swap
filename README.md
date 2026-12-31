@@ -1,94 +1,15 @@
 # GOODS SWAP 🎁
 
-> 치이카와 · 아이돌 · 애니 · 쿠지 굿즈를 안전하게 교환하는 웹 플랫폼
+> 치이카와 · 아이돌 · 애니 · 쿠지 캐릭터 굿즈를 1:1로 맞교환하는 웹 플랫폼
 
 **GOODS SWAP**은 가지고 있는 굿즈와 원하는 굿즈를 1:1로 맞교환할 수 있는 풀스택 웹 서비스입니다.
-단순한 게시판을 넘어 **교환 신청 권한 분리**, **신고 누적 자동 제재**, **관리자 대시보드**, **운송장 공유·거래 완료·후기/신뢰 배지**, **관심 키워드 알림**까지 실제 운영에 필요한 흐름을 end-to-end로 구현했습니다.
+개인정보를 최소한으로만 받고(아이디·닉네임·비밀번호), 대화는 카카오톡 오픈채팅 링크로 넘겨 **서버에 채팅·배송지를 남기지 않습니다.** 그 위에 교환 신청·수락/거절, 알림, 신고 누적 자동 제재, 관리자 대시보드, 교환터·후기·신뢰 배지까지 실제 운영에 필요한 흐름을 end-to-end로 구현했습니다.
 
-- 저장소: [`wlstn5555/goods-swap`](https://github.com/wlstn5555/goods-swap)
-- 구성: `frontend/` (React + TypeScript + Vite) · `backend/` (Java 21 + Spring Boot) · `docs/` (운영정책 문서)
-
----
-
-## ✨ 주요 기능
-
-### 1. 회원 · 인증 (JWT)
-- 회원가입 / 로그인 / 로그아웃, BCrypt 비밀번호 해시
-- JWT Bearer 토큰 기반 인증 (`JwtAuthenticationFilter`)
-- 마이페이지: 프로필 사진·닉네임 수정, 찜한 게시글, 작성한 게시글, 신청한 교환, 회원탈퇴
-- 로그인·내 정보 응답에 `role`(`USER` / `ADMIN`) 포함
-
-### 2. 굿즈 교환 게시글
-- 카테고리(치이카와 · 아이돌 · 쿠지 · 애니)별 게시글 조회, 검색, 상세 조회
-- 이미지·상태·교환 희망 굿즈·거래 방식·지역 정보 등록/수정/삭제
-- 숨김(`hidden`)·삭제(`deleted`) 게시글은 목록에서 제외하고 상세 화면 상단에 처리 안내 배너 표시
-
-### 3. 교환 신청 권한 분리 및 자동 매칭 (PR #1)
-- 게시글별 신청 개수는 **비로그인 공개 API**(`GET /api/applications/post/{postId}/count`)로 분리
-- 신청 목록은 **게시글 작성자만** 조회(POST 작성자 검증), 내가 신청한 목록은 `GET /api/applications/my`로 분리
-- 본인 글 신청 차단, 중복 신청 차단, 숨김·삭제 게시글 신청 차단, 정지·영구정지 계정 신청 차단
-- 작성자가 신청을 수락하면 **나머지 신청은 자동 거절**
-- `TradeApplicationController` 오류 응답을 `401` / `403` / `404` / `409` / `400` + `{"message": ...}` JSON으로 일관화
-
-### 4. 신고 · 자동 제재 · 운영정책 (PR #2)
-- 게시글 신고 접수: 본인 글 신고 불가(`403`), 중복 신고 불가(`409`), 사유 필수(`400`)
-- **신고 3건 누적 → `hidden` + `report_hidden` 알림**
-- **신고 5건 누적 → `deleted` + 위반 횟수 +1 + `report_deleted` 알림**
-- **삭제 누적 위반 3회 → 7일 정지(`suspended`) + `account_suspended` 알림**
-- **삭제 누적 위반 5회 → 영구 정지(`banned`) + `account_banned` 알림**
-- 알림은 DB(`user_notifications`) 저장 + 앱 내 알림 화면에서 읽음 처리
-- 운영정책 문서화: [`docs/OPERATING_POLICY.md`](docs/OPERATING_POLICY.md)
-
-### 5. 교환터 · 운송장 공유 · 거래 완료 · 후기/신뢰 배지 (PR #3)
-- `{닉네임}님의 교환터` (`/shop/:userId`): 공개 프로필, 등록 굿즈, 후기 목록, 평균 별점, 교환 완료 횟수
-- 신뢰 배지: `새싹 교환러` → `안심 교환러` → `단골 교환러` → `베스트 교환러`
-- 교환 매칭 후 **운송장 번호 공유**, **거래 완료** 처리, 상대방 **후기 작성(별점 + 내용)**
-
-### 6. 관심 키워드 알림 (PR #4)
-- 최대 10개까지 관심 키워드 등록(2~20자, 중복 불가)
-- 새 게시글이 등록되면 키워드가 일치하는 회원에게 자동 알림 발송
-
-### 7. 관리자 대시보드 (PR #5)
-- `ADMIN` 역할 전용 `/admin` 페이지 (마이페이지의 `🛡️ 관리자 대시보드` 버튼으로 진입)
-- 요약 카드: 신고 접수 게시글 수 / 임시 숨김 / 강제 삭제 / 제재 회원 수
-- 상태 탭 필터: `전체` | `숨김` | `삭제` | `활성`
-- 게시글 카드: 제목, 작성자(교환터 링크), 상태 배지, 누적 신고 수, 신고 상세 사유·상세·시각, 작성자 계정 상태·위반 횟수
-- 액션: **게시글 복구**, **강제 삭제(사유 입력)**, **계정 제한 해제** — 각 처리 시 작성자에게 DB 알림 발송
-- 관리자 API (`/api/admin`): `GET /me/check`, `GET /reports`, `PUT /posts/{postId}/restore`, `PUT /posts/{postId}/delete`, `PUT /users/{userId}/unlock`
-- 프론트엔드 `utils/adminApi.ts`, `page/AdminPage.tsx` + `App.tsx` 라우트 추가
-
-### 8. 1:1 문의 · 관리자 문의 처리 (PR #14)
-- 비로그인도 작성 가능한 `/inquiry` 1:1 문의 폼: 문의 유형(`아이디 찾기` / `비밀번호 분실` / `신고/제재` / `기타`), 답변받을 연락처, 기억나는 닉네임·아이디(선택), 문의 내용
-- 공개 API: `POST /api/inquiries` (`permitAll`, 토큰이 있으면 `userId` 함께 저장) — 연락처 200자·닉네임 100자·내용 2000자 제한
-- 아이디 · 비밀번호 찾기 안내(`AccountRecoveryGuide`)에서 운영자 이메일을 제거하고 **1:1 문의 남기기**(`/inquiry`) 버튼으로 연결
-- 관리자 대시보드 `/admin`에 **💌 1:1 문의** 탭 추가: 유형·상태(`접수` / `처리 완료`)·연락처·닉네임·내용·접수/처리 시각 표시, **처리 완료** 버튼
-- 관리자 API: `GET /api/admin/inquiries`, `PATCH /api/admin/inquiries/{id}/resolve` (이미 `DONE`이면 그대로 200)
-
-### 9. 관리자 회원 현황 (PR #15)
-- 관리자 대시보드 `/admin`에 **👥 회원 현황** 탭 추가: 최신 가입순 회원 목록
-- 요약 카드: 전체 회원 / 관리자(`ADMIN`) / 정지·영구 정지(제재 중)
-- 닉네임·아이디 검색(프론트 필터링), 회원 카드: 닉네임, 아이디(없으면 기존 이메일), 권한 배지(`ADMIN` / `USER`), 가입일, 상태 배지(`정상` / `기간 정지` / `영구 정지`), 위반 횟수, 정지 해제 예정
-- 관리자 API: `GET /api/admin/users` (관리자 전용, 기존 `verifyAdmin` 재사용)
-- 보안: 비밀번호 해시, 오픈채팅 링크, 생년월일, 내부 placeholder 이메일(`id_*@id.goodsswap`)은 응답에 포함하지 않음
-
-### 10. 교환 완료 게시글 유지 · 교환 완료 배지 (PR #16)
-- 교환이 완료된 게시글(`trade_matches.status = "completed"`)은 작성자가 직접 삭제하거나 신고로 숨김·삭제 처리되지 않는 한 홈·카테고리·상세·교환터 목록에 계속 노출
-- 게시글 응답에 `tradeCompleted`(boolean) 파생 값 추가: 전체/카테고리/회원별/교환터 목록은 한 번의 매칭 조회로, 상세는 단건 조회로 채움 (게시글 운영 상태 `status`는 `active` 유지)
-- 홈·카테고리·교환터·마이페이지 게시글 카드에 **`교환 완료`** 배지 표시, 상세 페이지 상단에 `교환 완료된 게시글` 안내 및 새 교환 신청 비활성화(작성자 `게시글 삭제` 버튼은 유지)
-- 이미 교환이 완료된 게시글에 새 교환 신청 시 `409 Conflict` (`이미 교환이 완료된 게시글입니다.`)
-
-### 11. 게시글 카드 실제 신청인 수 DB 연동 (PR #18)
-- 게시글 응답에 `applicationCount`(int) 파생 값 추가: `trade_applications`에 실제로 저장된 신청 건수를 공개 count API(`GET /api/applications/post/{postId}/count`)와 **동일한 기준**(신청 상태와 무관한 전체 신청 행 수)으로 집계
-- 목록 조회(전체·카테고리·회원별·교환터)는 `GROUP BY` 집계 쿼리 한 번으로 채워 N+1 없이 처리, 상세 조회는 `countByPostId`로 단건 집계, 새 글은 `0`
-- 홈·카테고리·교환터·마이페이지 게시글 카드의 `신청 N명` 표시를 브라우저 `localStorage` 대신 서버가 내려준 `applicationCount`로 변경 (기존 `localStorage` 카운트는 다른 사용자의 신청이 보이지 않아 부정확했음)
-- 교환터(`UserShopPage`)·마이페이지(`MyPage`) 게시글 카드에도 `👥 신청 N명` 표시 추가, 상세 페이지는 응답의 `applicationCount`를 우선 사용하고 없을 때만 공개 count API 호출
-
-### 12. 교환 신청 거절 기능 (PR #19)
-- 게시글 작성자가 들어온 교환 신청을 개별 `거절`할 수 있음: `PUT /api/applications/post/{postId}/{applicationId}/reject` (수락 API와 동일한 경로·메서드 패턴)
-- 게시글 작성자만 거절 가능(그 외 `403`), `pending` 상태만 거절 가능(이미 `accepted`/`rejected`면 `409 Conflict`, `이미 처리된 신청입니다.`)
-- 거절 시 신청자에게 `application_rejected` 알림 1건 생성 (`교환 신청이 거절되었어요.`, 게시글 제목 포함, `/product/{postId}` 링크). 알림 저장 실패는 거절 처리에 영향을 주지 않음
-- `ManageApplicationsPage`: 대기 중인 신청 카드에 `거절` 버튼(확인 후 호출·목록 새로고침), 거절된 신청은 `거절됨` 배지로 표시하고 버튼 숨김
-- `MyPage`: 내가 신청한 교환 내역을 서버(`GET /api/applications/my`)에서 불러오고 `pending`·`accepted`·`rejected` 상태를 `교환 신청`·`수락됨`·`거절됨` 배지로 표시
+| 구분 | 주소 |
+| --- | --- |
+| 🌐 서비스 (Vercel) | https://goods-swap.vercel.app |
+| ⚙️ API (Railway) | https://goods-swap-production.up.railway.app |
+| 💻 저장소 (GitHub) | https://github.com/wlstn5555/goods-swap |
 
 ---
 
@@ -97,10 +18,150 @@
 | 구분 | 기술 |
 | --- | --- |
 | **Frontend** | React 19 · TypeScript · Vite · Tailwind CSS 4 · React Router 7 · Firebase(푸시) |
-| **Backend** | Java 21 · Spring Boot · Spring Security · Spring Data JPA · JWT (jjwt 0.12.6) · BCrypt |
-| **Database** | PostgreSQL 18 (`goods_swap` DB, Hibernate `ddl-auto=update`) |
+| **Backend** | Java 21 · Spring Boot 4 · Spring Security · Spring Data JPA · JWT (jjwt 0.12.6) · BCrypt |
+| **Database** | PostgreSQL (Hibernate `ddl-auto=update`, 운영에서는 `JPA_DDL_AUTO`로 제어) |
+| **Infra** | Vercel(프론트) · Railway(백엔드 Docker + PostgreSQL) |
 | **Test** | JUnit 5 (JUnit Jupiter) · Mockito (`@ExtendWith(MockitoExtension.class)`) |
-| **Docs / Tools** | Markdown 운영정책 · Git / GitHub PR 워크플로 · Maven Wrapper · npm |
+| **Docs / Tools** | Markdown 운영정책·배포 가이드 · Git / GitHub PR 워크플로 · Maven Wrapper · npm |
+
+### 아키텍처 한눈에 보기
+
+```
+[사용자 브라우저]
+      │  https://goods-swap.vercel.app  (Vercel · React SPA)
+      ▼
+[React SPA] ── JWT Bearer / VITE_API_BASE_URL ──▶ [Spring Boot API] ──▶ [PostgreSQL]
+                                                   (Railway · Docker)     (Railway)
+```
+
+---
+
+## ✨ 핵심 기능
+
+### 1. 회원 · 인증 — 최소 개인정보 수집 (PR #11, #12)
+- 회원가입은 **아이디(영문 소문자·숫자·`_`·`-`, 4~20자) · 닉네임 · 비밀번호**만 받습니다. 이메일·생년월일을 받지 않습니다.
+- 기존 이메일 가입 계정과 관리자 계정은 그대로 로그인할 수 있도록 **아이디 → 이메일 순으로 조회**하는 하위 호환을 유지합니다(신규 회원은 서버 내부 placeholder 이메일만 저장하고 화면·API에 노출하지 않음).
+- 비밀번호는 BCrypt 해시 저장, JWT Bearer 토큰 인증(`JwtAuthenticationFilter`), 로그인·내 정보 응답에 `role`(`USER`/`ADMIN`) 포함.
+- 아이디·비밀번호 찾기는 운영자 이메일을 노출하지 않고 **1:1 문의(`/inquiry`)** 로 안내합니다.
+- 마이페이지: 프로필 사진·닉네임·오픈채팅 링크 수정, 찜한 글, 작성한 글, 신청한 교환, 회원탈퇴.
+
+### 2. 교환 게시글 · 1:1 신청 · 수락/거절 (PR #1, #6, #18, #19)
+- 카테고리(치이카와 · 아이돌 · 쿠지 · 애니)별 목록·검색·상세, 사진 최대 3장, 상태·교환 희망 굿즈·거래 방식·지역 등록/수정/삭제.
+- 교환 신청은 **게시글 1건에 1:1**로 접수되고, 작성자는 신청을 **수락** 또는 **거절**할 수 있습니다.
+  - 수락 시 나머지 대기 신청은 자동 거절, 거절 시 신청자에게 DB 알림(`application_rejected`) 발송.
+  - 본인 글 신청·중복 신청·숨김/삭제/교환 완료 글 신청·제재 계정 신청 차단, 오류는 `401/403/404/409/400` + `{"message"}` JSON으로 통일.
+- 작성자 전용 신청 목록(`GET /api/applications/post/{postId}`)과 공개 신청 수(`GET /api/applications/post/{postId}/count`), 내 신청 내역(`GET /api/applications/my`)을 분리.
+- **신청인 수 배치 조회**: 목록 응답의 `applicationCount`는 `trade_applications`를 `GROUP BY` 집계 쿼리 한 번으로 채워 N+1 없이 내려줍니다(상세는 `countByPostId` 단건 집계).
+- 알림은 DB(`user_notifications`)에 저장하고 앱 내 알림 화면에서 읽음 처리합니다.
+
+### 3. 카카오톡 오픈채팅 링크 연결 (PR #10)
+- 자체 채팅 UI를 걷어내고, 각자 마이페이지에 `https://open.kakao.com/...` 오픈채팅 링크를 등록해 **매칭이 확정된 당사자 본인과 상대방에게만** 링크를 내려줍니다(`myOpenChatUrl` / `partnerOpenChatUrl`). 공개 교환터·게시글 응답에는 포함하지 않습니다.
+- 서버·프론트 양쪽에서 `https://open.kakao.com/`로 시작하는 HTTPS 주소만 허용합니다(`http://`, `javascript:`, 유사 도메인 `open.kakao.com.evil.com`, 공백 포함, 255자 초과 차단 — `OpenChatUrlValidationTest`).
+- **DB에 채팅 메시지·배송지 정보 0바이트**: 대화와 주소 교환은 카카오톡에서 일어나고 서비스는 링크 연결만 담당합니다.
+
+### 4. 교환 완료 · 교환터 · 후기 · 신뢰 배지 (PR #3, #16)
+- 신청 수락 후 운송장 번호 공유, **거래 완료** 처리, 상대방 **후기 작성(별점 + 내용)**.
+- 교환 완료된 게시글은 `tradeCompleted` 파생 값과 함께 **`교환 완료` 배지**로 목록·상세·교환터에 계속 노출되며, 새 신청은 `409`로 차단됩니다(작성자 삭제는 유지).
+- 교환터(`/shop/:userId`): 공개 프로필, 등록 굿즈, 후기 목록, 평균 별점, 교환 완료 횟수. 신뢰 배지 `새싹 교환러 → 안심 교환러 → 단골 교환러 → 베스트 교환러`.
+
+### 5. 신고 · 단계별 자동 제재 · 운영정책 (PR #2, #5)
+- 게시글 신고: 본인 글 불가(`403`), 중복 불가(`409`), 사유 필수(`400`).
+- **신고 3건 → 숨김(`hidden`)**, **5건 → 삭제(`deleted`) + 위반 횟수 +1**, **삭제 위반 3회 → 7일 정지**, **5회 → 영구 정지**. 각 단계마다 작성자에게 DB 알림.
+- 정책은 [`docs/OPERATING_POLICY.md`](docs/OPERATING_POLICY.md)에 문서화.
+
+### 6. 관리자 대시보드 (PR #5, #14, #15)
+- `ADMIN` 전용 `/admin`: 신고 게시글 요약(접수/임시 숨김/강제 삭제/제재 회원), 상태 탭 필터, 게시글 복구·강제 삭제(사유 입력)·계정 제한 해제.
+- **💌 1:1 문의** 탭: 비로그인도 접수 가능한 `/inquiry` 문의(유형·연락처·닉네임·내용) 조회 및 처리 완료(`PATCH /api/admin/inquiries/{id}/resolve`).
+- **👥 회원 현황** 탭: 최신 가입순 회원 목록·권한·제재 상태·위반 횟수. 응답에 비밀번호 해시·오픈채팅 링크·생년월일·placeholder 이메일을 포함하지 않습니다(`AdminServiceTest`).
+
+### 7. 업로드 이미지 자동 압축 (PR #17)
+- 게시글·신청·프로필 사진을 브라우저 Canvas로 **긴 변 최대 1200px(프로필 512px) JPEG**로 리사이즈·압축한 뒤 저장합니다(`frontend/src/utils/imageCompress.ts`).
+- 실측: 게시글 사진 1장 **4.1MB → 약 0.1MB** (약 97% 감소). 투명 PNG는 흰 배경을 채워 JPEG로 변환하고, GIF는 애니메이션 보존을 위해 원본 유지.
+- 현재 저장 방식과 외부 스토리지 전환 계획은 아래 [이미지 저장 구조 개선 계획](#-이미지-저장-구조-개선-계획) 참고.
+
+### 8. 작성자 프로필 실시간 동기화 (PR #21)
+- 게시글 응답의 `authorProfileImage`·`authorNickname`을 작성 시점 스냅샷이 아니라 `users` 테이블의 **최신 값**으로 채웁니다(`AuthorProfileSyncService`).
+- 목록은 `userRepository.findAllById` 1회 배치 조회로 N+1 없이 처리하고, 탈퇴·없는 회원은 기존 스냅샷 값을 유지합니다.
+
+### 9. 관심 키워드 알림 (PR #4)
+- 최대 10개까지 관심 키워드 등록(2~20자, 중복 불가). 새 게시글이 등록되면 일치하는 회원에게 자동 알림.
+
+### 10. 약관 · 개인정보처리방침 · 1:1 문의 (PR #7, #9)
+- `/terms` 이용약관, `/privacy` 개인정보처리방침(실제 처리 데이터에 맞게 정비), 회원가입 동의, OG 태그, 배포 가이드([`docs/DEPLOY_GUIDE.md`](docs/DEPLOY_GUIDE.md)).
+
+---
+
+## 🖼️ 이미지 저장 구조 개선 계획
+
+현재 이미지는 압축된 **Base64 Data URL 문자열** 그대로 PostgreSQL `TEXT` 컬럼(`trade_posts.images`, `trade_applications.images`, `users.profile_image`)에 저장됩니다. 압축(PR #17)으로 용량은 크게 줄었지만, 데이터가 커질수록 DB 비대화·응답 크기·백업 비용 문제가 생기므로 **외부 오브젝트 스토리지(Cloudinary / AWS S3 / Cloudflare R2)로의 전환**을 설계했습니다.
+
+| 항목 | 현재 (Base64 in DB) | 전환 후 (오브젝트 스토리지 + CDN) |
+| --- | --- | --- |
+| 저장 위치 | PostgreSQL `TEXT` 컬럼 | Cloudinary / S3 / R2, DB에는 키·URL만 |
+| 목록 응답 | 이미지 문자열 포함 → JSON 비대 | URL 문자열만 → 가볍고 캐시 가능 |
+| 이미지 변환·리사이즈 | 매번 원본 그대로 전송 | CDN 리사이즈·포맷 변환(WebP/AVIF) |
+| 삭제·수명주기 | 행 삭제 시 함께 삭제 | 오브젝트 키 기반 정리·수명주기 규칙 |
+
+- 상세 설계(현재 구조 분석, 한계, 세 후보 비교, 업로드/삭제 API 계약, DB·프론트 마이그레이션 단계, 보안·비용·롤백): **[`docs/IMAGE_STORAGE_ARCHITECTURE.md`](docs/IMAGE_STORAGE_ARCHITECTURE.md)**
+
+---
+
+## 🔧 주요 트러블슈팅 & 보안 설계 결정
+
+실제 개발·운영 중 겪고 해결한 사례입니다.
+
+### 1. 개인정보 최소화 — 받지 않는 것부터 정하기
+- **문제**: 자체 채팅·배송지 입력을 두면 이름·주소·연락처가 DB에 쌓이고, 유출 시 피해가 커집니다. 카카오 OAuth는 닉네임·이메일 등 추가 수집과 심사 부담이 있었습니다.
+- **결정**: 회원가입은 아이디·닉네임·비밀번호만. 대화는 카카오톡 오픈채팅 링크로 위임하고 링크는 매칭 당사자에게만 노출. 실명·전화번호·주소·주민등록번호·카드 정보는 수집하지 않음. 쓰지 않는 카카오 OAuth/자체 채팅 PR #8은 닫음.
+- **결과**: DB에 남는 개인정보가 로그인 식별자와 닉네임 수준으로 최소화됐고, 개인정보처리방침(PR #9)도 실제 처리와 일치시켰습니다.
+
+### 2. CORS `PATCH` 누락으로 관리자 문의 처리 차단
+- **문제**: 1:1 문의 처리 완료(`PATCH /api/admin/inquiries/{id}/resolve`)가 브라우저에서 CORS preflight 단계에서 막혔습니다.
+- **원인**: `SecurityConfig` CORS `allowedMethods`에 `GET/POST/PUT/DELETE/OPTIONS`만 있고 **`PATCH`가 빠져** 있었습니다.
+- **해결**: `allowedMethods`에 `PATCH` 추가. `ALLOWED_ORIGINS`는 환경변수로 분리해 Vercel 주소·로컬 주소를 콤마로 관리합니다.
+
+### 3. `localStorage` → DB 전환 (신청인 수·찜·매칭)
+- **문제**: "신청 N명"을 브라우저 `localStorage`로 세다 보니 다른 사용자의 신청이 보이지 않아 숫자가 부정확했습니다.
+- **해결**: `trade_applications`를 서버에서 실제 집계(`GROUP BY` 배치, PR #18)해 응답에 `applicationCount`로 내려주고, 찜·알림·매칭도 DB(`jjims`, `user_notifications`, `trade_matches`) 기반으로 전환(PR #6). 로그인 토큰만 `localStorage`에 둡니다.
+
+### 4. Base64 업로드 용량 → 클라이언트 압축 (PR #17)
+- **문제**: 원본 사진이 Data URL Base64로 DB에 들어가 한 장에 수 MB, 목록 응답이 무거워졌습니다.
+- **해결**: 업로드 시점에 Canvas로 긴 변 1200px JPEG(품질 0.78)로 압축. **4.1MB → 약 0.1MB** 실측. GIF는 원본 유지, 투명 PNG는 흰 배경 합성. 근본 해결은 외부 스토리지 전환 계획으로 이어집니다.
+
+### 5. 교환 신청 권한 분리 (PR #1)
+- **문제**: 화면에 필요한 "신청 개수"와 작성자 전용 "신청 목록"이 한 API에 섞여, 비로그인·신청자가 호출하면 `401/403`으로 화면이 깨졌습니다.
+- **해결**: 공개 count API(`permitAll`)·내 신청 목록·작성자 신청 목록을 분리하고 오류 상태코드를 일관화했습니다.
+
+### 6. Vercel `VITE_` 환경변수는 빌드 시점에 고정
+- **문제/주의**: `VITE_API_BASE_URL`, `VITE_CONTACT_EMAIL`은 빌드 시 번들에 포함됩니다. Vercel에서 값을 바꿔도 **Redeploy** 전에는 반영되지 않고, `frontend/`를 Root Directory로 지정해야 `vercel.json` SPA rewrite가 적용됩니다.
+
+### 7. 민감 정보 환경변수 분리 · PowerShell `npm.ps1` 실행 정책
+- `application.properties`의 `DB_PASSWORD`, `JWT_SECRET`, `ALLOWED_ORIGINS`를 환경변수로 분리하고 `.env*`를 `.gitignore`에 추가.
+- Windows PowerShell에서 `npm.ps1`이 실행 정책에 막히면 `npm.cmd`를 사용합니다.
+
+---
+
+## 🧪 테스트
+
+핵심 비즈니스 로직은 외부 의존성 없이 **JUnit 5 + Mockito** 단위 테스트로 검증합니다(`backend/src/test/java/goods_swap_backend/service/`).
+
+| 테스트 | 검증 내용 |
+| --- | --- |
+| `TradeApplicationServiceTest` | 본인 글·중복·교환 완료 글 신청 차단, 신청 목록 권한, 수락 시 나머지 자동 거절, 거절 성공/이미 처리됨(`409`)/비작성자 차단, 알림 실패 시 거절 유지 |
+| `TradeApplicationCountServiceTest` | 목록 신청 건수를 `GROUP BY` 1회 조회로 배치 집계(없으면 0), 상세는 `countByPostId`, 빈 목록은 조회 안 함 |
+| `TradePostServiceTest` | 교환 완료 글 포함·숨김/삭제 제외, `tradeCompleted`·`applicationCount` 채움, 작성자 삭제 |
+| `TradeMatchServiceTest` | 거래 완료 시 매칭만 `completed`, 게시글은 `active` 유지 |
+| `ShopServiceTest` | 교환터 목록에 교환 완료 글 유지, 숨김/삭제만 제외, `applicationCount` 채움 |
+| `ReportServiceTest` | 본인 글·중복 신고 차단, 3건 숨김, 5건 삭제 + 위반 +1, 위반 3회 7일 정지, 5회 영구 정지, 각 알림 생성 |
+| `AdminServiceTest` | 회원 목록 응답에 안전한 필드만 포함(비밀번호 해시·오픈채팅 링크·생년월일·placeholder 이메일 비노출) |
+| `InquiryServiceTest` | 비로그인 문의 접수, 로그인 시 `userId` 저장, 유형 검증, 필수값·길이 검증(경계값 허용) |
+| `OpenChatUrlValidationTest` | `https://open.kakao.com/`만 허용, 빈 값은 삭제, `http://`·`javascript:`·유사 도메인·공백·255자 초과 차단, 저장된 잘못된 값은 응답에서 숨김 |
+| `AuthorProfileSyncServiceTest` | 목록을 `findAllById` 1회로 최신 프로필·닉네임 반영, 없는 회원은 스냅샷 유지, 사진 제거 시 `null` 반영, 단건 조회 |
+
+```powershell
+cd backend
+.\mvnw.cmd test
+```
 
 ---
 
@@ -109,96 +170,35 @@
 ```
 goods-swap/
 ├── backend/
-│   ├── pom.xml
+│   ├── pom.xml · Dockerfile
 │   └── src/
 │       ├── main/java/goods_swap_backend/
-│       │   ├── config/       SecurityConfig, WebConfig
-│       │   ├── controller/   User, TradePost, TradeApplication, TradeMatch,
-│       │   │                 TradeReview, Shop, Report, KeywordAlert, Admin
-│       │   ├── entity/       User, TradePost, TradeApplication, TradeMatch,
-│       │   │                 TradeReview, Report, KeywordAlert, UserNotification
-│       │   ├── repository/   JPA Repository 인터페이스
+│       │   ├── config/       SecurityConfig(CORS·permitAll), WebConfig
+│       │   ├── controller/   User, TradePost, TradeApplication, TradeMatch, TradeReview,
+│       │   │                 Shop, Jjim, Report, KeywordAlert, Inquiry, Admin, Chat
+│       │   ├── entity/       User, TradePost, TradeApplication, TradeMatch, TradeReview,
+│       │   │                 Report, KeywordAlert, UserNotification, Jjim, Inquiry, ChatMessage
+│       │   ├── repository/   JPA Repository (GROUP BY / findAllById 배치 집계 포함)
 │       │   ├── security/     JwtAuthenticationFilter
-│       │   └── service/      User, TradePost, TradeApplication, TradeMatch,
-│       │                     TradeReview, Shop, Report, KeywordAlert, Jwt, Admin
+│       │   └── service/      User, TradePost, TradeApplication(Count), TradeMatch,
+│       │                     TradeReview, TradeCompletion, Shop, AuthorProfileSync,
+│       │                     Report, KeywordAlert, Inquiry, Admin, Jwt
 │       ├── main/resources/application.properties
-│       └── test/java/goods_swap_backend/
-│           ├── BackendApplicationTests.java
-│           └── service/
-│               ├── TradeApplicationServiceTest.java
-│               └── ReportServiceTest.java
+│       └── test/java/goods_swap_backend/service/  (단위 테스트 10종)
 ├── frontend/
+│   ├── vercel.json (SPA rewrite) · .env.example
 │   └── src/
-│       ├── page/             Home, Category, ProductDetail, CreateTradePost,
-│       │                     ManageApplications, Chat, Chats, Login, Signup,
-│       │                     MyPage, Notifications, UserShopPage, AdminPage ...
-│       ├── components/       Header, BottomNav
-│       └── utils/            authStorage, applicationApi, reportApi, shopApi,
-│                             keywordApi, matchApi, tradePostApi, adminApi ...
-├── docs/OPERATING_POLICY.md
+│       ├── page/             Home, Category, ProductDetail, CreateTradePost, ManageApplications,
+│       │                     UserShopPage, MyPage, Login, Signup, FindId, FindPassword,
+│       │                     Inquiry, Notifications, AdminPage, Terms, Privacy
+│       ├── components/       Header, BottomNav, Footer, AccountRecoveryGuide
+│       └── utils/            authStorage, applicationApi, tradePostApi, reportApi, shopApi,
+│                             keywordApi, matchApi, inquiryApi, adminApi, imageCompress, openChatUrl ...
+├── docs/
+│   ├── OPERATING_POLICY.md
+│   ├── DEPLOY_GUIDE.md
+│   └── IMAGE_STORAGE_ARCHITECTURE.md
 └── README.md
-```
-
----
-
-## 🧪 테스트
-
-핵심 비즈니스 로직은 외부 의존성 없이 **JUnit 5 + Mockito** 단위 테스트로 검증합니다.
-
-### `TradeApplicationServiceTest`
-| 테스트 | 검증 내용 |
-| --- | --- |
-| 본인 글 신청 차단 | 작성자 본인의 게시글에 신청 시 예외, 저장 호출 없음 |
-| 중복 신청 차단 | 이미 신청한 게시글에 재신청 시 예외 |
-| 비작성자 신청 목록 조회 차단 | 작성자가 아닌 사용자가 신청 목록 조회 시 예외 |
-| 신청 수락 시 나머지 자동 거절 | 선택한 신청은 `accepted`, 나머지는 `rejected` |
-| 교환 완료 글 신청 차단 | 매칭이 `completed`인 게시글에 신청 시 `이미 교환이 완료된 게시글입니다.` 예외 |
-| 작성자 거절 성공 | `pending` 신청을 거절하면 `rejected`로 바뀌고 신청자에게 `application_rejected` 알림 1건 저장 |
-| 수락된 신청 거절 차단 | `accepted` 신청 거절 시 `이미 처리된 신청입니다.` 예외, 알림 저장 없음 |
-| 이미 거절된 신청 거절 차단 | `rejected` 신청 재거절 시 `이미 처리된 신청입니다.` 예외, 알림 저장 없음 |
-| 비작성자 거절 차단 | 게시글 작성자가 아닌 사용자가 거절 시 예외 |
-| 알림 실패 시 거절 유지 | 알림 저장 예외에도 신청 상태는 `rejected` |
-
-### `TradePostServiceTest`
-| 테스트 | 검증 내용 |
-| --- | --- |
-| 전체/카테고리/회원별 목록 | 교환 완료 게시글은 포함하고 `hidden`·`deleted`만 제외, `tradeCompleted`·`applicationCount` 채움 |
-| 상세 조회 | 교환 완료 게시글도 정상 조회(`tradeCompleted = true`, `status = active` 유지), `applicationCount`를 `countByPostId`로 채움 |
-| 새 게시글 | `createPost`는 `applicationCount = 0`으로 시작 |
-| 작성자 삭제 | 교환 완료 게시글도 작성자가 직접 삭제 가능 |
-
-### `TradeApplicationCountServiceTest`
-| 테스트 | 검증 내용 |
-| --- | --- |
-| 목록 배치 집계 | 게시글 목록의 신청 건수를 한 번의 `GROUP BY` 조회로 채우고, 신청이 없는 글은 0 (`countByPostId` 미호출) |
-| 단건 집계 | 상세 조회는 공개 count API와 같은 `countByPostId` 기준으로 집계 |
-| 빈 목록 | 빈 목록은 조회하지 않음 |
-
-### `TradeMatchServiceTest`
-| 테스트 | 검증 내용 |
-| --- | --- |
-| 거래 완료 처리 | 매칭만 `completed`로 바꾸고 게시글은 삭제·숨김 없이 `active` 유지 |
-
-### `ShopServiceTest`
-| 테스트 | 검증 내용 |
-| --- | --- |
-| 교환터 목록 | 교환 완료 게시글은 계속 노출, 숨김·삭제 게시글만 제외, `applicationCount` 채움 |
-
-### `ReportServiceTest`
-| 테스트 | 검증 내용 |
-| --- | --- |
-| 본인 글 신고 차단 | 자신의 게시글 신고 시 예외 |
-| 중복 신고 차단 | 같은 게시글 재신고 시 예외 |
-| 3건 누적 → 숨김 | `status = hidden`, `report_hidden` 알림 생성 |
-| 5건 누적 → 삭제 | `status = deleted`, `violationCount +1`, `report_deleted` 알림 생성 |
-| 위반 3회 → 7일 정지 | `accountStatus = suspended`, `suspendedUntil` 설정, `account_suspended` 알림 |
-| 위반 5회 → 영구 정지 | `accountStatus = banned`, `account_banned` 알림 |
-
-실행 방법 (프로젝트 루트 기준):
-
-```powershell
-cd backend
-.\mvnw.cmd test
 ```
 
 ---
@@ -210,17 +210,16 @@ cd backend
 민감 정보는 `application.properties`에 직접 쓰지 않고 환경변수로 분리합니다.
 
 ```powershell
-# PowerShell 현재 세션에 환경변수 설정 예시
 $env:DB_PASSWORD = "postgres-비밀번호"
 $env:JWT_SECRET  = "32바이트-이상의-충분히-긴-임의의-문자열-예시-0123456789"
 ```
 
 > `JWT_SECRET`은 HS256 서명 키로 사용되므로 **32바이트(256bit) 이상**이어야 합니다.
-> 영구 적용이 필요하면 시스템 환경변수(`setx DB_PASSWORD "..."`)로 등록하세요.
+> 영구 적용이 필요하면 `setx DB_PASSWORD "..."`로 등록하세요.
 
 ### 2. PostgreSQL 준비
-- PostgreSQL 18 설치 후 `goods_swap` 데이터베이스를 생성합니다.
-- `application.properties`의 `spring.jpa.hibernate.ddl-auto=update` 설정으로 테이블이 자동 생성됩니다.
+- PostgreSQL 설치 후 `goods_swap` 데이터베이스를 생성합니다.
+- `spring.jpa.hibernate.ddl-auto=update` 설정으로 테이블이 자동 생성됩니다.
 
 ### 3. 백엔드 실행
 
@@ -230,80 +229,43 @@ cd backend
 ```
 
 - 기본 포트: `http://localhost:8080`
-- CORS 허용 origin: `http://localhost:5173`
+- CORS 허용 origin: `http://localhost:5173` (`ALLOWED_ORIGINS`로 변경)
 
 ### 4. 프론트엔드 실행
 
 ```powershell
 cd frontend
-npm install
-npm run dev
+npm.cmd install
+npm.cmd run dev
 ```
 
-- 접속 주소: `http://localhost:5173`
-
-> **Windows PowerShell 팁**: 실행 정책 때문에 `npm.ps1`이 차단된다면 `npm.cmd`를 사용하세요.
->
-> ```powershell
-> npm.cmd install
-> npm.cmd run dev
-> ```
+- 접속 주소: `http://localhost:5173` (`.env`의 `VITE_API_BASE_URL` 기본값 `http://localhost:8080`)
 
 ---
 
 ## 🛡️ 관리자 계정 설정
 
 관리자 대시보드는 `users.role = 'ADMIN'`인 계정만 접근할 수 있습니다.
-회원가입 후 아래 SQL 한 줄로 관리자 권한을 부여하세요.
+회원가입 후 아래 SQL 한 줄로 관리자 권한을 부여하세요(신규 가입은 `username`, 기존 이메일 계정은 `email` 기준).
 
 ```sql
-UPDATE users SET role = 'ADMIN' WHERE email = 'you@example.com';
+UPDATE users SET role = 'ADMIN' WHERE username = '내아이디';
+-- 기존 이메일 계정: UPDATE users SET role = 'ADMIN' WHERE email = 'you@example.com';
 ```
 
 - 기존 DB의 `role` 값이 `NULL`이어도 서버는 `effectiveRole()`로 `USER`로 안전하게 처리합니다(null-safe).
-- 관리자 권한을 다시 되돌리려면:
-
-```sql
-UPDATE users SET role = 'USER' WHERE email = 'you@example.com';
-```
+- 되돌리려면 같은 조건으로 `role = 'USER'`로 변경합니다.
 
 ### 관리자 페이지 PC 테스트 체크리스트
-1. 일반 계정으로 `/admin` 접속 → `🔒 관리자 권한이 필요해요` 안내 + 홈 이동 버튼 확인
-2. 관리자 계정으로 로그인 → 마이페이지에 `🛡️ 관리자 대시보드` 버튼 노출 확인
-3. `/admin` 진입 → 요약 카드·탭 필터(전체/숨김/삭제/활성)·게시글 카드 표시 확인
-4. 일반 계정으로 게시글 신고 3건 누적 → `숨김` 탭에 노출 → **게시글 복구** → `활성`으로 복귀 + 작성자 알림 확인
-5. 신고 5건 누적 게시글 → **강제 삭제**에 사유 입력 후 확인 → `삭제` 상태, 작성자 위반 횟수 +1, 알림 확인
-6. 위반 3회 이상 계정(정지/영구정지) → **계정 제한 해제** → 계정 상태 `정상` 복귀 + 알림 확인
-7. `/admin` → **👥 회원 현황** 탭 → 최신 가입순 회원 목록·요약 카드·검색·상태 배지 확인, 응답에 비밀번호·오픈채팅 링크·생년월일·placeholder 이메일이 없는지 확인
-8. 새로고침 후에도 권한·상태가 유지되는지 확인
-
----
-
-## 🔧 트러블슈팅
-
-실제 개발·운영 중 겪고 해결한 사례를 기록합니다.
-
-### 1. 신청자(비작성자)의 작성자 전용 신청 목록 API 호출로 인한 권한 오류
-- **문제**: 상세 화면에서 "신청 N건"을 표시하려고 작성자 전용 신청 목록 API(`GET /api/applications/post/{postId}`)를 호출했는데,
-  신청자(비작성자)나 비로그인 사용자가 호출하면 `403`/`401` 오류가 발생해 화면이 깨졌습니다.
-- **원인**: 화면에 필요한 "신청 개수"와 작성자만 볼 수 있는 "신청 목록"이 하나의 API에 섞여 있었고,
-  내가 신청한 내역까지 같은 엔드포인트로 처리하고 있었습니다.
-- **해결**:
-  - 신청 개수 전용 **공개 API** `GET /api/applications/post/{postId}/count` 분리 (`SecurityConfig`에서 `permitAll`)
-  - 내가 신청한 목록 전용 API `GET /api/applications/my` 분리
-  - 신청 목록 조회는 게시글 작성자만 가능하도록 서버 검증 강화 + 오류 상태코드를 `401/403/404/409/400` + `{"message"}` JSON으로 통일
-- **결과**: 비로그인·신청자도 상세 화면이 정상 동작하고, 권한 없는 사용자는 명확한 `403` 안내를 받습니다.
-
-### 2. 환경변수 분리와 PowerShell `npm.ps1` 실행 정책 오류
-- **문제**:
-  - `DB_PASSWORD`, `JWT_SECRET` 같은 민감 정보가 설정 파일에 노출될 위험이 있었습니다.
-  - Windows PowerShell에서 `npm install` 실행 시 `이 시스템에서 스크립트 실행이 금지되어 있으므로 npm.ps1을 로드할 수 없습니다` 오류가 발생했습니다.
-- **원인**: Spring 설정에 환경변수 플레이스홀더가 없었고, PowerShell 기본 실행 정책(`Restricted`)이 `npm.ps1` 스크립트를 차단했습니다.
-- **해결**:
-  - `application.properties`에서 `spring.datasource.password=${DB_PASSWORD}`, `jwt.secret=${JWT_SECRET}`로 환경변수 분리
-  - PowerShell에서는 `npm.cmd install` / `npm.cmd run dev`로 실행(또는 `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`)
-  - `.gitignore`에 `.env`, `.env.*`를 추가해 비밀값 커밋 방지
-- **결과**: 비밀값이 저장소에 남지 않고, PowerShell 환경에서도 빌드·실행이 정상 동작합니다.
+1. 일반 계정으로 `/admin` 접속 → `🔒 관리자 권한이 필요해요` 안내 확인
+2. 관리자 계정으로 로그인 → 마이페이지의 `🛡️ 관리자 대시보드` 버튼 또는 `/admin` 진입
+3. 요약 카드·탭(전체/숨김/삭제/활성)·게시글 카드 확인
+4. 신고 3건 누적 → `숨김` → **게시글 복구** → `활성` 복귀 + 작성자 알림 확인
+5. 신고 5건 누적 글 → **강제 삭제**(사유 입력) → `삭제`, 위반 횟수 +1, 알림 확인
+6. 정지·영구정지 계정 → **계정 제한 해제** → `정상` 복귀 + 알림 확인
+7. **💌 1:1 문의** 탭 → 문의 확인 → **처리 완료** (`PATCH` CORS 동작 포함)
+8. **👥 회원 현황** 탭 → 최신 가입순 목록·검색·상태 배지, 응답에 민감 필드 미포함 확인
+9. 새로고침 후에도 권한·상태 유지 확인
 
 ---
 
@@ -312,10 +274,26 @@ UPDATE users SET role = 'USER' WHERE email = 'you@example.com';
 | PR | 브랜치 | 내용 |
 | --- | --- | --- |
 | #1 | `fix/application-permissions-and-count` | 교환 신청 권한 분리, 공개 count API |
-| #2 | `feat/report-and-moderation` | 신고 접수, 단계별 자동 제재, 운영정책 문서, DB 알림 |
-| #3 | `feat/trade-completion-reviews-shop` | 교환터 페이지, 운송장 공유, 거래 완료, 후기·신뢰 배지 |
+| #2 | `feat/report-and-moderation` | 신고 접수, 단계별 자동 제재, 운영정책, DB 알림 |
+| #3 | `feat/trade-completion-reviews-shop` | 교환터, 운송장 공유, 거래 완료, 후기·신뢰 배지 |
 | #4 | `feat/keyword-alerts` | 관심 키워드 등록·삭제, 새 게시글 매칭 알림 |
 | #5 | `feat/admin-readme-tests` | 관리자 대시보드, 오류 상태코드 일관화, 단위 테스트, README |
+| #6 | `feat/jjim-chat-db` | 찜·채팅 메시지 PostgreSQL DB 연동 |
+| #7 | `feat/deploy-ready-and-policies` | 배포 설정(Dockerfile·vercel.json), 이용약관·개인정보처리방침, OG 태그, 배포 가이드 |
+| #8 | `feat/kakao-login-and-chat-safety` | (닫음) 카카오 OAuth·자체 채팅 보호 — 최소 개인정보·오픈채팅 방향으로 전환 |
+| #9 | `docs/refine-privacy-policy` | 실제 데이터 처리에 맞게 개인정보처리방침 정비 |
+| #10 | `feat/openchat-link-handoff` | 매칭 당사자 간 카카오톡 오픈채팅 링크 연결, 자체 채팅 UI 제거 |
+| #11 | `feat/username-signup-minimal-privacy` | 아이디·닉네임·비밀번호 최소 수집 가입·로그인(이메일·생년월일 제거) |
+| #12 | `fix/account-recovery-minimal-privacy` | 최소 개인정보 가입에 맞게 아이디·비밀번호 찾기 안내 전환 |
+| #13 | `fix/account-recovery-contact-pending` | (닫음) 아이디 찾기 운영자 이메일 숨김·문의 채널 안내 → #12·#14로 반영 |
+| #14 | `feat/one-on-one-inquiry` | 1:1 문의 접수, 관리자 문의 조회·처리 완료 |
+| #15 | `feat/admin-users-tab` | 관리자 회원 현황 탭(회원 목록·제재 상태) |
+| #16 | `feat/keep-completed-posts-visible` | 교환 완료 게시글 유지·배지, 중복 신청 차단 |
+| #17 | `feat/compress-uploaded-images` | 업로드 이미지 클라이언트 자동 압축(Canvas, 최대 1200px JPEG) |
+| #18 | `fix/post-application-count` | 게시글 카드 신청인 수 실제 DB 집계 연동(`GROUP BY` 배치) |
+| #19 | `feat/reject-application` | 교환 신청 거절, 신청자 알림, 마이페이지 상태 배지 |
+| #20 | `fix/mypage-mobile-layout` | 마이페이지 모바일 정렬·줄바꿈·폰트 위계 개선 |
+| #21 | `fix/sync-author-profile-image` | 작성자 프로필 사진·닉네임 실시간 동기화(`findAllById` 배치) |
 
 ---
 
@@ -323,3 +301,4 @@ UPDATE users SET role = 'USER' WHERE email = 'you@example.com';
 
 - [운영정책 (신고 · 자동 제재)](docs/OPERATING_POLICY.md)
 - [배포 가이드 (Vercel + Railway)](docs/DEPLOY_GUIDE.md)
+- [이미지 외부 스토리지 전환 설계](docs/IMAGE_STORAGE_ARCHITECTURE.md)
