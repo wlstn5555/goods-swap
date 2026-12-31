@@ -32,11 +32,6 @@ export type UserShop = {
   trustBadge: string
 }
 
-export type MatchTrackingPayload = {
-  carrier: string
-  trackingNumber: string
-}
-
 export type ReviewPayload = {
   rating: number
   content: string
@@ -54,10 +49,6 @@ export type TradeMatchDetail = {
   applicationId: number
   status: string | null
   completedAt: string | null
-  ownerTrackingCarrier: string | null
-  ownerTrackingNumber: string | null
-  applicantTrackingCarrier: string | null
-  applicantTrackingNumber: string | null
   createdAt: string
 }
 
@@ -195,21 +186,8 @@ export async function fetchMyReviewStatusApi(
   )
 }
 
-// 운송장 정보 저장/수정 (JWT 필수)
-export async function updateTrackingApi(
-  matchId: number,
-  payload: MatchTrackingPayload,
-): Promise<TradeMatchDetail> {
-  return authRequest<TradeMatchDetail>(
-    `${MATCH_URL}/${matchId}/tracking`,
-    {
-      method: 'PUT',
-      body: JSON.stringify(payload),
-    },
-  )
-}
-
-// 거래 완료 처리 (JWT 필수)
+// 교환 완료 처리 (JWT 필수)
+// 한쪽이 먼저 누르면 완료 대기, 양쪽 모두 누르면 거래 완료로 바뀐다.
 export async function completeMatchApi(
   matchId: number,
 ): Promise<TradeMatchDetail> {

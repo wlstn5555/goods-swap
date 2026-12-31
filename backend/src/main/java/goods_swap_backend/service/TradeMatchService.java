@@ -86,7 +86,7 @@ public class TradeMatchService {
         TradeMatch match = new TradeMatch();
         match.setPostId(postId);
         match.setApplicationId(applicationId);
-        match.setStatus("matched");
+        match.setStatus(TradeMatch.STATUS_MATCHED);
 
         return matchRepository.save(match);
     }
@@ -242,7 +242,10 @@ public class TradeMatchService {
         return matchRepository.save(match);
     }
 
-    // 거래 완료 처리: 게시글 작성자 또는 매칭된 신청자 본인만 가능
+    // 교환 완료 처리: 게시글 작성자 또는 매칭된 신청자 본인만 가능
+    // 한쪽이 먼저 누르면 그쪽 완료(owner_done / applicant_done)만 기록하고,
+    // 양쪽 모두 누르면 비로소 거래를 completed로 바꾸고 완료 시각을 남긴다.
+    // 운송장 번호 등 추가 정보는 필요하지 않다.
     @Transactional
     public TradeMatch completeMatch(Long matchId, Long userId) {
 
@@ -260,8 +263,29 @@ public class TradeMatchService {
             return match;
         }
 
-        match.setStatus("completed");
-        match.setCompletedAt(LocalDateTime.now());
+        boolean owner = isOwner(context, userId);
+        String currentStatus = match.effectiveStatus();
+
+        String myDoneStatus = owner
+                ? TradeMatch.STATUS_OWNER_DONE
+                : TradeMatch.STATUS_APPLICANT_DONE;
+        String partnerDoneStatus = owner
+                ? TradeMatch.STATUS_APPLICANT_DONE
+                : TradeMatch.STATUS_OWNER_DONE;
+
+        // 같은 사람이 다시 눌러도 상태는 그대로다.
+        if (myDoneStatus.equals(currentStatus)) {
+            return match;
+        }
+
+        // 상대방이 이미 완료를 눌렀다면 양쪽 모두 완료된 것이므로 거래를 완료한다.
+        if (partnerDoneStatus.equals(currentStatus)) {
+            match.setStatus(TradeMatch.STATUS_COMPLETED);
+            match.setCompletedAt(LocalDateTime.now());
+            return matchRepository.save(match);
+        }
+
+        match.setStatus(myDoneStatus);
 
         return matchRepository.save(match);
     }

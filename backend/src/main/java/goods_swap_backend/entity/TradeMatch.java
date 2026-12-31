@@ -10,6 +10,15 @@ import java.time.LocalDateTime;
 })
 public class TradeMatch {
 
+    // 매칭 상태 값
+    // matched: 매칭만 된 상태
+    // owner_done / applicant_done: 한쪽만 교환 완료를 누른 상태
+    // completed: 양쪽 모두 교환 완료를 눌러 거래가 완료된 상태
+    public static final String STATUS_MATCHED = "matched";
+    public static final String STATUS_OWNER_DONE = "owner_done";
+    public static final String STATUS_APPLICANT_DONE = "applicant_done";
+    public static final String STATUS_COMPLETED = "completed";
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -20,10 +29,11 @@ public class TradeMatch {
     @Column(name = "application_id", nullable = false)
     private Long applicationId;
 
-    // 거래 상태: matched(매칭 완료) / completed(거래 완료)
+    // 거래 상태: matched(매칭 완료) / owner_done·applicant_done(한쪽만 교환 완료)
+    // / completed(양쪽 모두 교환 완료)
     // 기존 데이터는 NULL일 수 있으므로 서비스에서 null-safe로 처리한다.
     @Column(length = 20)
-    private String status = "matched";
+    private String status = STATUS_MATCHED;
 
     @Column(name = "completed_at")
     private LocalDateTime completedAt;
@@ -55,7 +65,7 @@ public class TradeMatch {
         }
 
         if (status == null || status.isBlank()) {
-            status = "matched";
+            status = STATUS_MATCHED;
         }
     }
 
@@ -133,10 +143,10 @@ public class TradeMatch {
 
     // 기존 DB row의 NULL 값을 안전하게 처리하는 도우미들 (JSON에는 노출되지 않음)
     public String effectiveStatus() {
-        return (status == null || status.isBlank()) ? "matched" : status;
+        return (status == null || status.isBlank()) ? STATUS_MATCHED : status;
     }
 
     public boolean hasCompleted() {
-        return "completed".equals(effectiveStatus());
+        return STATUS_COMPLETED.equals(effectiveStatus());
     }
 }

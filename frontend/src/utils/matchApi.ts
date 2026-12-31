@@ -11,10 +11,6 @@ export type TradeMatch = {
   createdAt: string
   status?: string | null
   completedAt?: string | null
-  ownerTrackingCarrier?: string | null
-  ownerTrackingNumber?: string | null
-  applicantTrackingCarrier?: string | null
-  applicantTrackingNumber?: string | null
 }
 
 export type MatchWithOpenChat = TradeMatch & {
