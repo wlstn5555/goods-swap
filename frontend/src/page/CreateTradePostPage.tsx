@@ -186,13 +186,13 @@ function CreateTradePostPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#FFF9F7] px-4 py-10">
+    <div className="min-h-screen bg-white px-4 py-10 text-[#1C1A1E]">
       <div className="mx-auto max-w-3xl">
         <div className="mb-8">
-          <p className="mb-2 text-sm font-semibold text-pink-400">
+          <p className="mb-2 text-xs font-bold tracking-[0.18em] text-[#D66A94] sm:text-sm">
             GOODS SWAP
           </p>
-          <h1 className="text-3xl font-bold text-[#493C42]">
+          <h1 className="text-3xl font-bold text-[#1C1A1E]">
             {isEditMode ? '교환 게시글 수정' : '교환 게시글 작성'}
           </h1>
           <p className="mt-3 text-sm text-gray-500">
@@ -203,8 +203,8 @@ function CreateTradePostPage() {
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-6">
-          <section className="rounded-3xl bg-white p-6 shadow-sm">
-            <h2 className="mb-2 text-lg font-bold text-[#493C42]">
+          <section className="rounded-3xl border border-gray-100 bg-white p-6 shadow-sm">
+            <h2 className="mb-2 text-lg font-bold text-[#1C1A1E]">
               굿즈 사진
             </h2>
             <p className="mb-4 text-sm text-gray-400">
@@ -215,7 +215,7 @@ function CreateTradePostPage() {
               {images.map((image, index) => (
                 <div
                   key={index}
-                  className="relative h-28 w-28 overflow-hidden rounded-2xl bg-pink-50"
+                  className="relative h-28 w-28 overflow-hidden rounded-2xl border border-gray-100 bg-[#FAF9FB]"
                 >
                   <img
                     src={image}
@@ -233,7 +233,7 @@ function CreateTradePostPage() {
               ))}
 
               {images.length < 3 && (
-                <label className="flex h-28 w-28 cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-pink-200 bg-pink-50 text-pink-400 transition hover:bg-pink-100">
+                <label className="flex h-28 w-28 cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-gray-200 bg-[#FAF9FB] text-gray-400 transition hover:border-[#E9C6D5] hover:text-[#D66A94]">
                   <span className="text-3xl">＋</span>
                   <span className="mt-1 text-xs">사진 추가</span>
                   <input
@@ -248,13 +248,13 @@ function CreateTradePostPage() {
             </div>
           </section>
 
-          <section className="space-y-5 rounded-3xl bg-white p-6 shadow-sm">
-            <h2 className="text-lg font-bold text-[#493C42]">
+          <section className="space-y-5 rounded-3xl border border-gray-100 bg-white p-6 shadow-sm">
+            <h2 className="text-lg font-bold text-[#1C1A1E]">
               내가 가진 굿즈
             </h2>
 
             <div>
-              <label className="mb-2 block text-sm font-semibold text-gray-700">
+              <label className="mb-2 block text-sm font-semibold text-[#1C1A1E]">
                 굿즈 이름 *
               </label>
               <input
@@ -262,18 +262,18 @@ function CreateTradePostPage() {
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="예: 치이카와 하치와레 마스코트"
                 required
-                className="w-full rounded-xl border border-gray-200 px-4 py-3 outline-none focus:border-pink-300"
+                className="w-full rounded-2xl border border-gray-200 bg-white px-4 py-3 text-[#1C1A1E] outline-none placeholder:text-gray-400 focus:border-[#D66A94]"
               />
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-semibold text-gray-700">
+              <label className="mb-2 block text-sm font-semibold text-[#1C1A1E]">
                 카테고리 *
               </label>
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="w-full rounded-xl border border-gray-200 px-4 py-3 outline-none focus:border-pink-300"
+                className="w-full rounded-2xl border border-gray-200 bg-white px-4 py-3 text-[#1C1A1E] outline-none placeholder:text-gray-400 focus:border-[#D66A94]"
               >
                 <option value="chiikawa">치이카와</option>
                 <option value="idol">아이돌</option>
@@ -283,7 +283,7 @@ function CreateTradePostPage() {
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-semibold text-gray-700">
+              <label className="mb-2 block text-sm font-semibold text-[#1C1A1E]">
                 굿즈 상태 *
               </label>
               <div className="flex flex-wrap gap-2">
@@ -294,8 +294,8 @@ function CreateTradePostPage() {
                     onClick={() => setCondition(item)}
                     className={`rounded-full px-4 py-2 text-sm transition ${
                       condition === item
-                        ? 'bg-pink-400 font-semibold text-white'
-                        : 'bg-gray-100 text-gray-500 hover:bg-pink-50'
+                        ? 'bg-[#D66A94] font-semibold text-white'
+                        : 'bg-gray-100 text-gray-500 hover:bg-[#FDF4F8] hover:text-[#D66A94]'
                     }`}
                   >
                     {item}
@@ -305,13 +305,13 @@ function CreateTradePostPage() {
             </div>
           </section>
 
-          <section className="space-y-4 rounded-3xl bg-white p-6 shadow-sm">
-            <h2 className="text-lg font-bold text-[#493C42]">
+          <section className="space-y-4 rounded-3xl border border-gray-100 bg-white p-6 shadow-sm">
+            <h2 className="text-lg font-bold text-[#1C1A1E]">
               원하는 교환 굿즈
             </h2>
 
             <div>
-              <label className="mb-2 block text-sm font-semibold text-gray-700">
+              <label className="mb-2 block text-sm font-semibold text-[#1C1A1E]">
                 교환 희망 굿즈 *
               </label>
               <input
@@ -319,7 +319,7 @@ function CreateTradePostPage() {
                 onChange={(e) => setWanted(e.target.value)}
                 placeholder="예: 치이카와 우사기 인형"
                 required
-                className="w-full rounded-xl border border-gray-200 px-4 py-3 outline-none focus:border-pink-300"
+                className="w-full rounded-2xl border border-gray-200 bg-white px-4 py-3 text-[#1C1A1E] outline-none placeholder:text-gray-400 focus:border-[#D66A94]"
               />
             </div>
 
@@ -328,13 +328,13 @@ function CreateTradePostPage() {
             </p>
           </section>
 
-          <section className="space-y-5 rounded-3xl bg-white p-6 shadow-sm">
-            <h2 className="text-lg font-bold text-[#493C42]">
+          <section className="space-y-5 rounded-3xl border border-gray-100 bg-white p-6 shadow-sm">
+            <h2 className="text-lg font-bold text-[#1C1A1E]">
               거래 조건
             </h2>
 
             <div>
-              <label className="mb-3 block text-sm font-semibold text-gray-700">
+              <label className="mb-3 block text-sm font-semibold text-[#1C1A1E]">
                 거래 방식 *
               </label>
 
@@ -350,8 +350,8 @@ function CreateTradePostPage() {
                     onClick={() => setTradeMethod(item.value)}
                     className={`rounded-xl border px-2 py-3 text-sm transition ${
                       tradeMethod === item.value
-                        ? 'border-pink-400 bg-pink-50 font-semibold text-pink-500'
-                        : 'border-gray-200 text-gray-500'
+                        ? 'border-[#D66A94] bg-[#FDF4F8] font-semibold text-[#D66A94]'
+                        : 'border-gray-200 text-gray-500 hover:border-[#E9C6D5] hover:text-[#D66A94]'
                     }`}
                   >
                     {item.label}
@@ -362,13 +362,13 @@ function CreateTradePostPage() {
 
             {tradeMethod !== 'direct' && (
               <div>
-                <label className="mb-2 block text-sm font-semibold text-gray-700">
+                <label className="mb-2 block text-sm font-semibold text-[#1C1A1E]">
                   선호 배송 방법
                 </label>
                 <select
                   value={shippingMethod}
                   onChange={(e) => setShippingMethod(e.target.value)}
-                  className="w-full rounded-xl border border-gray-200 px-4 py-3 outline-none focus:border-pink-300"
+                  className="w-full rounded-2xl border border-gray-200 bg-white px-4 py-3 text-[#1C1A1E] outline-none placeholder:text-gray-400 focus:border-[#D66A94]"
                 >
                   <option>택배</option>
                   <option>반값 택배</option>
@@ -381,7 +381,7 @@ function CreateTradePostPage() {
 
             {tradeMethod !== 'delivery' && (
               <div>
-                <label className="mb-2 block text-sm font-semibold text-gray-700">
+                <label className="mb-2 block text-sm font-semibold text-[#1C1A1E]">
                   직거래 희망 지역 *
                 </label>
                 <input
@@ -389,7 +389,7 @@ function CreateTradePostPage() {
                   onChange={(e) => setLocation(e.target.value)}
                   placeholder="예: 서울 홍대입구역 주변"
                   required
-                  className="w-full rounded-xl border border-gray-200 px-4 py-3 outline-none focus:border-pink-300"
+                  className="w-full rounded-2xl border border-gray-200 bg-white px-4 py-3 text-[#1C1A1E] outline-none placeholder:text-gray-400 focus:border-[#D66A94]"
                 />
                 <p className="mt-2 text-xs text-gray-400">
                   상세 주소가 아닌 대략적인 지역만 입력해 주세요.
@@ -398,8 +398,8 @@ function CreateTradePostPage() {
             )}
           </section>
 
-          <section className="rounded-3xl bg-white p-6 shadow-sm">
-            <h2 className="mb-4 text-lg font-bold text-[#493C42]">
+          <section className="rounded-3xl border border-gray-100 bg-white p-6 shadow-sm">
+            <h2 className="mb-4 text-lg font-bold text-[#1C1A1E]">
               상세 설명
             </h2>
             <textarea
@@ -407,14 +407,14 @@ function CreateTradePostPage() {
               onChange={(e) => setDescription(e.target.value)}
               placeholder="굿즈의 상태, 교환 시 참고할 사항 등을 자유롭게 작성해 주세요."
               rows={5}
-              className="w-full resize-none rounded-xl border border-gray-200 px-4 py-3 outline-none focus:border-pink-300"
+              className="w-full resize-none rounded-2xl border border-gray-200 bg-white px-4 py-3 text-[#1C1A1E] outline-none placeholder:text-gray-400 focus:border-[#D66A94]"
             />
           </section>
 
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full rounded-2xl bg-pink-400 py-4 font-bold text-white shadow-sm transition hover:bg-pink-500 disabled:cursor-not-allowed disabled:opacity-60"
+            className="w-full rounded-full bg-[#D66A94] py-4 font-bold text-white shadow-sm transition hover:bg-[#C25C86] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isSubmitting
               ? isEditMode

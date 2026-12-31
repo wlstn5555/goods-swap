@@ -64,13 +64,13 @@ function ProfileImage({
       <img
         src={image}
         alt={`${nickname} 프로필`}
-        className="h-14 w-14 shrink-0 rounded-full border-2 border-pink-100 object-cover"
+        className="h-14 w-14 shrink-0 rounded-full border-2 border-gray-100 object-cover"
       />
     )
   }
 
   return (
-    <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-pink-100 text-2xl">
+    <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#FCE8EF] text-2xl">
       🌸
     </div>
   )
@@ -301,21 +301,21 @@ function ManageApplicationsPage() {
   if (postLoading || !post || !isOwner) return null
 
   return (
-    <main className="min-h-screen bg-[#FFF9F7] px-4 py-10">
+    <main className="min-h-screen bg-white px-4 py-10 text-[#1C1A1E]">
       <div className="mx-auto max-w-3xl">
         <Link
           to={`/product/${postId}`}
-          className="text-sm text-gray-500 hover:text-pink-500"
+          className="text-sm text-gray-500 hover:text-[#D66A94]"
         >
           ← 게시글로 돌아가기
         </Link>
 
         <div className="mb-8 mt-6">
-          <p className="text-sm font-semibold text-pink-400">
+          <p className="text-xs font-bold tracking-[0.18em] text-[#D66A94] sm:text-sm">
             GOODS SWAP
           </p>
 
-          <h1 className="mt-2 text-3xl font-bold text-[#493C42]">
+          <h1 className="mt-2 text-3xl font-bold text-[#1C1A1E]">
             교환 신청 관리
           </h1>
 
@@ -325,27 +325,27 @@ function ManageApplicationsPage() {
         </div>
 
         <div className="mb-6 grid grid-cols-2 gap-3">
-          <div className="rounded-2xl bg-white p-5">
+          <div className="rounded-2xl border border-gray-100 bg-[#FAF9FB] p-5">
             <p className="text-sm text-gray-400">전체 신청</p>
-            <p className="mt-2 text-2xl font-bold text-[#493C42]">
+            <p className="mt-2 text-2xl font-bold text-[#1C1A1E]">
               {applications.length}명
             </p>
           </div>
 
-          <div className="rounded-2xl bg-white p-5">
+          <div className="rounded-2xl border border-gray-100 bg-[#FAF9FB] p-5">
             <p className="text-sm text-gray-400">진행 상태</p>
-            <p className="mt-2 text-lg font-bold text-pink-500">
+            <p className="mt-2 text-lg font-bold text-[#D66A94]">
               {matched ? '매칭 완료' : '신청자 선택 중'}
             </p>
           </div>
         </div>
 
         {matched && (
-          <section className="mb-6 rounded-3xl bg-white p-6">
+          <section className="mb-6 rounded-3xl border border-gray-100 bg-white p-6">
             <div className="text-center">
               <div className="text-5xl">🎉</div>
 
-              <h2 className="mt-4 text-xl font-bold text-[#493C42]">
+              <h2 className="mt-4 text-xl font-bold text-[#1C1A1E]">
                 교환 상대가 결정됐어요!
               </h2>
 
@@ -355,7 +355,7 @@ function ManageApplicationsPage() {
             </div>
 
             {selectedApplication && (
-              <div className="mt-6 rounded-2xl bg-pink-50 p-5">
+              <div className="mt-6 rounded-2xl border border-[#F3DCE6] bg-[#FDF4F8] p-5">
                 <div className="flex items-center gap-3">
                   <ProfileImage
                     image={selectedApplication.profileImage}
@@ -363,10 +363,10 @@ function ManageApplicationsPage() {
                   />
 
                   <div>
-                    <p className="font-bold text-[#493C42]">
+                    <p className="font-bold text-[#1C1A1E]">
                       {selectedApplication.nickname}
                     </p>
-                    <p className="text-xs text-pink-400">
+                    <p className="text-xs text-[#D66A94]">
                       최종 교환 상대
                     </p>
                   </div>
@@ -388,7 +388,7 @@ function ManageApplicationsPage() {
 
             <Link
               to={`/chat/${matched.applicationId}`}
-              className="mt-6 block rounded-2xl bg-pink-400 py-4 text-center font-bold text-white hover:bg-pink-500"
+              className="mt-6 block rounded-full bg-[#D66A94] py-4 text-center font-bold text-white transition hover:bg-[#C25C86]"
             >
               채팅 시작하기
             </Link>
@@ -396,10 +396,10 @@ function ManageApplicationsPage() {
         )}
 
         {applications.length === 0 ? (
-          <section className="rounded-3xl bg-white px-6 py-16 text-center">
+          <section className="rounded-3xl border border-gray-100 bg-white px-6 py-16 text-center">
             <div className="text-5xl">📭</div>
 
-            <h2 className="mt-5 text-lg font-bold text-[#493C42]">
+            <h2 className="mt-5 text-lg font-bold text-[#1C1A1E]">
               아직 교환 신청이 없어요.
             </h2>
 
@@ -411,7 +411,7 @@ function ManageApplicationsPage() {
         ) : (
           <>
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-lg font-bold text-[#493C42]">
+              <h2 className="text-lg font-bold text-[#1C1A1E]">
                 신청자 목록
               </h2>
 
@@ -435,8 +435,8 @@ function ManageApplicationsPage() {
                         : isRejected
                           ? 'border-transparent opacity-60'
                           : selectedId === application.id
-                            ? 'border-pink-400 shadow-md'
-                            : 'border-transparent shadow-sm hover:border-pink-200'
+                            ? 'border-[#D66A94] shadow-md'
+                            : 'border-gray-100 shadow-sm hover:border-[#E9C6D5]'
                     }`}
                   >
                     <button
@@ -453,7 +453,7 @@ function ManageApplicationsPage() {
 
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center justify-between gap-2">
-                          <h3 className="font-bold text-[#493C42]">
+                          <h3 className="font-bold text-[#1C1A1E]">
                             {application.nickname}
                           </h3>
 
@@ -464,7 +464,7 @@ function ManageApplicationsPage() {
                                 : isRejected
                                   ? 'bg-red-50 text-red-500'
                                   : selectedId === application.id
-                                    ? 'bg-pink-100 text-pink-500'
+                                    ? 'bg-[#FCE8EF] text-[#D66A94]'
                                     : 'bg-gray-100 text-gray-400'
                             }`}
                           >
@@ -498,14 +498,14 @@ function ManageApplicationsPage() {
                                   key={index}
                                   src={image}
                                   alt={`교환 제안 사진 ${index + 1}`}
-                                  className="aspect-square w-full rounded-xl border border-pink-100 object-cover"
+                                  className="aspect-square w-full rounded-xl border border-gray-100 object-cover"
                                 />
                               ))}
                             </div>
                           </div>
                         )}
 
-                        <p className="mt-3 rounded-xl bg-[#FFF9F7] p-3 text-sm leading-6 text-gray-600">
+                        <p className="mt-3 rounded-xl border border-gray-100 bg-[#FAF9FB] p-3 text-sm leading-6 text-gray-600">
                           {application.message}
                         </p>
 
@@ -538,7 +538,7 @@ function ManageApplicationsPage() {
                   type="button"
                   onClick={handleConfirm}
                   disabled={selectedId === null}
-                  className="mt-8 w-full rounded-2xl bg-pink-400 py-4 font-bold text-white transition hover:bg-pink-500 disabled:cursor-not-allowed disabled:bg-gray-300"
+                  className="mt-8 w-full rounded-full bg-[#D66A94] py-4 font-bold text-white transition hover:bg-[#C25C86] disabled:cursor-not-allowed disabled:bg-gray-300"
                 >
                   선택한 신청자와 교환 진행하기
                 </button>

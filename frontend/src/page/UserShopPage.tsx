@@ -18,19 +18,19 @@ const categoryNames: Record<string, string> = {
 }
 
 const categoryColors: Record<string, string> = {
-  chiikawa: 'bg-pink-100',
-  idol: 'bg-purple-100',
-  kuji: 'bg-orange-100',
-  anime: 'bg-blue-100',
-  치이카와: 'bg-pink-100',
-  아이돌: 'bg-purple-100',
-  쿠지: 'bg-orange-100',
-  애니: 'bg-blue-100',
+  chiikawa: 'bg-[#FCE8EF]',
+  idol: 'bg-purple-50',
+  kuji: 'bg-orange-50',
+  anime: 'bg-blue-50',
+  치이카와: 'bg-[#FCE8EF]',
+  아이돌: 'bg-purple-50',
+  쿠지: 'bg-orange-50',
+  애니: 'bg-blue-50',
 }
 
 const trustBadgeColors: Record<string, string> = {
   '새싹 교환러': 'bg-green-50 text-green-600',
-  '안심 교환러': 'bg-pink-50 text-[#E78BAE]',
+  '안심 교환러': 'bg-[#FDF4F8] text-[#D66A94]',
   '단골 교환러': 'bg-purple-50 text-purple-500',
   '베스트 교환러': 'bg-yellow-50 text-amber-500',
 }
@@ -66,10 +66,10 @@ function StarRating({ rating }: { rating: number }) {
       className="text-base tracking-tight"
       aria-label={`별점 ${rating}점`}
     >
-      <span className="text-[#E78BAE]">
+      <span className="text-[#D66A94]">
         {'★'.repeat(rounded)}
       </span>
-      <span className="text-pink-100">
+      <span className="text-[#E9C6D5]">
         {'★'.repeat(5 - rounded)}
       </span>
     </span>
@@ -124,8 +124,8 @@ function UserShopPage() {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center bg-[#FFF9F7]">
-        <p className="font-bold text-pink-500">
+      <div className="flex min-h-[60vh] items-center justify-center bg-white">
+        <p className="font-bold text-[#D66A94]">
           교환터를 불러오는 중이에요... 🌸
         </p>
       </div>
@@ -134,9 +134,9 @@ function UserShopPage() {
 
   if (!shop) {
     return (
-      <div className="flex min-h-[60vh] flex-col items-center justify-center bg-[#FFF9F7] px-4 text-center">
+      <div className="flex min-h-[60vh] flex-col items-center justify-center bg-white px-4 text-center">
         <p className="text-5xl">🔎</p>
-        <h1 className="mt-5 text-xl font-black text-[#493C42]">
+        <h1 className="mt-5 text-xl font-black text-[#1C1A1E]">
           교환터를 찾을 수 없어요.
         </h1>
         <p className="mt-2 text-sm text-gray-400">
@@ -144,7 +144,7 @@ function UserShopPage() {
         </p>
         <Link
           to="/"
-          className="mt-6 inline-block rounded-full bg-[#E78BAE] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#F5A8C7]"
+          className="mt-6 inline-block rounded-full bg-[#D66A94] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#C25C86]"
         >
           홈으로 돌아가기
         </Link>
@@ -157,47 +157,47 @@ function UserShopPage() {
     Number(currentUser.id) === Number(shop.userId)
 
   const badgeClass =
-    trustBadgeColors[shop.trustBadge] ?? 'bg-pink-50 text-[#E78BAE]'
+    trustBadgeColors[shop.trustBadge] ?? 'bg-[#FDF4F8] text-[#D66A94]'
   const badgeEmoji = trustBadgeEmoji[shop.trustBadge] ?? '🌸'
   const averageRatingText = shop.averageRating.toFixed(1)
 
   return (
-    <main className="min-h-screen bg-[#FFF9F7] px-4 py-8 sm:px-5 sm:py-10">
+    <main className="min-h-screen bg-white px-4 py-8 text-[#1C1A1E] sm:px-5 sm:py-10">
       <div className="mx-auto max-w-5xl">
         <Link
           to="/"
-          className="mb-5 inline-flex items-center gap-2 text-sm text-gray-500 hover:text-[#E78BAE]"
+          className="mb-5 inline-flex items-center gap-2 text-sm text-gray-500 hover:text-[#D66A94]"
         >
           ← 홈으로 돌아가기
         </Link>
 
-        <section className="rounded-3xl border border-pink-100 bg-white p-6 shadow-sm sm:p-8">
+        <section className="rounded-3xl border border-gray-100 bg-white p-6 shadow-sm sm:p-8">
           <div className="flex items-center gap-4 sm:gap-6">
             {shop.profileImage ? (
               <img
                 src={shop.profileImage}
                 alt={`${shop.nickname} 프로필`}
-                className="h-20 w-20 shrink-0 rounded-full border-2 border-pink-100 object-cover sm:h-24 sm:w-24"
+                className="h-20 w-20 shrink-0 rounded-full border-2 border-gray-100 object-cover sm:h-24 sm:w-24"
               />
             ) : (
-              <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-pink-50 text-4xl sm:h-24 sm:w-24 sm:text-5xl">
+              <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-[#FCE8EF] text-4xl sm:h-24 sm:w-24 sm:text-5xl">
                 🌸
               </div>
             )}
 
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <p className="text-xs font-bold text-[#E78BAE]">
+                <p className="text-[11px] font-bold tracking-[0.14em] text-[#D66A94]">
                   GOODS SWAP 교환터
                 </p>
                 {isMyShop && (
-                  <span className="rounded-full bg-pink-50 px-2.5 py-0.5 text-[11px] font-bold text-[#E78BAE]">
+                  <span className="rounded-full bg-[#FDF4F8] px-2.5 py-0.5 text-[11px] font-bold text-[#D66A94]">
                     내 교환터
                   </span>
                 )}
               </div>
 
-              <h1 className="mt-1 break-keep text-2xl font-black text-[#493C42] sm:text-3xl">
+              <h1 className="mt-1 break-keep text-2xl font-black text-[#1C1A1E] sm:text-3xl">
                 {shop.nickname}님의 교환터
               </h1>
 
@@ -211,11 +211,11 @@ function UserShopPage() {
           </div>
 
           <div className="mt-6 grid grid-cols-3 gap-2 sm:gap-4">
-            <div className="rounded-2xl bg-[#FFF9F7] px-2 py-4 text-center">
+            <div className="rounded-2xl border border-gray-100 bg-[#FAF9FB] px-2 py-4 text-center">
               <p className="text-[11px] font-semibold text-gray-400 sm:text-xs">
                 평균 별점
               </p>
-              <p className="mt-1 text-lg font-black text-[#E78BAE] sm:text-2xl">
+              <p className="mt-1 text-lg font-black text-[#D66A94] sm:text-2xl">
                 ★ {averageRatingText}
               </p>
               <p className="mt-0.5 text-[10px] text-gray-400 sm:text-[11px]">
@@ -223,11 +223,11 @@ function UserShopPage() {
               </p>
             </div>
 
-            <div className="rounded-2xl bg-[#FFF9F7] px-2 py-4 text-center">
+            <div className="rounded-2xl border border-gray-100 bg-[#FAF9FB] px-2 py-4 text-center">
               <p className="text-[11px] font-semibold text-gray-400 sm:text-xs">
                 교환 완료
               </p>
-              <p className="mt-1 text-lg font-black text-[#493C42] sm:text-2xl">
+              <p className="mt-1 text-lg font-black text-[#1C1A1E] sm:text-2xl">
                 {shop.completedTradeCount}회
               </p>
               <p className="mt-0.5 text-[10px] text-gray-400 sm:text-[11px]">
@@ -235,11 +235,11 @@ function UserShopPage() {
               </p>
             </div>
 
-            <div className="rounded-2xl bg-[#FFF9F7] px-2 py-4 text-center">
+            <div className="rounded-2xl border border-gray-100 bg-[#FAF9FB] px-2 py-4 text-center">
               <p className="text-[11px] font-semibold text-gray-400 sm:text-xs">
                 등록 굿즈
               </p>
-              <p className="mt-1 text-lg font-black text-[#493C42] sm:text-2xl">
+              <p className="mt-1 text-lg font-black text-[#1C1A1E] sm:text-2xl">
                 {shop.posts.length}개
               </p>
               <p className="mt-0.5 text-[10px] text-gray-400 sm:text-[11px]">
@@ -249,14 +249,14 @@ function UserShopPage() {
           </div>
         </section>
 
-        <div className="mt-6 flex gap-2 rounded-full border border-pink-100 bg-white p-1.5 sm:w-fit">
+        <div className="mt-6 flex gap-2 rounded-full border border-gray-100 bg-white p-1.5 sm:w-fit">
           <button
             type="button"
             onClick={() => setActiveTab('goods')}
             className={`flex-1 rounded-full px-5 py-2.5 text-sm font-bold transition sm:flex-none sm:px-7 ${
               activeTab === 'goods'
-                ? 'bg-[#E78BAE] text-white'
-                : 'text-gray-400 hover:text-[#E78BAE]'
+                ? 'bg-[#D66A94] text-white'
+                : 'text-gray-400 hover:text-[#D66A94]'
             }`}
           >
             등록한 굿즈 {shop.posts.length}
@@ -267,8 +267,8 @@ function UserShopPage() {
             onClick={() => setActiveTab('reviews')}
             className={`flex-1 rounded-full px-5 py-2.5 text-sm font-bold transition sm:flex-none sm:px-7 ${
               activeTab === 'reviews'
-                ? 'bg-[#E78BAE] text-white'
-                : 'text-gray-400 hover:text-[#E78BAE]'
+                ? 'bg-[#D66A94] text-white'
+                : 'text-gray-400 hover:text-[#D66A94]'
             }`}
           >
             교환 후기 {shop.reviewCount}
@@ -277,9 +277,9 @@ function UserShopPage() {
 
         {activeTab === 'goods' ? (
           shop.posts.length === 0 ? (
-            <div className="mt-6 rounded-3xl border border-pink-100 bg-white px-6 py-16 text-center">
+            <div className="mt-6 rounded-3xl border border-gray-100 bg-white px-6 py-16 text-center">
               <div className="text-5xl">🎁</div>
-              <h3 className="mt-5 font-bold text-[#493C42]">
+              <h3 className="mt-5 font-bold text-[#1C1A1E]">
                 아직 등록한 굿즈가 없어요.
               </h3>
               <p className="mt-2 text-sm text-gray-400">
@@ -292,17 +292,17 @@ function UserShopPage() {
                 <Link
                   key={post.id}
                   to={`/product/${post.id}`}
-                  className="relative block overflow-hidden rounded-3xl border border-pink-100 bg-white transition hover:-translate-y-1 hover:shadow-lg"
+                  className="relative block overflow-hidden rounded-3xl border border-gray-100 bg-white transition hover:-translate-y-1 hover:border-gray-200 hover:shadow-md"
                 >
                   {isTradeCompleted(post) && (
-                    <span className="pointer-events-none absolute left-3 top-3 z-10 rounded-full bg-[#493C42] px-2.5 py-1 text-[11px] font-bold text-white shadow-sm">
+                    <span className="pointer-events-none absolute left-3 top-3 z-10 rounded-full bg-[#1C1A1E] px-2.5 py-1 text-[11px] font-bold text-white shadow-sm">
                       교환 완료
                     </span>
                   )}
 
                   <div
                     className={`flex aspect-square items-center justify-center overflow-hidden ${
-                      categoryColors[post.category] ?? 'bg-pink-100'
+                      categoryColors[post.category] ?? 'bg-[#FCE8EF]'
                     }`}
                   >
                     {post.images[0] ? (
@@ -317,11 +317,11 @@ function UserShopPage() {
                   </div>
 
                   <div className="p-4">
-                    <span className="text-xs font-bold text-[#E78BAE]">
+                    <span className="text-xs font-bold text-[#D66A94]">
                       {categoryNames[post.category] ?? post.category}
                     </span>
 
-                    <h3 className="mt-2 truncate font-bold text-[#493C42]">
+                    <h3 className="mt-2 truncate font-bold text-[#1C1A1E]">
                       {post.title}
                     </h3>
 
@@ -335,7 +335,7 @@ function UserShopPage() {
                         : '📦 택배 거래'}
                     </p>
 
-                    <div className="mt-3 flex items-center gap-1 border-t border-pink-50 pt-3 text-xs font-semibold text-[#E78BAE]">
+                    <div className="mt-3 flex items-center gap-1 border-t border-gray-100 pt-3 text-xs font-semibold text-[#D66A94]">
                       <span>👥</span>
                       <span>신청 {post.applicationCount ?? 0}명</span>
                     </div>
@@ -345,9 +345,9 @@ function UserShopPage() {
             </div>
           )
         ) : shop.reviews.length === 0 ? (
-          <div className="mt-6 rounded-3xl border border-pink-100 bg-white px-6 py-16 text-center">
+          <div className="mt-6 rounded-3xl border border-gray-100 bg-white px-6 py-16 text-center">
             <div className="text-5xl">💌</div>
-            <h3 className="mt-5 font-bold text-[#493C42]">
+            <h3 className="mt-5 font-bold text-[#1C1A1E]">
               아직 작성된 교환 후기가 없어요.
             </h3>
             <p className="mt-2 text-sm text-gray-400">
@@ -359,7 +359,7 @@ function UserShopPage() {
             {shop.reviews.map((review) => (
               <article
                 key={review.id}
-                className="rounded-2xl border border-pink-100 bg-white p-5"
+                className="rounded-2xl border border-gray-100 bg-white p-5"
               >
                 <div className="flex items-center justify-between gap-3">
                   <StarRating rating={review.rating} />
@@ -369,7 +369,7 @@ function UserShopPage() {
                   </span>
                 </div>
 
-                <p className="mt-2 text-sm font-bold text-[#493C42]">
+                <p className="mt-2 text-sm font-bold text-[#1C1A1E]">
                   {review.reviewerNickname}님
                 </p>
 
