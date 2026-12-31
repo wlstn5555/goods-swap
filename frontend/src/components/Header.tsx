@@ -57,25 +57,29 @@ function Header() {
   }
 
   return (
-    <header className="sticky top-0 z-50 border-b border-pink-100 bg-white/95 backdrop-blur-md">
-      <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-5">
+    <header className="sticky top-0 z-50 border-b border-gray-100 bg-white/95 backdrop-blur">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 md:px-6">
         <Link
           to="/"
-          className="text-2xl font-black tracking-tight text-[#E78BAE]"
+          className="flex items-center gap-1.5 text-xl font-black tracking-tight text-[#1C1A1E]"
         >
-          GOODS SWAP <span className="text-base">♡</span>
+          GOODS SWAP
+          <span
+            aria-hidden="true"
+            className="mt-0.5 inline-block h-1.5 w-1.5 rounded-full bg-[#E78BAE]"
+          />
         </Link>
 
-        <nav className="hidden items-center gap-9 md:flex">
+        <nav className="hidden items-center gap-7 md:flex">
           {navItems.map((item) => (
             <NavLink
               key={item.path}
               to={item.path}
               className={({ isActive }) =>
-                `text-sm font-bold transition ${
+                `border-b-2 pb-0.5 text-sm font-bold transition ${
                   isActive
-                    ? 'text-[#E78BAE]'
-                    : 'text-[#51434A] hover:text-[#E78BAE]'
+                    ? 'border-[#D66A94] text-[#1C1A1E]'
+                    : 'border-transparent text-gray-500 hover:text-[#1C1A1E]'
                 }`
               }
             >
@@ -84,17 +88,17 @@ function Header() {
           ))}
         </nav>
 
-        <div className="hidden items-center gap-3 md:flex">
+        <div className="hidden items-center gap-2 md:flex">
           {currentUser ? (
             <>
               <Link
                 to="/notifications"
-                className="relative flex h-10 w-10 items-center justify-center rounded-full bg-pink-50 text-xl transition hover:bg-pink-100"
+                className="relative flex h-9 w-9 items-center justify-center rounded-full text-lg text-gray-500 transition hover:bg-[#FAF9FB] hover:text-[#1C1A1E]"
                 aria-label="알림"
               >
                 🔔
                 {unreadCount > 0 && (
-                  <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#E78BAE] px-1 text-xs font-bold text-white">
+                  <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#D66A94] px-1 text-xs font-bold text-white">
                     {unreadCount > 99 ? '99+' : unreadCount}
                   </span>
                 )}
@@ -102,15 +106,15 @@ function Header() {
 
               <Link
                 to="/mypage"
-                className="rounded-full px-4 py-2 text-sm font-bold text-[#51434A] transition hover:bg-pink-50 hover:text-[#E78BAE]"
+                className="rounded-full px-3 py-2 text-sm font-semibold text-gray-600 transition hover:text-[#1C1A1E]"
               >
-                👋 {currentUser.nickname}님
+                {currentUser.nickname}님
               </Link>
 
               <button
                 type="button"
                 onClick={handleLogout}
-                className="rounded-full border border-pink-200 px-5 py-2.5 text-sm font-bold text-[#51434A] transition hover:bg-pink-50"
+                className="rounded-full border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-600 transition hover:border-gray-300 hover:text-[#1C1A1E]"
               >
                 로그아웃
               </button>
@@ -119,14 +123,14 @@ function Header() {
             <>
               <Link
                 to="/login"
-                className="rounded-full border border-pink-200 px-5 py-2.5 text-sm font-bold text-[#51434A] transition hover:bg-pink-50"
+                className="rounded-full border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-600 transition hover:border-gray-300 hover:text-[#1C1A1E]"
               >
                 로그인
               </Link>
 
               <Link
                 to="/signup"
-                className="rounded-full bg-[#F5A8C7] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#E78BAE]"
+                className="rounded-full bg-[#D66A94] px-4 py-2 text-sm font-bold text-white transition hover:bg-[#C25C86]"
               >
                 회원가입
               </Link>
@@ -137,7 +141,7 @@ function Header() {
         <button
           type="button"
           onClick={() => setMenuOpen(!menuOpen)}
-          className="flex h-10 w-10 items-center justify-center rounded-full bg-pink-50 text-xl text-[#E78BAE] md:hidden"
+          className="flex h-10 w-10 items-center justify-center rounded-full text-xl text-[#1C1A1E] transition hover:bg-[#FAF9FB] md:hidden"
           aria-label="메뉴 열기"
           aria-expanded={menuOpen}
         >
@@ -146,8 +150,8 @@ function Header() {
       </div>
 
       {menuOpen && (
-        <div className="border-t border-pink-100 bg-white px-5 py-5 md:hidden">
-          <nav className="flex flex-col gap-5">
+        <div className="border-t border-gray-100 bg-white px-4 py-4 md:hidden">
+          <nav className="flex flex-col gap-4">
             {navItems.map((item) => (
               <NavLink
                 key={item.path}
@@ -155,7 +159,7 @@ function Header() {
                 onClick={() => setMenuOpen(false)}
                 className={({ isActive }) =>
                   `text-sm font-bold ${
-                    isActive ? 'text-[#E78BAE]' : 'text-[#51434A]'
+                    isActive ? 'text-[#D66A94]' : 'text-gray-600'
                   }`
                 }
               >
@@ -163,17 +167,17 @@ function Header() {
               </NavLink>
             ))}
 
-            <div className="border-t border-pink-100 pt-4">
+            <div className="border-t border-gray-100 pt-4">
               {currentUser ? (
-                <div className="flex flex-col gap-4">
+                <div className="flex flex-col gap-3">
                   <Link
                     to="/notifications"
                     onClick={() => setMenuOpen(false)}
-                    className="flex items-center justify-between rounded-xl bg-pink-50 p-4 text-sm font-bold text-[#51434A]"
+                    className="flex items-center justify-between rounded-xl bg-[#FAF9FB] p-4 text-sm font-bold text-[#1C1A1E]"
                   >
-                    <span>🔔 알림</span>
+                    <span>알림</span>
                     {unreadCount > 0 && (
-                      <span className="rounded-full bg-[#E78BAE] px-2 py-1 text-xs text-white">
+                      <span className="rounded-full bg-[#D66A94] px-2 py-1 text-xs text-white">
                         읽지 않은 알림 {unreadCount}개
                       </span>
                     )}
@@ -182,10 +186,10 @@ function Header() {
                   <Link
                     to="/mypage"
                     onClick={() => setMenuOpen(false)}
-                    className="rounded-xl bg-pink-50 p-4 text-sm font-bold text-[#51434A]"
+                    className="rounded-xl bg-[#FAF9FB] p-4 text-sm font-bold text-[#1C1A1E]"
                   >
-                    👋 {currentUser.nickname}님
-                    <span className="float-right text-[#E78BAE]">
+                    {currentUser.nickname}님
+                    <span className="float-right text-[#D66A94]">
                       마이페이지 →
                     </span>
                   </Link>
@@ -193,7 +197,7 @@ function Header() {
                   <button
                     type="button"
                     onClick={handleLogout}
-                    className="w-full rounded-full border border-pink-200 py-3 text-center text-sm font-bold text-[#51434A]"
+                    className="w-full rounded-full border border-gray-200 py-3 text-center text-sm font-semibold text-gray-600"
                   >
                     로그아웃
                   </button>
@@ -203,7 +207,7 @@ function Header() {
                   <Link
                     to="/login"
                     onClick={() => setMenuOpen(false)}
-                    className="flex-1 rounded-full border border-pink-200 py-3 text-center text-sm font-bold"
+                    className="flex-1 rounded-full border border-gray-200 py-3 text-center text-sm font-semibold text-gray-600"
                   >
                     로그인
                   </Link>
@@ -211,7 +215,7 @@ function Header() {
                   <Link
                     to="/signup"
                     onClick={() => setMenuOpen(false)}
-                    className="flex-1 rounded-full bg-[#F5A8C7] py-3 text-center text-sm font-bold text-white"
+                    className="flex-1 rounded-full bg-[#D66A94] py-3 text-center text-sm font-bold text-white"
                   >
                     회원가입
                   </Link>

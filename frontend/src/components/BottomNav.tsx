@@ -94,21 +94,21 @@ function BottomNav() {
   ]
 
   return (
-    <nav className="fixed bottom-0 left-0 z-50 w-full border-t border-pink-100 bg-white/95 px-3 pb-[env(safe-area-inset-bottom)] pt-2 backdrop-blur-md md:hidden">
+    <nav className="fixed bottom-0 left-0 z-50 w-full border-t border-gray-100 bg-white/95 px-3 pb-[env(safe-area-inset-bottom)] pt-2 backdrop-blur md:hidden">
       <div className="mx-auto grid max-w-lg grid-cols-3">
         {items.map((item) => (
           <NavLink
             key={item.path}
             to={item.path}
             className={`flex flex-col items-center gap-1 py-2 text-xs font-bold transition ${
-              item.active ? 'text-[#E78BAE]' : 'text-gray-400'
+              item.active ? 'text-[#D66A94]' : 'text-gray-400'
             }`}
           >
             <span className="relative text-2xl">
               {item.emoji}
 
               {item.badge > 0 && (
-                <span className="absolute -right-3 -top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-black text-white">
+                <span className="absolute -right-3 -top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#D66A94] px-1 text-[10px] font-black text-white">
                   {item.badge > 99 ? '99+' : item.badge}
                 </span>
               )}

@@ -11,51 +11,140 @@ const categoryData: Record<
   string,
   {
     name: string
-    emoji: string
-    subtitle: string
     description: string
-    banner: string
   }
 > = {
   chiikawa: {
     name: '치이카와',
-    emoji: '🐰',
-    subtitle: '작고 소중한 귀여움을 나눠요',
     description:
       '치이카와, 하치와레, 우사기까지! 좋아하는 캐릭터 굿즈를 찾아보세요.',
-    banner: 'from-pink-100 via-rose-100 to-orange-100',
   },
   idol: {
     name: '아이돌',
-    emoji: '🎤',
-    subtitle: '나의 최애를 더 가까이',
     description:
       '포토카드, 앨범, 공식 특전까지 다양한 아이돌 굿즈를 교환해요.',
-    banner: 'from-purple-100 via-pink-100 to-indigo-100',
   },
   kuji: {
     name: '쿠지',
-    emoji: '🎁',
-    subtitle: '두근두근 랜덤 경품 교환',
     description:
       'A상부터 라스트원까지! 원하는 쿠지 경품을 찾아보세요.',
-    banner: 'from-orange-100 via-yellow-100 to-rose-100',
   },
   anime: {
     name: '애니',
-    emoji: '🌸',
-    subtitle: '좋아하는 작품의 굿즈를 한곳에',
     description:
       '피규어, 아크릴 스탠드, 키링 등 애니 굿즈를 만나보세요.',
-    banner: 'from-blue-100 via-purple-100 to-pink-100',
   },
 }
+
+const categoryTabs: { key: string; label: string }[] = [
+  { key: 'all', label: '전체' },
+  { key: 'chiikawa', label: '치이카와' },
+  { key: 'idol', label: '아이돌' },
+  { key: 'kuji', label: '쿠지' },
+  { key: 'anime', label: '애니' },
+]
 
 const categoryKeys: Record<string, string> = {
   치이카와: 'chiikawa',
   아이돌: 'idol',
   쿠지: 'kuji',
   애니: 'anime',
+}
+
+function MagnifierIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <circle cx="11" cy="11" r="7" />
+      <path d="m20 20-3.5-3.5" />
+    </svg>
+  )
+}
+
+function PackageIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+      <path d="m3.3 7 8.7 5 8.7-5" />
+      <path d="M12 22V12" />
+    </svg>
+  )
+}
+
+function PinIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+      <circle cx="12" cy="10" r="3" />
+    </svg>
+  )
+}
+
+function HeartIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+    </svg>
+  )
+}
+
+function SpinnerIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      className={className}
+    >
+      <circle
+        cx="12"
+        cy="12"
+        r="10"
+        stroke="currentColor"
+        strokeWidth="3"
+        className="opacity-25"
+      />
+      <path
+        d="M12 2a10 10 0 0 1 10 10"
+        stroke="currentColor"
+        strokeWidth="3"
+        strokeLinecap="round"
+      />
+    </svg>
+  )
 }
 
 function CategoryPage() {
@@ -66,6 +155,9 @@ function CategoryPage() {
   const [posts, setPosts] = useState<TradePost[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [jjimPostIds, setJjimPostIds] = useState<number[]>([])
+
+  const categoryKey = categoryId ? categoryKeys[categoryId] ?? categoryId : ''
+  const category = categoryKey ? categoryData[categoryKey] : undefined
 
   // 백엔드에서 게시글 불러오기
   useEffect(() => {
@@ -91,11 +183,11 @@ function CategoryPage() {
 
   // 카테고리와 검색어에 맞게 게시글 필터링
   const filteredProducts = useMemo(() => {
-    if (!categoryId) return []
+    if (!categoryKey) return []
 
     return posts.filter((post) => {
       const postCategory = categoryKeys[post.category] ?? post.category
-      const matchesCategory = postCategory === categoryId
+      const matchesCategory = postCategory === categoryKey
 
       const keyword = search.trim().toLowerCase()
 
@@ -107,14 +199,16 @@ function CategoryPage() {
 
       return matchesCategory && matchesSearch
     })
-  }, [posts, categoryId, search])
-
-  const category = categoryId
-    ? categoryData[categoryId]
-    : undefined
+  }, [posts, categoryKey, search])
 
   // 찜하기
-  const handleJjim = async (postId: number) => {
+  const handleJjim = async (
+    event: React.MouseEvent<HTMLButtonElement>,
+    postId: number,
+  ) => {
+    event.preventDefault()
+    event.stopPropagation()
+
     const user = getCurrentUser()
 
     if (!user) {
@@ -159,238 +253,258 @@ function CategoryPage() {
 
   if (!category) {
     return (
-      <main className="flex min-h-[60vh] flex-col items-center justify-center px-5 text-center">
-        <p className="text-5xl">🔍</p>
-        <h2 className="mt-5 text-2xl font-black">
+      <main className="flex min-h-[60vh] flex-col items-center justify-center bg-white px-5 text-center text-[#1C1A1E]">
+        <MagnifierIcon className="mx-auto h-9 w-9 text-[#D8C8D2]" />
+        <h2 className="mt-4 text-base font-extrabold">
           카테고리를 찾을 수 없어요.
         </h2>
-        <Link to="/" className="mt-5 font-bold text-[#E78BAE]">
-          홈으로 돌아가기 →
+        <Link
+          to="/"
+          className="mt-5 inline-block rounded-full bg-[#D66A94] px-5 py-2.5 text-xs font-bold text-white transition hover:bg-[#C25C86]"
+        >
+          홈으로 돌아가기
         </Link>
       </main>
     )
   }
 
   return (
-    <main className="min-h-screen bg-[#FFF9F5] text-[#51434A]">
-      <section className={`bg-gradient-to-br ${category.banner}`}>
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-6 px-5 py-16 text-center md:flex-row md:py-24 md:text-left">
-          <div>
-            <Link
-              to="/"
-              className="text-sm font-bold text-[#9B7887] hover:text-[#E78BAE]"
+    <main className="min-h-screen bg-white text-[#1C1A1E]">
+      <div className="mx-auto max-w-7xl px-4 pb-16 pt-4 md:px-6 md:pt-6">
+        {/* 검색바 */}
+        <div className="flex items-center gap-2.5 rounded-xl border border-gray-100 bg-[#F6F6F8] px-3.5 py-2.5 transition focus-within:border-[#D66A94] focus-within:bg-white">
+          <MagnifierIcon className="h-4 w-4 shrink-0 text-gray-400" />
+          <input
+            type="text"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="제목·작성자·희망 굿즈 검색"
+            aria-label={`${category.name} 교환 게시글 검색`}
+            className="w-full min-w-0 bg-transparent text-sm text-[#1C1A1E] outline-none placeholder:text-gray-400"
+          />
+          {search && (
+            <button
+              type="button"
+              onClick={() => setSearch('')}
+              aria-label="검색어 지우기"
+              className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-lg leading-none text-gray-400 transition hover:bg-gray-100 hover:text-[#D66A94]"
             >
-              ← GOODS SWAP 홈
-            </Link>
+              ×
+            </button>
+          )}
+        </div>
 
-            <p className="mt-8 font-bold text-[#E78BAE]">
-              CATEGORY COLLECTION
-            </p>
+        {/* 밑줄 탭 카테고리 전환 */}
+        <div
+          role="navigation"
+          aria-label="카테고리 전환"
+          className="mt-1 flex items-center gap-5 overflow-x-auto border-b border-gray-100"
+        >
+          {categoryTabs.map((tab) => {
+            const isActive = tab.key === categoryKey
 
-            <h1 className="mt-3 text-4xl font-black md:text-6xl">
-              {category.name} 굿즈
-            </h1>
+            return (
+              <Link
+                key={tab.key}
+                to={tab.key === 'all' ? '/' : `/category/${tab.key}`}
+                aria-current={isActive ? 'page' : undefined}
+                className={`-mb-px whitespace-nowrap border-b-2 pb-2.5 pt-3 text-sm font-bold transition ${
+                  isActive
+                    ? 'border-[#D66A94] text-[#1C1A1E]'
+                    : 'border-transparent text-gray-400 hover:text-[#1C1A1E]'
+                }`}
+              >
+                {tab.label}
+              </Link>
+            )
+          })}
+        </div>
 
-            <h2 className="mt-4 text-lg font-bold md:text-xl">
-              {category.subtitle}
+        {/* 섹션 타이틀 + 글쓰기 */}
+        <div className="mt-5 flex items-end justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="truncate text-base font-extrabold tracking-tight text-[#1C1A1E] md:text-lg">
+              {category.name} 교환글
             </h2>
-
-            <p className="mt-3 max-w-xl text-sm leading-7 text-gray-600">
+            <p className="mt-1 text-xs text-gray-500 md:text-sm">
               {category.description}
             </p>
           </div>
 
-          <div className="flex h-48 w-48 shrink-0 items-center justify-center rounded-full bg-white/60 shadow-sm md:h-64 md:w-64">
-            <span className="text-8xl md:text-9xl">
-              {category.emoji}
-            </span>
-          </div>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-7xl px-5 py-16">
-        <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-          <div>
-            <p className="font-bold text-[#E78BAE]">TRADE GOODS</p>
-            <h2 className="mt-2 text-3xl font-black">
-              {category.name} 교환 게시글
-            </h2>
-            <p className="mt-2 text-sm text-gray-400">
-              마음에 드는 굿즈를 찾아보세요.
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2 rounded-full border border-pink-100 bg-white px-5 py-3 focus-within:border-pink-300">
-            <span aria-hidden="true">🔍</span>
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="제목·작성자·희망 굿즈 검색"
-              aria-label={`${category.name} 교환 게시글 검색`}
-              className="w-full bg-transparent text-sm outline-none placeholder:text-gray-400 md:w-52"
-            />
-            {search && (
-              <button
-                type="button"
-                onClick={() => setSearch('')}
-                aria-label="검색어 지우기"
-                className="shrink-0 px-1 text-lg leading-none text-gray-400 transition hover:text-[#E78BAE]"
-              >
-                ×
-              </button>
-            )}
-          </div>
-        </div>
-
-        <div className="mt-8 flex items-center justify-between">
-          <p className="text-sm text-gray-500">
-            총{' '}
-            <strong className="text-[#E78BAE]">
-              {isLoading ? '-' : filteredProducts.length}
-            </strong>
-            개의 게시글
-          </p>
-
           <Link
             to="/create"
-            className="rounded-full bg-pink-400 px-4 py-2 text-xs font-bold text-white transition hover:bg-pink-500"
+            className="shrink-0 whitespace-nowrap text-xs font-bold text-[#D66A94] transition hover:text-[#B8507A]"
           >
-            + 교환 글쓰기
+            + 글쓰기
           </Link>
         </div>
 
-        <div className="mt-5 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
-          {isLoading ? (
-            <div className="col-span-full py-16 text-center">
-              <p className="text-4xl">🌸</p>
-              <p className="mt-4 font-bold text-[#E78BAE]">
-                게시글을 불러오는 중이에요...
+        {!isLoading && (
+          <p className="mt-2.5 text-xs text-gray-500">
+            {search.trim() ? (
+              <>
+                조건에 맞는 교환글{' '}
+                <strong className="font-bold text-[#D66A94]">
+                  {filteredProducts.length}
+                </strong>
+                개
+              </>
+            ) : (
+              <>
+                총{' '}
+                <strong className="font-bold text-[#D66A94]">
+                  {filteredProducts.length}
+                </strong>
+                개의 게시글
+              </>
+            )}
+          </p>
+        )}
+
+        {isLoading ? (
+          <div
+            role="status"
+            className="mt-4 rounded-2xl border border-gray-100 bg-[#FAF9FB] px-6 py-14 text-center"
+          >
+            <SpinnerIcon className="mx-auto h-6 w-6 animate-spin text-[#D66A94]" />
+            <p className="mt-3 text-sm font-semibold text-gray-500">
+              게시글을 불러오는 중이에요...
+            </p>
+          </div>
+        ) : filteredProducts.length === 0 ? (
+          search.trim() ? (
+            <div className="mt-4 rounded-2xl border border-gray-100 bg-[#FAF9FB] px-6 py-14 text-center">
+              <MagnifierIcon className="mx-auto h-8 w-8 text-[#D8C8D2]" />
+              <h3 className="mt-4 text-sm font-bold text-[#1C1A1E]">
+                조건에 맞는 교환글이 없어요.
+              </h3>
+              <p className="mt-1.5 text-xs text-gray-500">
+                검색어를 바꿔 보세요.
               </p>
+              <button
+                type="button"
+                onClick={() => setSearch('')}
+                className="mt-5 inline-block rounded-full border border-[#E9C6D5] bg-white px-5 py-2.5 text-xs font-bold text-[#D66A94] transition hover:bg-[#FDF4F8]"
+              >
+                검색어 지우기
+              </button>
             </div>
           ) : (
-            <>
-              {filteredProducts.map((product) => {
-                const isJjim = jjimPostIds.includes(product.id)
+            <div className="mt-4 rounded-2xl border border-gray-100 bg-[#FAF9FB] px-6 py-14 text-center">
+              <PackageIcon className="mx-auto h-9 w-9 text-[#D8C8D2]" />
+              <h3 className="mt-4 text-sm font-bold text-[#1C1A1E]">
+                아직 등록된 굿즈가 없어요.
+              </h3>
+              <p className="mt-1.5 text-xs text-gray-500">
+                첫 번째 교환 게시글을 작성해 보세요!
+              </p>
+              <Link
+                to="/create"
+                className="mt-5 inline-block rounded-full bg-[#D66A94] px-5 py-2.5 text-xs font-bold text-white transition hover:bg-[#C25C86]"
+              >
+                게시글 작성하기
+              </Link>
+            </div>
+          )
+        ) : (
+          <div className="mt-4 grid grid-cols-2 gap-3.5 md:mt-5 md:grid-cols-4 md:gap-5">
+            {filteredProducts.map((product) => {
+              const isJjim = jjimPostIds.includes(product.id)
+              const isCompleted = isTradeCompleted(product)
+              const locationLabel = product.location
+                ? product.location
+                : '택배 거래'
+              const isDelivery = locationLabel === '택배 거래'
 
-                const authorNickname =
-                  product.authorNickname ?? '굿즈 스왑 회원'
-
-                return (
-                  <div
-                    key={product.id}
-                    className="group relative overflow-hidden rounded-3xl border border-pink-100 bg-white transition hover:-translate-y-1 hover:shadow-lg"
-                  >
-                    {isTradeCompleted(product) && (
-                      <span className="pointer-events-none absolute left-3 top-3 z-10 rounded-full bg-[#493C42] px-2.5 py-1 text-[11px] font-bold text-white shadow-sm">
-                        교환 완료
-                      </span>
-                    )}
-
-                    <Link
-                      to={`/product/${product.id}`}
-                      className="block"
-                    >
-                      <div className="flex aspect-square items-center justify-center overflow-hidden bg-pink-50">
-                        {product.images.length > 0 ? (
-                          <img
-                            src={product.images[0]}
-                            alt={product.title}
-                            className="h-full w-full object-cover transition group-hover:scale-105"
-                          />
-                        ) : (
-                          <span className="text-7xl transition group-hover:scale-110">
-                            🎁
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="p-4">
-                        <div className="mb-3 flex min-w-0 items-center gap-2">
-                          <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-pink-100 text-sm">
-                            {product.authorProfileImage ? (
-                              <img
-                                src={product.authorProfileImage}
-                                alt={`${authorNickname} 프로필`}
-                                className="h-full w-full object-cover"
-                              />
-                            ) : (
-                              '🌸'
-                            )}
-                          </div>
-
-                          <span className="truncate text-xs font-semibold text-gray-500">
-                            {authorNickname}
-                          </span>
+              return (
+                <article
+                  key={product.id}
+                  className="group relative min-w-0"
+                >
+                  <Link to={`/product/${product.id}`} className="block">
+                    <div className="relative aspect-square overflow-hidden rounded-2xl border border-gray-100 bg-[#FAF9FB]">
+                      {product.images[0] ? (
+                        <img
+                          src={product.images[0]}
+                          alt={product.title}
+                          loading="lazy"
+                          className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
+                        />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center">
+                          <PackageIcon className="h-10 w-10 text-[#E3D6DE]" />
                         </div>
+                      )}
 
-                        <span className="text-xs font-bold text-[#E78BAE]">
-                          {category.name}
+                      {isCompleted && (
+                        <>
+                          <div
+                            aria-hidden="true"
+                            className="absolute inset-0 bg-white/45"
+                          />
+                          <span className="absolute left-2.5 top-2.5 rounded-md bg-[#3F363C]/85 px-2 py-1 text-[10px] font-bold leading-none text-white">
+                            교환 완료
+                          </span>
+                        </>
+                      )}
+                    </div>
+
+                    <div className="mt-2.5 px-0.5 pb-1">
+                      <p className="text-[11px] font-bold leading-none text-[#D66A94]">
+                        {category.name}
+                      </p>
+
+                      <h3 className="mt-1.5 truncate text-[13px] font-bold leading-snug text-[#1C1A1E] md:text-sm">
+                        {product.title}
+                      </h3>
+
+                      <p className="mt-1 truncate text-[11px] text-gray-500 md:text-xs">
+                        희망 · {product.wanted}
+                      </p>
+
+                      <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-gray-100 pt-2">
+                        <span className="flex min-w-0 items-center gap-1 text-[11px] font-medium text-gray-500">
+                          {isDelivery ? (
+                            <PackageIcon className="h-3 w-3 shrink-0" />
+                          ) : (
+                            <PinIcon className="h-3 w-3 shrink-0" />
+                          )}
+                          <span className="truncate">{locationLabel}</span>
                         </span>
 
-                        <h3 className="mt-2 truncate font-bold">
-                          {product.title}
-                        </h3>
-
-                        <p className="mt-2 truncate text-xs text-gray-500">
-                          교환 희망: {product.wanted}
-                        </p>
-
-                        <p className="mt-3 truncate text-xs text-gray-400">
-                          📍 {product.location || '지역 미입력'}
-                        </p>
-
-                        <div className="mt-3 flex items-center justify-between border-t border-pink-50 pt-3">
-                          <span className="text-xs text-gray-400">
-                            {product.createdAt}
-                          </span>
-                          <span className="text-xs font-bold text-[#E78BAE]">
-                            👥 신청 {product.applicationCount ?? 0}명
-                          </span>
-                        </div>
+                        <span
+                          className={`shrink-0 text-[11px] font-bold ${
+                            isCompleted ? 'text-gray-400' : 'text-[#D66A94]'
+                          }`}
+                        >
+                          신청 {product.applicationCount ?? 0}명
+                        </span>
                       </div>
-                    </Link>
-
-                    <button
-                      type="button"
-                      onClick={() => handleJjim(product.id)}
-                      aria-label={isJjim ? '찜 취소' : '찜하기'}
-                      title={isJjim ? '찜 취소' : '찜하기'}
-                      className="absolute right-3 top-3 flex h-10 w-10 items-center justify-center rounded-full bg-white/95 text-2xl shadow-md transition hover:scale-110"
-                    >
-                      <span
-                        className={
-                          isJjim ? 'text-pink-500' : 'text-gray-400'
-                        }
-                      >
-                        {isJjim ? '♥' : '♡'}
-                      </span>
-                    </button>
-                  </div>
-                )
-              })}
-
-              {filteredProducts.length === 0 && (
-                <div className="col-span-full py-16 text-center">
-                  <p className="text-5xl">📦</p>
-                  <p className="mt-4 font-bold text-[#51434A]">
-                    아직 등록된 굿즈가 없어요.
-                  </p>
-                  <p className="mt-2 text-sm text-gray-400">
-                    다른 검색어를 입력하거나 첫 번째 교환 글을 등록해 보세요.
-                  </p>
-                  <Link
-                    to="/create"
-                    className="mt-5 inline-block rounded-full bg-pink-400 px-6 py-3 text-sm font-bold text-white hover:bg-pink-500"
-                  >
-                    교환 글 작성하기
+                    </div>
                   </Link>
-                </div>
-              )}
-            </>
-          )}
-        </div>
-      </section>
+
+                  <button
+                    type="button"
+                    onClick={(event) => handleJjim(event, product.id)}
+                    aria-label={isJjim ? '찜 취소' : '찜하기'}
+                    aria-pressed={isJjim}
+                    title={isJjim ? '찜 취소' : '찜하기'}
+                    className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-white/95 shadow-sm ring-1 ring-black/5 transition hover:scale-105"
+                  >
+                    <HeartIcon
+                      className={`h-4 w-4 transition ${
+                        isJjim
+                          ? 'fill-[#D66A94] stroke-[#D66A94]'
+                          : 'fill-none stroke-gray-400'
+                      }`}
+                    />
+                  </button>
+                </article>
+              )
+            })}
+          </div>
+        )}
+      </div>
     </main>
   )
 }
