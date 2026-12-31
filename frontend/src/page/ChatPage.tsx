@@ -33,13 +33,13 @@ function ProfileImage({
       <img
         src={image}
         alt={`${nickname} 프로필`}
-        className="h-9 w-9 shrink-0 rounded-full border border-pink-100 object-cover"
+        className="h-9 w-9 shrink-0 rounded-full border border-gray-100 object-cover"
       />
     )
   }
 
   return (
-    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-pink-100 text-lg">
+    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#FCE8EF] text-lg">
       🌸
     </div>
   )
@@ -353,7 +353,7 @@ function ChatPage() {
       <div className="mx-auto flex min-h-[60vh] max-w-xl flex-col items-center justify-center px-5 py-10 text-center">
         <p className="text-5xl">💬</p>
 
-        <h2 className="mt-5 text-xl font-black text-[#51434A]">
+        <h2 className="mt-5 text-xl font-black text-[#1C1A1E]">
           교환 연결을 열 수 없어요.
         </h2>
 
@@ -363,7 +363,7 @@ function ChatPage() {
 
         <Link
           to="/chats"
-          className="mt-6 rounded-full bg-[#E78BAE] px-7 py-3 font-bold text-white"
+          className="mt-6 rounded-full bg-[#D66A94] px-7 py-3 font-bold text-white transition hover:bg-[#C25C86]"
         >
           채팅 목록으로
         </Link>
@@ -372,8 +372,8 @@ function ChatPage() {
   }
 
   return (
-    <div className="flex min-h-[70vh] flex-col bg-[#FFF9F7]">
-      <header className="sticky top-0 z-10 border-b border-pink-100 bg-white px-4 py-4">
+    <div className="flex min-h-[70vh] flex-col bg-white text-[#1C1A1E]">
+      <header className="sticky top-0 z-10 border-b border-gray-100 bg-white px-4 py-4">
         <div className="mx-auto flex max-w-3xl items-center gap-3">
           <Link to="/chats" className="text-xl text-gray-500">
             ←
@@ -385,11 +385,11 @@ function ChatPage() {
           />
 
           <div className="min-w-0 flex-1">
-            <h1 className="truncate font-bold text-[#493C42]">
+            <h1 className="truncate font-bold text-[#1C1A1E]">
               {otherNickname}
             </h1>
 
-            <p className="text-xs text-pink-400">
+            <p className="text-[11px] font-bold tracking-[0.14em] text-[#D66A94]">
               GOODS SWAP 교환 연결
             </p>
           </div>
@@ -407,12 +407,12 @@ function ChatPage() {
       </header>
 
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-3 py-5 sm:px-4">
-        <section className="mb-5 rounded-2xl border border-pink-100 bg-white p-4 sm:p-5">
+        <section className="mb-5 rounded-2xl border border-gray-100 bg-white p-4 sm:p-5">
           <p className="text-xs text-gray-400">
             매칭된 교환 신청 정보
           </p>
 
-          <h2 className="mt-3 font-bold text-[#493C42]">
+          <h2 className="mt-3 font-bold text-[#1C1A1E]">
             🎁 {matchedApplication.item}
           </h2>
 
@@ -420,8 +420,8 @@ function ChatPage() {
             상품 상태: {matchedApplication.condition}
           </p>
 
-          <div className="mt-4 rounded-xl bg-pink-50 p-4">
-            <p className="text-xs font-semibold text-pink-500">
+          <div className="mt-4 rounded-xl border border-[#F3DCE6] bg-[#FDF4F8] p-4">
+            <p className="text-xs font-semibold text-[#D66A94]">
               신청자가 남긴 메시지
             </p>
 
@@ -438,12 +438,12 @@ function ChatPage() {
           </p>
         </section>
 
-        <section className="mb-5 rounded-2xl border border-[#F4DFA0] bg-[#FFFDF2] p-4 sm:p-5">
+        <section className="mb-5 rounded-2xl border border-gray-100 bg-[#FAF9FB] p-4 sm:p-5">
           <div className="flex items-center gap-2">
             <span className="text-lg">💬</span>
 
             <div>
-              <p className="text-sm font-bold text-[#493C42]">
+              <p className="text-sm font-bold text-[#1C1A1E]">
                 카카오톡 오픈채팅으로 교환하기
               </p>
 
@@ -471,8 +471,8 @@ function ChatPage() {
               </p>
             </>
           ) : (
-            <div className="mt-4 rounded-2xl border border-dashed border-[#EBD79A] bg-white p-4 text-center">
-              <p className="text-sm font-semibold text-[#493C42]">
+            <div className="mt-4 rounded-2xl border border-dashed border-gray-200 bg-white p-4 text-center">
+              <p className="text-sm font-semibold text-[#1C1A1E]">
                 상대방이 아직 오픈채팅 링크를 등록하지 않았어요.
               </p>
 
@@ -490,7 +490,7 @@ function ChatPage() {
             </div>
           )}
 
-          <div className="mt-4 rounded-xl bg-white p-4">
+          <div className="mt-4 rounded-xl border border-gray-100 bg-white p-4">
             {myOpenChatUrl ? (
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-xs font-semibold text-gray-500">
@@ -500,7 +500,7 @@ function ChatPage() {
 
                 <Link
                   to="/mypage"
-                  className="text-xs font-bold text-[#D9789D] hover:underline"
+                  className="text-xs font-bold text-[#D66A94] hover:underline"
                 >
                   링크 변경 →
                 </Link>
@@ -513,7 +513,7 @@ function ChatPage() {
 
                 <Link
                   to="/mypage"
-                  className="rounded-full bg-[#FCE8EF] px-4 py-2 text-xs font-bold text-[#D9789D] transition hover:bg-pink-100"
+                  className="rounded-full bg-[#FCE8EF] px-4 py-2 text-xs font-bold text-[#D66A94] transition hover:bg-[#F9DCE8]"
                 >
                   내 링크 등록하러 가기 →
                 </Link>
@@ -521,14 +521,14 @@ function ChatPage() {
             )}
           </div>
 
-          <p className="mt-4 rounded-xl bg-[#FFF4F7] px-4 py-3 text-xs leading-5 text-[#D9789D]">
+          <p className="mt-4 rounded-xl border border-[#F3DCE6] bg-[#FDF4F8] px-4 py-3 text-xs leading-5 text-[#B8507A]">
             GOODS SWAP은 대화 내용과 개인정보(이름·연락처·주소)를 저장하지
             않아요. 매칭 확정 후 카카오톡 오픈채팅에서 안전하게 교환을
             진행해 주세요!
           </p>
         </section>
 
-        <section className="mb-5 rounded-2xl border border-pink-100 bg-white p-4 sm:p-5">
+        <section className="mb-5 rounded-2xl border border-gray-100 bg-white p-4 sm:p-5">
           <button
             type="button"
             onClick={() => setDealPanelOpen((prev) => !prev)}
@@ -538,7 +538,7 @@ function ChatPage() {
               <span className="text-lg">📦</span>
 
               <div>
-                <p className="text-sm font-bold text-[#493C42]">
+                <p className="text-sm font-bold text-[#1C1A1E]">
                   교환 완료 · 한 줄 후기
                 </p>
                 <p className="mt-0.5 text-xs text-gray-400">
@@ -556,11 +556,11 @@ function ChatPage() {
 
           {dealPanelOpen && (
             <div className="mt-5 space-y-4">
-              <div className="rounded-2xl bg-[#FFF9F7] p-4">
+              <div className="rounded-2xl border border-gray-100 bg-[#FAF9FB] p-4">
                 <p className="text-xs leading-5 text-gray-600">
                   오픈채팅에서 배송 방법과 택배 인증 사진을 편하게 주고받은 뒤,
                   서로 물건을 받으면 아래{' '}
-                  <strong className="font-bold text-[#E78BAE]">
+                  <strong className="font-bold text-[#D66A94]">
                     교환 완료
                   </strong>
                   를 눌러 주세요!
@@ -584,25 +584,25 @@ function ChatPage() {
                     {typeof otherUserId === 'number' && (
                       <Link
                         to={`/shop/${otherUserId}`}
-                        className="rounded-full border border-pink-200 bg-white px-4 py-2 text-xs font-bold text-[#E78BAE] transition hover:bg-pink-50"
+                        className="rounded-full border border-[#E9C6D5] bg-white px-4 py-2 text-xs font-bold text-[#D66A94] transition hover:bg-[#FDF4F8]"
                       >
                         {otherNickname}님 교환터 →
                       </Link>
                     )}
                   </div>
 
-                  <div className="mt-4 rounded-xl bg-white p-4">
+                  <div className="mt-4 rounded-xl border border-gray-100 bg-white p-4">
                     {myReview ? (
                       <div>
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <p className="text-sm font-bold text-[#493C42]">
+                          <p className="text-sm font-bold text-[#1C1A1E]">
                             ✅ 후기 작성 완료
                           </p>
                           <span className="text-sm tracking-tight">
-                            <span className="text-[#E78BAE]">
+                            <span className="text-[#D66A94]">
                               {'★'.repeat(myReview.rating)}
                             </span>
-                            <span className="text-pink-100">
+                            <span className="text-[#E9C6D5]">
                               {'★'.repeat(5 - myReview.rating)}
                             </span>
                           </span>
@@ -614,7 +614,7 @@ function ChatPage() {
                       </div>
                     ) : (
                       <>
-                        <p className="text-sm font-semibold text-[#493C42]">
+                        <p className="text-sm font-semibold text-[#1C1A1E]">
                           {otherNickname}님과의 교환은 어떠셨나요?
                         </p>
                         <p className="mt-1 text-xs text-gray-400">
@@ -625,7 +625,7 @@ function ChatPage() {
                           type="button"
                           onClick={handleOpenReviewModal}
                           disabled={!isReviewChecked}
-                          className="mt-3 w-full rounded-xl bg-pink-400 py-2.5 text-sm font-bold text-white transition hover:bg-pink-500 disabled:cursor-not-allowed disabled:bg-gray-300"
+                          className="mt-3 w-full rounded-full bg-[#D66A94] py-2.5 text-sm font-bold text-white transition hover:bg-[#C25C86] disabled:cursor-not-allowed disabled:bg-gray-300"
                         >
                           {isReviewChecked
                             ? '한 줄 후기 작성 💌'
@@ -636,8 +636,8 @@ function ChatPage() {
                   </div>
                 </div>
               ) : myCompleted ? (
-                <div className="rounded-2xl border border-dashed border-pink-200 bg-white p-4 text-center">
-                  <p className="text-sm font-bold text-[#E78BAE]">
+                <div className="rounded-2xl border border-dashed border-gray-200 bg-white p-4 text-center">
+                  <p className="text-sm font-bold text-[#D66A94]">
                     ⏳ 완료 대기 중
                   </p>
                   <p className="mt-1 text-xs leading-5 text-gray-400">
@@ -646,7 +646,7 @@ function ChatPage() {
                   </p>
                 </div>
               ) : (
-                <div className="rounded-2xl bg-pink-50 p-4">
+                <div className="rounded-2xl border border-[#F3DCE6] bg-[#FDF4F8] p-4">
                   <p className="text-xs leading-5 text-gray-500">
                     {partnerCompleted
                       ? `${otherNickname}님이 교환 완료를 눌렀어요. 물건을 받았다면 교환 완료를 눌러 주세요.`
@@ -657,7 +657,7 @@ function ChatPage() {
                     type="button"
                     onClick={handleCompleteMatch}
                     disabled={isCompleting}
-                    className="mt-3 w-full rounded-xl bg-[#E78BAE] py-3 text-sm font-bold text-white transition hover:bg-[#F5A8C7] disabled:cursor-not-allowed disabled:bg-gray-300"
+                    className="mt-3 w-full rounded-full bg-[#D66A94] py-3 text-sm font-bold text-white transition hover:bg-[#C25C86] disabled:cursor-not-allowed disabled:bg-gray-300"
                   >
                     {isCompleting ? '처리 중...' : '교환 완료'}
                   </button>
@@ -672,7 +672,7 @@ function ChatPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
           <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-xl">
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-bold text-[#493C42]">
+              <h2 className="text-lg font-bold text-[#1C1A1E]">
                 {otherNickname}님에게 교환 후기 남기기
               </h2>
 
@@ -703,8 +703,8 @@ function ChatPage() {
                   aria-label={`별점 ${score}점`}
                   className={`text-4xl transition hover:scale-110 ${
                     score <= reviewRating
-                      ? 'text-[#E78BAE]'
-                      : 'text-pink-100'
+                      ? 'text-[#D66A94]'
+                      : 'text-[#E9C6D5]'
                   }`}
                 >
                   ★
@@ -713,7 +713,7 @@ function ChatPage() {
             </div>
 
             {reviewRating > 0 && (
-              <p className="mt-2 text-center text-xs font-bold text-[#E78BAE]">
+              <p className="mt-2 text-center text-xs font-bold text-[#D66A94]">
                 {
                   [
                     '아쉬워요',
@@ -737,7 +737,7 @@ function ChatPage() {
               placeholder="교환 경험을 짧고 따뜻하게 남겨 주세요."
               rows={3}
               maxLength={500}
-              className="w-full resize-none rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-pink-300"
+              className="w-full resize-none rounded-2xl border border-gray-200 bg-white px-4 py-3 text-sm text-[#1C1A1E] outline-none placeholder:text-gray-400 focus:border-[#D66A94]"
             />
 
             <p className="mt-1 text-right text-[10px] text-gray-300">
@@ -748,7 +748,7 @@ function ChatPage() {
               <button
                 type="button"
                 onClick={() => setReviewModalOpen(false)}
-                className="flex-1 rounded-xl bg-gray-100 py-3 text-sm font-semibold text-gray-500"
+                className="flex-1 rounded-full border border-gray-200 bg-white py-3 text-sm font-semibold text-gray-600 transition hover:bg-[#FAF9FB]"
               >
                 취소
               </button>
@@ -757,7 +757,7 @@ function ChatPage() {
                 type="button"
                 onClick={handleSubmitReview}
                 disabled={isSubmittingReview}
-                className="flex-1 rounded-xl bg-pink-400 py-3 text-sm font-semibold text-white hover:bg-pink-500 disabled:opacity-50"
+                className="flex-1 rounded-full bg-[#D66A94] py-3 text-sm font-semibold text-white transition hover:bg-[#C25C86] disabled:opacity-50"
               >
                 {isSubmittingReview ? '등록 중...' : '후기 등록'}
               </button>

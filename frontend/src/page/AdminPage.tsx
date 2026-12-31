@@ -422,8 +422,8 @@ function AdminPage() {
 
   if (isChecking) {
     return (
-      <main className="flex min-h-[60vh] items-center justify-center bg-[#FFF9F7] px-4">
-        <p className="font-bold text-pink-500">
+      <main className="flex min-h-[60vh] items-center justify-center bg-white px-4">
+        <p className="font-bold text-[#D66A94]">
           관리자 권한을 확인하는 중이에요... 🛡️
         </p>
       </main>
@@ -432,10 +432,10 @@ function AdminPage() {
 
   if (!isAdmin) {
     return (
-      <main className="flex min-h-[60vh] items-center justify-center bg-[#FFF9F7] px-4 text-center">
-        <div className="w-full max-w-md rounded-3xl border border-pink-100 bg-white px-6 py-12 shadow-sm">
+      <main className="flex min-h-[60vh] items-center justify-center bg-white px-4 text-center">
+        <div className="w-full max-w-md rounded-3xl border border-gray-100 bg-white px-6 py-12 shadow-sm">
           <p className="text-5xl">🔒</p>
-          <h1 className="mt-5 text-xl font-black text-[#493C42]">
+          <h1 className="mt-5 text-xl font-black text-[#1C1A1E]">
             관리자 권한이 필요해요
           </h1>
           <p className="mt-2 text-sm leading-6 text-gray-400">
@@ -444,7 +444,7 @@ function AdminPage() {
           </p>
           <Link
             to="/"
-            className="mt-6 inline-block rounded-full bg-[#E78BAE] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#F5A8C7]"
+            className="mt-6 inline-block rounded-full bg-[#D66A94] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#C25C86]"
           >
             홈으로 돌아가기
           </Link>
@@ -454,18 +454,18 @@ function AdminPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#FFF9F7] px-4 py-8 sm:px-5 sm:py-12">
+    <main className="min-h-screen bg-white px-4 py-8 text-[#1C1A1E] sm:px-5 sm:py-12">
       <div className="mx-auto max-w-5xl">
         <Link
           to="/mypage"
-          className="mb-5 inline-flex items-center gap-2 text-sm text-gray-500 hover:text-[#E78BAE]"
+          className="mb-5 inline-flex items-center gap-2 text-sm text-gray-500 hover:text-[#D66A94]"
         >
           ← 마이페이지로 돌아가기
         </Link>
 
         <div className="mb-8">
-          <p className="text-sm font-bold text-[#E78BAE]">GOODS SWAP</p>
-          <h1 className="mt-2 text-2xl font-black text-[#493C42] sm:text-3xl">
+          <p className="text-xs font-bold tracking-[0.18em] text-[#D66A94] sm:text-sm">GOODS SWAP</p>
+          <h1 className="mt-2 text-2xl font-black text-[#1C1A1E] sm:text-3xl">
             🛡️ 관리자 대시보드
           </h1>
           <p className="mt-3 text-sm text-gray-400">
@@ -473,7 +473,7 @@ function AdminPage() {
           </p>
         </div>
 
-        <div className="mb-6 flex gap-2 overflow-x-auto rounded-full border border-pink-100 bg-white p-1.5 sm:w-fit">
+        <div className="mb-6 flex gap-2 overflow-x-auto rounded-full border border-gray-100 bg-white p-1.5 sm:w-fit">
           {sectionTabs.map((tab) => (
             <button
               key={tab.key}
@@ -481,8 +481,8 @@ function AdminPage() {
               onClick={() => setSection(tab.key)}
               className={`flex-1 whitespace-nowrap rounded-full px-5 py-2.5 text-sm font-bold transition sm:flex-none sm:px-7 ${
                 section === tab.key
-                  ? 'bg-[#E78BAE] text-white'
-                  : 'text-gray-400 hover:text-[#E78BAE]'
+                  ? 'bg-[#D66A94] text-white'
+                  : 'text-gray-400 hover:text-[#D66A94]'
               }`}
             >
               {tab.label}
@@ -493,38 +493,38 @@ function AdminPage() {
         {section === 'reports' ? (
           <>
         <section className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
-          <div className="rounded-3xl border border-pink-100 bg-white p-5 shadow-sm">
+          <div className="rounded-3xl border border-gray-100 bg-white p-5 shadow-sm">
             <p className="text-xs font-bold text-gray-400">
               신고 접수 게시글
             </p>
-            <p className="mt-2 text-2xl font-black text-[#E78BAE]">
+            <p className="mt-2 text-2xl font-black text-[#D66A94]">
               {summary.total}건
             </p>
           </div>
 
-          <div className="rounded-3xl border border-pink-100 bg-white p-5 shadow-sm">
+          <div className="rounded-3xl border border-gray-100 bg-white p-5 shadow-sm">
             <p className="text-xs font-bold text-gray-400">임시 숨김</p>
             <p className="mt-2 text-2xl font-black text-amber-500">
               {summary.hidden}건
             </p>
           </div>
 
-          <div className="rounded-3xl border border-pink-100 bg-white p-5 shadow-sm">
+          <div className="rounded-3xl border border-gray-100 bg-white p-5 shadow-sm">
             <p className="text-xs font-bold text-gray-400">강제 삭제</p>
             <p className="mt-2 text-2xl font-black text-red-500">
               {summary.deleted}건
             </p>
           </div>
 
-          <div className="rounded-3xl border border-pink-100 bg-white p-5 shadow-sm">
+          <div className="rounded-3xl border border-gray-100 bg-white p-5 shadow-sm">
             <p className="text-xs font-bold text-gray-400">제재 회원</p>
-            <p className="mt-2 text-2xl font-black text-[#493C42]">
+            <p className="mt-2 text-2xl font-black text-[#1C1A1E]">
               {summary.restricted}명
             </p>
           </div>
         </section>
 
-        <div className="mt-6 flex gap-2 overflow-x-auto rounded-full border border-pink-100 bg-white p-1.5 sm:w-fit">
+        <div className="mt-6 flex gap-2 overflow-x-auto rounded-full border border-gray-100 bg-white p-1.5 sm:w-fit">
           {filterTabs.map((tab) => (
             <button
               key={tab.key}
@@ -532,8 +532,8 @@ function AdminPage() {
               onClick={() => setFilter(tab.key)}
               className={`flex-1 whitespace-nowrap rounded-full px-5 py-2.5 text-sm font-bold transition sm:flex-none sm:px-7 ${
                 filter === tab.key
-                  ? 'bg-[#E78BAE] text-white'
-                  : 'text-gray-400 hover:text-[#E78BAE]'
+                  ? 'bg-[#D66A94] text-white'
+                  : 'text-gray-400 hover:text-[#D66A94]'
               }`}
             >
               {tab.label}
@@ -542,27 +542,27 @@ function AdminPage() {
         </div>
 
         {isLoading ? (
-          <div className="mt-8 rounded-3xl border border-pink-100 bg-white px-6 py-16 text-center">
-            <p className="font-bold text-pink-500">
+          <div className="mt-8 rounded-3xl border border-gray-100 bg-white px-6 py-16 text-center">
+            <p className="font-bold text-[#D66A94]">
               신고 목록을 불러오는 중이에요... 🌸
             </p>
           </div>
         ) : loadError ? (
-          <div className="mt-8 rounded-3xl border border-pink-100 bg-white px-6 py-16 text-center">
+          <div className="mt-8 rounded-3xl border border-gray-100 bg-white px-6 py-16 text-center">
             <p className="text-4xl">⚠️</p>
-            <p className="mt-4 font-bold text-[#493C42]">{loadError}</p>
+            <p className="mt-4 font-bold text-[#1C1A1E]">{loadError}</p>
             <button
               type="button"
               onClick={loadReports}
-              className="mt-5 rounded-full bg-[#E78BAE] px-6 py-3 text-sm font-bold text-white hover:bg-[#D9789D]"
+              className="mt-5 rounded-full bg-[#D66A94] px-6 py-3 text-sm font-bold text-white hover:bg-[#C25C86]"
             >
               다시 불러오기
             </button>
           </div>
         ) : filteredPosts.length === 0 ? (
-          <div className="mt-8 rounded-3xl border border-pink-100 bg-white px-6 py-16 text-center">
+          <div className="mt-8 rounded-3xl border border-gray-100 bg-white px-6 py-16 text-center">
             <p className="text-5xl">🎉</p>
-            <p className="mt-4 font-bold text-[#493C42]">
+            <p className="mt-4 font-bold text-[#1C1A1E]">
               해당 상태의 게시글이 없어요.
             </p>
             <p className="mt-2 text-sm text-gray-400">
@@ -574,21 +574,21 @@ function AdminPage() {
             {filteredPosts.map((post) => {
               const currentStatus = statusLabel[post.status] ?? post.status
               const statusClass =
-                statusBadgeClass[post.status] ?? 'bg-pink-50 text-[#E78BAE]'
+                statusBadgeClass[post.status] ?? 'bg-[#FDF4F8] text-[#D66A94]'
               const author = post.author
               const authorStatus = author?.accountStatus ?? ''
               const authorStatusText =
                 accountStatusLabel[authorStatus] ?? authorStatus
               const authorStatusClass =
                 accountStatusBadgeClass[authorStatus] ??
-                'bg-pink-50 text-[#E78BAE]'
+                'bg-[#FDF4F8] text-[#D66A94]'
               const isRestricted =
                 authorStatus === 'suspended' || authorStatus === 'banned'
 
               return (
                 <article
                   key={post.postId}
-                  className="rounded-3xl border border-pink-100 bg-white p-5 shadow-sm sm:p-7"
+                  className="rounded-3xl border border-gray-100 bg-white p-5 shadow-sm sm:p-7"
                 >
                   <div className="flex flex-wrap items-center gap-2">
                     <span
@@ -596,7 +596,7 @@ function AdminPage() {
                     >
                       {currentStatus}
                     </span>
-                    <span className="rounded-full bg-[#FCE8EF] px-3 py-1 text-xs font-bold text-[#D9789D]">
+                    <span className="rounded-full bg-[#FCE8EF] px-3 py-1 text-xs font-bold text-[#D66A94]">
                       신고 누적 {post.reportCount}건
                     </span>
                     {post.category && (
@@ -608,7 +608,7 @@ function AdminPage() {
 
                   <Link
                     to={`/product/${post.postId}`}
-                    className="mt-3 block break-keep text-lg font-black text-[#493C42] transition hover:text-[#E78BAE]"
+                    className="mt-3 block break-keep text-lg font-black text-[#1C1A1E] transition hover:text-[#D66A94]"
                   >
                     {post.title}
                   </Link>
@@ -618,7 +618,7 @@ function AdminPage() {
                     {post.authorId != null ? (
                       <Link
                         to={`/shop/${post.authorId}`}
-                        className="font-bold text-[#E78BAE] hover:underline"
+                        className="font-bold text-[#D66A94] hover:underline"
                       >
                         {author?.nickname ?? post.authorNickname}님의 교환터 →
                       </Link>
@@ -632,8 +632,8 @@ function AdminPage() {
                   </div>
 
                   {post.moderationReason && (
-                    <div className="mt-4 rounded-2xl bg-[#FFF9F7] px-4 py-3">
-                      <p className="text-xs font-bold text-[#D9789D]">
+                    <div className="mt-4 rounded-2xl border border-gray-100 bg-[#FAF9FB] px-4 py-3">
+                      <p className="text-xs font-bold text-[#D66A94]">
                         처리 사유
                       </p>
                       <p className="mt-1 whitespace-pre-wrap break-words text-xs leading-6 text-gray-500">
@@ -648,7 +648,7 @@ function AdminPage() {
                   )}
 
                   <div className="mt-4">
-                    <p className="text-xs font-bold text-[#493C42]">
+                    <p className="text-xs font-bold text-[#1C1A1E]">
                       신고 상세 ({post.reports.length}건)
                     </p>
 
@@ -661,10 +661,10 @@ function AdminPage() {
                         {post.reports.map((report) => (
                           <li
                             key={report.id}
-                            className="rounded-2xl border border-pink-100 bg-[#FFFCFA] px-4 py-3"
+                            className="rounded-2xl border border-gray-100 bg-[#FAF9FB] px-4 py-3"
                           >
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                              <span className="text-xs font-bold text-[#E78BAE]">
+                              <span className="text-xs font-bold text-[#D66A94]">
                                 {report.reason}
                               </span>
                               <span className="text-[11px] text-gray-400">
@@ -683,7 +683,7 @@ function AdminPage() {
                     )}
                   </div>
 
-                  <div className="mt-4 flex flex-wrap items-center gap-2 rounded-2xl bg-[#FFF9F7] px-4 py-3">
+                  <div className="mt-4 flex flex-wrap items-center gap-2 rounded-2xl border border-gray-100 bg-[#FAF9FB] px-4 py-3">
                     <span className="text-xs font-bold text-gray-500">
                       작성자 계정 상태
                     </span>
@@ -717,7 +717,7 @@ function AdminPage() {
                         type="button"
                         onClick={() => handleRestore(post)}
                         disabled={busyKey !== null}
-                        className="rounded-xl bg-[#E78BAE] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#D9789D] disabled:opacity-50"
+                        className="rounded-full bg-[#D66A94] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#C25C86] disabled:opacity-50"
                       >
                         {busyKey === `restore-${post.postId}`
                           ? '복구 중...'
@@ -748,7 +748,7 @@ function AdminPage() {
                         type="button"
                         onClick={() => handleUnlock(post)}
                         disabled={busyKey !== null}
-                        className="rounded-xl border border-pink-200 bg-[#FFF9F7] px-5 py-2.5 text-sm font-bold text-[#D9789D] transition hover:bg-pink-50 disabled:opacity-50"
+                        className="rounded-full border border-[#E9C6D5] bg-white px-5 py-2.5 text-sm font-bold text-[#D66A94] transition hover:bg-[#FDF4F8] disabled:opacity-50"
                       >
                         {busyKey === `unlock-${author.id}`
                           ? '해제 중...'
@@ -810,21 +810,21 @@ function AdminPage() {
         ) : section === 'inquiries' ? (
           <>
             <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
-              <div className="rounded-3xl border border-pink-100 bg-white p-5 shadow-sm">
+              <div className="rounded-3xl border border-gray-100 bg-white p-5 shadow-sm">
                 <p className="text-xs font-bold text-gray-400">전체 문의</p>
-                <p className="mt-2 text-2xl font-black text-[#E78BAE]">
+                <p className="mt-2 text-2xl font-black text-[#D66A94]">
                   {inquirySummary.total}건
                 </p>
               </div>
 
-              <div className="rounded-3xl border border-pink-100 bg-white p-5 shadow-sm">
+              <div className="rounded-3xl border border-gray-100 bg-white p-5 shadow-sm">
                 <p className="text-xs font-bold text-gray-400">접수 대기</p>
                 <p className="mt-2 text-2xl font-black text-amber-500">
                   {inquirySummary.open}건
                 </p>
               </div>
 
-              <div className="rounded-3xl border border-pink-100 bg-white p-5 shadow-sm">
+              <div className="rounded-3xl border border-gray-100 bg-white p-5 shadow-sm">
                 <p className="text-xs font-bold text-gray-400">처리 완료</p>
                 <p className="mt-2 text-2xl font-black text-green-600">
                   {inquirySummary.done}건
@@ -832,7 +832,7 @@ function AdminPage() {
               </div>
             </section>
 
-            <div className="mt-6 flex gap-2 overflow-x-auto rounded-full border border-pink-100 bg-white p-1.5 sm:w-fit">
+            <div className="mt-6 flex gap-2 overflow-x-auto rounded-full border border-gray-100 bg-white p-1.5 sm:w-fit">
               {inquiryFilterTabs.map((tab) => (
                 <button
                   key={tab.key}
@@ -840,8 +840,8 @@ function AdminPage() {
                   onClick={() => setInquiryFilter(tab.key)}
                   className={`flex-1 whitespace-nowrap rounded-full px-5 py-2.5 text-sm font-bold transition sm:flex-none sm:px-7 ${
                     inquiryFilter === tab.key
-                      ? 'bg-[#E78BAE] text-white'
-                      : 'text-gray-400 hover:text-[#E78BAE]'
+                      ? 'bg-[#D66A94] text-white'
+                      : 'text-gray-400 hover:text-[#D66A94]'
                   }`}
                 >
                   {tab.label}
@@ -850,29 +850,29 @@ function AdminPage() {
             </div>
 
             {isInquiryLoading ? (
-              <div className="mt-8 rounded-3xl border border-pink-100 bg-white px-6 py-16 text-center">
-                <p className="font-bold text-pink-500">
+              <div className="mt-8 rounded-3xl border border-gray-100 bg-white px-6 py-16 text-center">
+                <p className="font-bold text-[#D66A94]">
                   1:1 문의 목록을 불러오는 중이에요... 💌
                 </p>
               </div>
             ) : inquiryLoadError ? (
-              <div className="mt-8 rounded-3xl border border-pink-100 bg-white px-6 py-16 text-center">
+              <div className="mt-8 rounded-3xl border border-gray-100 bg-white px-6 py-16 text-center">
                 <p className="text-4xl">⚠️</p>
-                <p className="mt-4 font-bold text-[#493C42]">
+                <p className="mt-4 font-bold text-[#1C1A1E]">
                   {inquiryLoadError}
                 </p>
                 <button
                   type="button"
                   onClick={loadInquiries}
-                  className="mt-5 rounded-full bg-[#E78BAE] px-6 py-3 text-sm font-bold text-white hover:bg-[#D9789D]"
+                  className="mt-5 rounded-full bg-[#D66A94] px-6 py-3 text-sm font-bold text-white hover:bg-[#C25C86]"
                 >
                   다시 불러오기
                 </button>
               </div>
             ) : filteredInquiries.length === 0 ? (
-              <div className="mt-8 rounded-3xl border border-pink-100 bg-white px-6 py-16 text-center">
+              <div className="mt-8 rounded-3xl border border-gray-100 bg-white px-6 py-16 text-center">
                 <p className="text-5xl">💌</p>
-                <p className="mt-4 font-bold text-[#493C42]">
+                <p className="mt-4 font-bold text-[#1C1A1E]">
                   해당 상태의 1:1 문의가 없어요.
                 </p>
                 <p className="mt-2 text-sm text-gray-400">
@@ -894,7 +894,7 @@ function AdminPage() {
                   return (
                     <article
                       key={inquiry.id}
-                      className="rounded-3xl border border-pink-100 bg-white p-5 shadow-sm sm:p-7"
+                      className="rounded-3xl border border-gray-100 bg-white p-5 shadow-sm sm:p-7"
                     >
                       <div className="flex flex-wrap items-center gap-2">
                         <span
@@ -902,7 +902,7 @@ function AdminPage() {
                         >
                           {statusText}
                         </span>
-                        <span className="rounded-full bg-[#FCE8EF] px-3 py-1 text-xs font-bold text-[#D9789D]">
+                        <span className="rounded-full bg-[#FCE8EF] px-3 py-1 text-xs font-bold text-[#D66A94]">
                           {categoryText}
                         </span>
                         <span className="text-xs text-gray-400">
@@ -920,7 +920,7 @@ function AdminPage() {
                           <dt className="shrink-0 text-xs font-bold text-gray-500">
                             연락처
                           </dt>
-                          <dd className="break-all font-semibold text-[#493C42]">
+                          <dd className="break-all font-semibold text-[#1C1A1E]">
                             {inquiry.contact}
                           </dd>
                         </div>
@@ -928,7 +928,7 @@ function AdminPage() {
                           <dt className="shrink-0 text-xs font-bold text-gray-500">
                             기억나는 닉네임 / 아이디
                           </dt>
-                          <dd className="break-all text-[#493C42]">
+                          <dd className="break-all text-[#1C1A1E]">
                             {inquiry.nickname ? (
                               inquiry.nickname
                             ) : (
@@ -938,8 +938,8 @@ function AdminPage() {
                         </div>
                       </dl>
 
-                      <div className="mt-4 rounded-2xl bg-[#FFF9F7] px-4 py-3">
-                        <p className="text-xs font-bold text-[#D9789D]">
+                      <div className="mt-4 rounded-2xl border border-gray-100 bg-[#FAF9FB] px-4 py-3">
+                        <p className="text-xs font-bold text-[#D66A94]">
                           문의 내용
                         </p>
                         <p className="mt-1 whitespace-pre-wrap break-words text-xs leading-6 text-gray-600">
@@ -965,7 +965,7 @@ function AdminPage() {
                             type="button"
                             onClick={() => handleResolveInquiry(inquiry)}
                             disabled={inquiryBusyId !== null}
-                            className="rounded-xl bg-[#E78BAE] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#D9789D] disabled:opacity-50"
+                            className="rounded-full bg-[#D66A94] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#C25C86] disabled:opacity-50"
                           >
                             {inquiryBusyId === inquiry.id
                               ? '처리 중...'
@@ -982,21 +982,21 @@ function AdminPage() {
         ) : (
           <>
             <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
-              <div className="rounded-3xl border border-pink-100 bg-white p-5 shadow-sm">
+              <div className="rounded-3xl border border-gray-100 bg-white p-5 shadow-sm">
                 <p className="text-xs font-bold text-gray-400">전체 회원</p>
-                <p className="mt-2 text-2xl font-black text-[#E78BAE]">
+                <p className="mt-2 text-2xl font-black text-[#D66A94]">
                   {userSummary.total}명
                 </p>
               </div>
 
-              <div className="rounded-3xl border border-pink-100 bg-white p-5 shadow-sm">
+              <div className="rounded-3xl border border-gray-100 bg-white p-5 shadow-sm">
                 <p className="text-xs font-bold text-gray-400">관리자</p>
-                <p className="mt-2 text-2xl font-black text-[#493C42]">
+                <p className="mt-2 text-2xl font-black text-[#1C1A1E]">
                   {userSummary.adminCount}명
                 </p>
               </div>
 
-              <div className="rounded-3xl border border-pink-100 bg-white p-5 shadow-sm">
+              <div className="rounded-3xl border border-gray-100 bg-white p-5 shadow-sm">
                 <p className="text-xs font-bold text-gray-400">
                   정지 · 영구 정지
                 </p>
@@ -1006,7 +1006,7 @@ function AdminPage() {
               </div>
             </section>
 
-            <div className="mt-6 rounded-3xl border border-pink-100 bg-white p-3 shadow-sm">
+            <div className="mt-6 rounded-3xl border border-gray-100 bg-white p-3 shadow-sm">
               <label htmlFor="admin-user-search" className="sr-only">
                 회원 검색
               </label>
@@ -1016,32 +1016,32 @@ function AdminPage() {
                 value={userSearch}
                 onChange={(e) => setUserSearch(e.target.value)}
                 placeholder="닉네임 · 아이디로 검색"
-                className="w-full rounded-2xl border border-pink-100 bg-[#FFF9F7] px-4 py-3 text-sm text-[#493C42] outline-none placeholder:text-gray-400 focus:border-[#E78BAE]"
+                className="w-full rounded-2xl border border-gray-200 bg-white px-4 py-3 text-sm text-[#1C1A1E] outline-none placeholder:text-gray-400 focus:border-[#D66A94]"
               />
             </div>
 
             {isUserLoading ? (
-              <div className="mt-8 rounded-3xl border border-pink-100 bg-white px-6 py-16 text-center">
-                <p className="font-bold text-pink-500">
+              <div className="mt-8 rounded-3xl border border-gray-100 bg-white px-6 py-16 text-center">
+                <p className="font-bold text-[#D66A94]">
                   회원 목록을 불러오는 중이에요... 👥
                 </p>
               </div>
             ) : userLoadError ? (
-              <div className="mt-8 rounded-3xl border border-pink-100 bg-white px-6 py-16 text-center">
+              <div className="mt-8 rounded-3xl border border-gray-100 bg-white px-6 py-16 text-center">
                 <p className="text-4xl">⚠️</p>
-                <p className="mt-4 font-bold text-[#493C42]">{userLoadError}</p>
+                <p className="mt-4 font-bold text-[#1C1A1E]">{userLoadError}</p>
                 <button
                   type="button"
                   onClick={loadUsers}
-                  className="mt-5 rounded-full bg-[#E78BAE] px-6 py-3 text-sm font-bold text-white hover:bg-[#D9789D]"
+                  className="mt-5 rounded-full bg-[#D66A94] px-6 py-3 text-sm font-bold text-white hover:bg-[#C25C86]"
                 >
                   다시 불러오기
                 </button>
               </div>
             ) : filteredUsers.length === 0 ? (
-              <div className="mt-8 rounded-3xl border border-pink-100 bg-white px-6 py-16 text-center">
+              <div className="mt-8 rounded-3xl border border-gray-100 bg-white px-6 py-16 text-center">
                 <p className="text-5xl">👥</p>
-                <p className="mt-4 font-bold text-[#493C42]">
+                <p className="mt-4 font-bold text-[#1C1A1E]">
                   {users.length === 0
                     ? '아직 가입한 회원이 없어요.'
                     : '검색 결과에 맞는 회원이 없어요.'}
@@ -1057,23 +1057,23 @@ function AdminPage() {
                   const statusText = userStatusLabel[status] ?? status
                   const statusClass =
                     accountStatusBadgeClass[status] ??
-                    'bg-pink-50 text-[#E78BAE]'
+                    'bg-[#FDF4F8] text-[#D66A94]'
                   const isAdminRole = user.role === 'ADMIN'
                   const displayId = user.username || user.email || '-'
 
                   return (
                     <article
                       key={user.id}
-                      className="rounded-3xl border border-pink-100 bg-white p-5 shadow-sm sm:p-6"
+                      className="rounded-3xl border border-gray-100 bg-white p-5 shadow-sm sm:p-6"
                     >
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-base font-black text-[#493C42]">
+                        <span className="text-base font-black text-[#1C1A1E]">
                           {user.nickname}
                         </span>
                         <span
                           className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
                             isAdminRole
-                              ? 'bg-[#E78BAE] text-white'
+                              ? 'bg-[#D66A94] text-white'
                               : 'bg-gray-100 text-gray-500'
                           }`}
                         >
@@ -1094,7 +1094,7 @@ function AdminPage() {
                           <dt className="shrink-0 font-bold text-gray-500">
                             아이디
                           </dt>
-                          <dd className="min-w-0 break-all font-semibold text-[#493C42]">
+                          <dd className="min-w-0 break-all font-semibold text-[#1C1A1E]">
                             {displayId}
                           </dd>
                         </div>

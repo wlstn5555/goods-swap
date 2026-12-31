@@ -281,18 +281,18 @@ function NotificationsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#FFF9F7] px-4 py-10">
+    <div className="min-h-screen bg-white px-4 py-10 text-[#1C1A1E]">
       <div className="mx-auto max-w-3xl">
         <div className="mb-8 flex items-center justify-between">
           <div>
             <Link
               to="/"
-              className="text-sm text-gray-400 hover:text-pink-500"
+              className="text-sm text-gray-400 hover:text-[#D66A94]"
             >
               ← 홈으로
             </Link>
 
-            <h1 className="mt-3 text-3xl font-black text-[#493C42]">
+            <h1 className="mt-3 text-3xl font-black text-[#1C1A1E]">
               내 알림 🔔
             </h1>
 
@@ -305,7 +305,7 @@ function NotificationsPage() {
             <button
               type="button"
               onClick={handleReadAll}
-              className="rounded-full border border-pink-200 bg-white px-4 py-2 text-xs font-bold text-pink-500 transition hover:bg-pink-50"
+              className="rounded-full border border-[#E9C6D5] bg-white px-4 py-2 text-xs font-bold text-[#D66A94] transition hover:bg-[#FDF4F8]"
             >
               모두 읽음
             </button>
@@ -313,10 +313,10 @@ function NotificationsPage() {
         </div>
 
         {/* 🔔 관심 키워드 알림 관리 */}
-        <div className="mb-4 rounded-3xl border border-pink-100 bg-white p-5">
+        <div className="mb-4 rounded-3xl border border-gray-100 bg-white p-5">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <h2 className="text-lg font-black text-[#493C42]">
+              <h2 className="text-lg font-black text-[#1C1A1E]">
                 🔔 관심 키워드 알림
               </h2>
 
@@ -329,7 +329,7 @@ function NotificationsPage() {
             <button
               type="button"
               onClick={() => setIsKeywordsOpen((previous) => !previous)}
-              className="shrink-0 rounded-full border border-pink-200 bg-white px-3 py-1.5 text-xs font-bold text-pink-500 transition hover:bg-pink-50"
+              className="shrink-0 rounded-full border border-[#E9C6D5] bg-white px-3 py-1.5 text-xs font-bold text-[#D66A94] transition hover:bg-[#FDF4F8]"
             >
               {isKeywordsOpen ? '접기' : '열기'}
             </button>
@@ -342,7 +342,7 @@ function NotificationsPage() {
                   등록한 키워드
                 </span>
 
-                <span className="rounded-full bg-[#FCE8EF] px-3 py-1 text-xs font-bold text-[#D9789D]">
+                <span className="rounded-full bg-[#FCE8EF] px-3 py-1 text-xs font-bold text-[#D66A94]">
                   {keywords.length}/{MAX_KEYWORD_COUNT}
                 </span>
               </div>
@@ -365,14 +365,14 @@ function NotificationsPage() {
                   }}
                   maxLength={20}
                   placeholder="예: 포토카드, 트와이스"
-                  className="min-w-0 flex-1 rounded-xl border border-pink-100 bg-[#FFFCFA] px-4 py-3 text-sm outline-none focus:border-[#E78BAE]"
+                  className="min-w-0 flex-1 rounded-2xl border border-gray-200 bg-white px-4 py-3 text-sm text-[#1C1A1E] outline-none placeholder:text-gray-400 focus:border-[#D66A94]"
                 />
 
                 <button
                   type="button"
                   onClick={handleAddKeyword}
                   disabled={isKeywordLoading || isKeywordFull}
-                  className="shrink-0 rounded-xl bg-[#E78BAE] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#D9789D] disabled:opacity-50"
+                  className="shrink-0 rounded-2xl bg-[#D66A94] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#C25C86] disabled:opacity-50"
                 >
                   추가
                 </button>
@@ -384,7 +384,7 @@ function NotificationsPage() {
               </p>
 
               {keywords.length === 0 ? (
-                <p className="mt-4 rounded-2xl border border-dashed border-pink-100 bg-[#FFFCFA] px-4 py-6 text-center text-sm text-gray-400">
+                <p className="mt-4 rounded-2xl border border-dashed border-gray-100 bg-[#FAF9FB] px-4 py-6 text-center text-sm text-gray-400">
                   아직 등록한 관심 키워드가 없어요.
                 </p>
               ) : (
@@ -392,7 +392,7 @@ function NotificationsPage() {
                   {keywords.map((keyword) => (
                     <span
                       key={keyword.id}
-                      className="flex items-center gap-2 rounded-full border border-pink-200 bg-pink-50/70 px-3 py-1.5 text-sm font-bold text-[#493C42]"
+                      className="flex items-center gap-2 rounded-full border border-[#F3DCE6] bg-[#FDF4F8] px-3 py-1.5 text-sm font-bold text-[#1C1A1E]"
                     >
                       #{keyword.keyword}
 
@@ -402,7 +402,7 @@ function NotificationsPage() {
                         disabled={isKeywordLoading}
                         aria-label={`${keyword.keyword} 키워드 삭제`}
                         title="키워드 삭제"
-                        className="flex h-5 w-5 items-center justify-center rounded-full text-sm text-pink-400 transition hover:bg-pink-100 hover:text-pink-600 disabled:opacity-50"
+                        className="flex h-5 w-5 items-center justify-center rounded-full text-sm text-[#D66A94] transition hover:bg-[#F9DCE8] hover:text-[#B8507A] disabled:opacity-50"
                       >
                         ×
                       </button>
@@ -414,19 +414,19 @@ function NotificationsPage() {
           )}
         </div>
 
-        <div className="mb-4 rounded-2xl bg-white p-5">
+        <div className="mb-4 rounded-2xl border border-gray-100 bg-white p-5">
           <p className="text-sm text-gray-500">
             전체 알림 {notifications.length}개
           </p>
-          <p className="mt-1 text-lg font-bold text-[#E78BAE]">
+          <p className="mt-1 text-lg font-bold text-[#D66A94]">
             읽지 않은 알림 {unreadCount}개
           </p>
         </div>
 
         {notifications.length === 0 ? (
-          <div className="rounded-3xl bg-white px-5 py-20 text-center">
+          <div className="rounded-3xl border border-gray-100 bg-white px-5 py-20 text-center">
             <p className="text-5xl">🔔</p>
-            <h2 className="mt-5 text-lg font-bold text-[#493C42]">
+            <h2 className="mt-5 text-lg font-bold text-[#1C1A1E]">
               아직 도착한 알림이 없어요.
             </h2>
             <p className="mt-2 text-sm text-gray-400">
@@ -435,7 +435,7 @@ function NotificationsPage() {
 
             <Link
               to="/"
-              className="mt-6 inline-block rounded-full bg-pink-400 px-6 py-3 text-sm font-bold text-white hover:bg-pink-500"
+              className="mt-6 inline-block rounded-full bg-[#D66A94] px-6 py-3 text-sm font-bold text-white hover:bg-[#C25C86]"
             >
               굿즈 구경하기
             </Link>
@@ -447,24 +447,24 @@ function NotificationsPage() {
                 key={notification.key}
                 type="button"
                 onClick={() => handleRead(notification)}
-                className={`flex w-full items-start gap-4 rounded-2xl border p-5 text-left transition hover:border-pink-200 hover:shadow-sm ${
+                className={`flex w-full items-start gap-4 rounded-2xl border p-5 text-left transition hover:border-[#E9C6D5] hover:shadow-sm ${
                   notification.isRead
                     ? 'border-gray-100 bg-white'
-                    : 'border-pink-200 bg-pink-50/70'
+                    : 'border-[#E9C6D5] bg-[#FDF4F8]'
                 }`}
               >
-                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white text-2xl">
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-gray-100 bg-white text-2xl">
                   {getNotificationIcon(notification.type)}
                 </span>
 
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
-                    <h2 className="text-sm font-bold text-[#493C42]">
+                    <h2 className="text-sm font-bold text-[#1C1A1E]">
                       {notification.title}
                     </h2>
 
                     {!notification.isRead && (
-                      <span className="h-2 w-2 shrink-0 rounded-full bg-pink-400" />
+                      <span className="h-2 w-2 shrink-0 rounded-full bg-[#D66A94]" />
                     )}
                   </div>
 
