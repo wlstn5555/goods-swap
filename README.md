@@ -59,8 +59,9 @@
 - 서버·프론트 양쪽에서 `https://open.kakao.com/`로 시작하는 HTTPS 주소만 허용합니다(`http://`, `javascript:`, 유사 도메인 `open.kakao.com.evil.com`, 공백 포함, 255자 초과 차단 — `OpenChatUrlValidationTest`).
 - **DB에 채팅 메시지·배송지 정보 0바이트**: 대화와 주소 교환은 카카오톡에서 일어나고 서비스는 링크 연결만 담당합니다.
 
-### 4. 교환 완료 · 교환터 · 후기 · 신뢰 배지 (PR #3, #16)
-- 신청 수락 후 운송장 번호 공유, **거래 완료** 처리, 상대방 **후기 작성(별점 + 내용)**.
+### 4. 교환 완료 · 교환터 · 후기 · 신뢰 배지 (PR #3, #16, #25)
+- 신청 수락 후에는 카카오톡 오픈채팅에서 배송 방법과 택배 인증 사진을 주고받고, 양쪽 모두 **`교환 완료`** 를 누르면 **거래 완료** 처리 → 상대방 **후기 작성(별점 + 내용)**. (PR #25에서 운송장 입력 UI를 제거하고, 한쪽만 누르면 `완료 대기 중`으로 표시)
+- 교환 완료는 한쪽만 누르면 그쪽 완료(`owner_done` / `applicant_done`)만 기록하고, 양쪽 모두 누르면 `completed`와 완료 시각을 남깁니다. 운송장 번호는 입력받지 않으며, 기존 `trade_matches` 운송장 컬럼은 그대로 둡니다.
 - 교환 완료된 게시글은 `tradeCompleted` 파생 값과 함께 **`교환 완료` 배지**로 목록·상세·교환터에 계속 노출되며, 새 신청은 `409`로 차단됩니다(작성자 삭제는 유지).
 - 교환터(`/shop/:userId`): 공개 프로필, 등록 굿즈, 후기 목록, 평균 별점, 교환 완료 횟수. 신뢰 배지 `새싹 교환러 → 안심 교환러 → 단골 교환러 → 베스트 교환러`.
 
@@ -150,7 +151,7 @@
 | `TradeApplicationServiceTest` | 본인 글·중복·교환 완료 글 신청 차단, 신청 목록 권한, 수락 시 나머지 자동 거절, 거절 성공/이미 처리됨(`409`)/비작성자 차단, 알림 실패 시 거절 유지 |
 | `TradeApplicationCountServiceTest` | 목록 신청 건수를 `GROUP BY` 1회 조회로 배치 집계(없으면 0), 상세는 `countByPostId`, 빈 목록은 조회 안 함 |
 | `TradePostServiceTest` | 교환 완료 글 포함·숨김/삭제 제외, `tradeCompleted`·`applicationCount` 채움, 작성자 삭제 |
-| `TradeMatchServiceTest` | 거래 완료 시 매칭만 `completed`, 게시글은 `active` 유지 |
+| `TradeMatchServiceTest` | 한쪽 완료 시 `owner_done`/`applicant_done` 대기, 양쪽 완료 시 `completed`·완료 시각 기록, 게시글은 `active` 유지 |
 | `ShopServiceTest` | 교환터 목록에 교환 완료 글 유지, 숨김/삭제만 제외, `applicationCount` 채움 |
 | `ReportServiceTest` | 본인 글·중복 신고 차단, 3건 숨김, 5건 삭제 + 위반 +1, 위반 3회 7일 정지, 5회 영구 정지, 각 알림 생성 |
 | `AdminServiceTest` | 회원 목록 응답에 안전한 필드만 포함(비밀번호 해시·오픈채팅 링크·생년월일·placeholder 이메일 비노출) |

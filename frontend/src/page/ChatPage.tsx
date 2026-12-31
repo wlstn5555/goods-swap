@@ -18,7 +18,6 @@ import {
   completeMatchApi,
   fetchMyReviewStatusApi,
   submitReviewApi,
-  updateTrackingApi,
   type TradeReview,
 } from '../utils/shopApi'
 
@@ -65,14 +64,6 @@ function ChatPage() {
 
   const [match, setMatch] = useState<MatchWithOpenChat | null>(null)
   const [dealPanelOpen, setDealPanelOpen] = useState(true)
-
-  const [trackingCarrierDraft, setTrackingCarrierDraft] = useState<string | null>(
-    null,
-  )
-  const [trackingNumberDraft, setTrackingNumberDraft] = useState<string | null>(
-    null,
-  )
-  const [isSavingTracking, setIsSavingTracking] = useState(false)
 
   const [isCompleting, setIsCompleting] = useState(false)
 
@@ -133,26 +124,19 @@ function ChatPage() {
     matchId !== undefined &&
     reviewStatus?.matchId === matchId
 
-  // 내 쪽 / 상대방 운송장 정보
-  const myTrackingCarrier = isOwner
-    ? match?.ownerTrackingCarrier ?? ''
-    : match?.applicantTrackingCarrier ?? ''
+  // 교환 완료를 누른 쪽
+  // 한쪽만 누르면 owner_done / applicant_done, 양쪽 모두 누르면 completed
+  const myCompleted =
+    matchStatus === 'completed' ||
+    (isOwner
+      ? matchStatus === 'owner_done'
+      : matchStatus === 'applicant_done')
 
-  const myTrackingNumber = isOwner
-    ? match?.ownerTrackingNumber ?? ''
-    : match?.applicantTrackingNumber ?? ''
-
-  // 입력 중인 값이 없으면 저장된 운송장 정보를 그대로 보여 준다.
-  const trackingCarrier = trackingCarrierDraft ?? myTrackingCarrier
-  const trackingNumber = trackingNumberDraft ?? myTrackingNumber
-
-  const otherTrackingCarrier = isOwner
-    ? match?.applicantTrackingCarrier ?? ''
-    : match?.ownerTrackingCarrier ?? ''
-
-  const otherTrackingNumber = isOwner
-    ? match?.applicantTrackingNumber ?? ''
-    : match?.ownerTrackingNumber ?? ''
+  const partnerCompleted =
+    matchStatus === 'completed' ||
+    (isOwner
+      ? matchStatus === 'applicant_done'
+      : matchStatus === 'owner_done')
 
   // DB에서 교환 연결 정보 불러오기
   useEffect(() => {
@@ -197,10 +181,6 @@ function ChatPage() {
         setMatchedApplication(application)
         setPost(postData)
         setMatch(matchData)
-
-        // 다른 채팅방으로 이동했을 때 이전 운송장 입력값이 남지 않도록 초기화한다.
-        setTrackingCarrierDraft(null)
-        setTrackingNumberDraft(null)
 
         setOtherUserId(
           owner
@@ -257,49 +237,12 @@ function ChatPage() {
     }
   }, [matchId, isCompleted, currentUserId])
 
-  // 운송장 정보 저장/수정
-  const handleSaveTracking = async () => {
-    if (!match || isSavingTracking) return
-
-    const carrier = trackingCarrier.trim()
-    const trackingNumberValue = trackingNumber.trim()
-
-    if (!carrier || !trackingNumberValue) {
-      alert('택배사와 운송장 번호를 모두 입력해 주세요.')
-      return
-    }
-
-    try {
-      setIsSavingTracking(true)
-
-      const updated = await updateTrackingApi(match.id, {
-        carrier,
-        trackingNumber: trackingNumberValue,
-      })
-
-      setMatch((previous) =>
-        previous ? { ...previous, ...updated } : previous,
-      )
-      setTrackingCarrierDraft(null)
-      setTrackingNumberDraft(null)
-      alert('운송장 정보가 저장됐어요. 📦')
-    } catch (error) {
-      alert(
-        error instanceof Error
-          ? error.message
-          : '운송장 정보 저장에 실패했어요. 다시 시도해 주세요.',
-      )
-    } finally {
-      setIsSavingTracking(false)
-    }
-  }
-
-  // 거래 완료 처리
+  // 교환 완료 처리 (한쪽이 먼저 누르면 완료 대기, 양쪽 모두 누르면 거래 완료)
   const handleCompleteMatch = async () => {
-    if (!match || isCompleting || isCompleted) return
+    if (!match || isCompleting || isCompleted || myCompleted) return
 
     const confirmed = window.confirm(
-      '거래를 완료 처리하시겠어요?\n완료 후에는 상대방에게 교환 후기를 작성할 수 있어요.',
+      '교환 완료를 누르시겠어요?\n양쪽 모두 교환 완료를 누르면 거래가 완료되고 한 줄 후기를 작성할 수 있어요.',
     )
 
     if (!confirmed) return
@@ -311,12 +254,16 @@ function ChatPage() {
       setMatch((previous) =>
         previous ? { ...previous, ...updated } : previous,
       )
-      alert('거래 완료 처리됐어요! 🎉')
+      alert(
+        updated.status === 'completed'
+          ? '거래가 완료됐어요! 🎉 이제 한 줄 후기를 작성할 수 있어요.'
+          : '교환 완료를 눌렀어요! 상대방이 누르면 거래가 완료돼요. ⏳',
+      )
     } catch (error) {
       alert(
         error instanceof Error
           ? error.message
-          : '거래 완료 처리에 실패했어요. 다시 시도해 주세요.',
+          : '교환 완료 처리에 실패했어요. 다시 시도해 주세요.',
       )
     } finally {
       setIsCompleting(false)
@@ -454,7 +401,7 @@ function ChatPage() {
                 : 'bg-green-50 text-green-600'
             }`}
           >
-            {isCompleted ? '거래 완료 🎉' : '매칭 완료'}
+            {isCompleted ? '거래 완료 🎉' : '1:1 매칭됨'}
           </span>
         </div>
       </header>
@@ -592,12 +539,12 @@ function ChatPage() {
 
               <div>
                 <p className="text-sm font-bold text-[#493C42]">
-                  운송장 공유 · 거래 완료
+                  교환 완료 · 한 줄 후기
                 </p>
                 <p className="mt-0.5 text-xs text-gray-400">
                   {isCompleted
                     ? '거래가 완료된 교환이에요.'
-                    : '운송장을 공유하고 거래를 완료 처리해 보세요.'}
+                    : '서로 물건을 받았다면 교환 완료를 눌러 주세요.'}
                 </p>
               </div>
             </div>
@@ -610,65 +557,14 @@ function ChatPage() {
           {dealPanelOpen && (
             <div className="mt-5 space-y-4">
               <div className="rounded-2xl bg-[#FFF9F7] p-4">
-                <p className="text-xs font-bold text-[#E78BAE]">
-                  내 운송장 정보
+                <p className="text-xs leading-5 text-gray-600">
+                  오픈채팅에서 배송 방법과 택배 인증 사진을 편하게 주고받은 뒤,
+                  서로 물건을 받으면 아래{' '}
+                  <strong className="font-bold text-[#E78BAE]">
+                    교환 완료
+                  </strong>
+                  를 눌러 주세요!
                 </p>
-
-                <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_2fr]">
-                  <input
-                    value={trackingCarrier}
-                    onChange={(event) =>
-                      setTrackingCarrierDraft(event.target.value)
-                    }
-                    placeholder="택배사 (예: CJ대한통운)"
-                    maxLength={40}
-                    className="rounded-xl border border-pink-100 bg-white px-3 py-2.5 text-sm outline-none focus:border-pink-300"
-                  />
-
-                  <input
-                    value={trackingNumber}
-                    onChange={(event) =>
-                      setTrackingNumberDraft(event.target.value)
-                    }
-                    placeholder="운송장 번호"
-                    maxLength={60}
-                    className="rounded-xl border border-pink-100 bg-white px-3 py-2.5 text-sm outline-none focus:border-pink-300"
-                  />
-                </div>
-
-                <button
-                  type="button"
-                  onClick={handleSaveTracking}
-                  disabled={isSavingTracking}
-                  className="mt-3 w-full rounded-xl bg-[#E78BAE] py-2.5 text-sm font-bold text-white transition hover:bg-[#F5A8C7] disabled:cursor-not-allowed disabled:bg-gray-300"
-                >
-                  {isSavingTracking
-                    ? '저장 중...'
-                    : myTrackingNumber
-                      ? '내 운송장 수정'
-                      : '내 운송장 저장'}
-                </button>
-              </div>
-
-              <div className="rounded-2xl border border-dashed border-pink-200 bg-white p-4">
-                <p className="text-xs font-bold text-gray-400">
-                  {otherNickname}님의 운송장 정보
-                </p>
-
-                {otherTrackingNumber ? (
-                  <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
-                    <span className="rounded-full bg-pink-50 px-3 py-1 text-xs font-bold text-[#E78BAE]">
-                      {otherTrackingCarrier || '택배사 미입력'}
-                    </span>
-                    <span className="font-semibold text-[#493C42]">
-                      {otherTrackingNumber}
-                    </span>
-                  </div>
-                ) : (
-                  <p className="mt-2 text-sm text-gray-400">
-                    아직 상대방이 운송장을 등록하지 않았어요.
-                  </p>
-                )}
               </div>
 
               {isCompleted ? (
@@ -676,7 +572,7 @@ function ChatPage() {
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <p className="text-sm font-bold text-purple-500">
-                        🎉 거래 완료
+                        🎉 거래 완료 · 한 줄 후기 작성
                       </p>
                       {match?.completedAt && (
                         <p className="mt-1 text-xs text-gray-400">
@@ -732,18 +628,29 @@ function ChatPage() {
                           className="mt-3 w-full rounded-xl bg-pink-400 py-2.5 text-sm font-bold text-white transition hover:bg-pink-500 disabled:cursor-not-allowed disabled:bg-gray-300"
                         >
                           {isReviewChecked
-                            ? '후기 작성하기 💌'
+                            ? '한 줄 후기 작성 💌'
                             : '확인 중...'}
                         </button>
                       </>
                     )}
                   </div>
                 </div>
+              ) : myCompleted ? (
+                <div className="rounded-2xl border border-dashed border-pink-200 bg-white p-4 text-center">
+                  <p className="text-sm font-bold text-[#E78BAE]">
+                    ⏳ 완료 대기 중
+                  </p>
+                  <p className="mt-1 text-xs leading-5 text-gray-400">
+                    교환 완료를 눌렀어요. {otherNickname}님이 교환 완료를
+                    누르면 거래가 완료되고 한 줄 후기를 작성할 수 있어요.
+                  </p>
+                </div>
               ) : (
                 <div className="rounded-2xl bg-pink-50 p-4">
                   <p className="text-xs leading-5 text-gray-500">
-                    굿즈를 주고받았다면 거래 완료를 눌러 주세요. 완료 후
-                    서로 후기를 남길 수 있어요.
+                    {partnerCompleted
+                      ? `${otherNickname}님이 교환 완료를 눌렀어요. 물건을 받았다면 교환 완료를 눌러 주세요.`
+                      : '양쪽 모두 교환 완료를 누르면 거래가 완료되고 서로 한 줄 후기를 남길 수 있어요.'}
                   </p>
 
                   <button
@@ -752,7 +659,7 @@ function ChatPage() {
                     disabled={isCompleting}
                     className="mt-3 w-full rounded-xl bg-[#E78BAE] py-3 text-sm font-bold text-white transition hover:bg-[#F5A8C7] disabled:cursor-not-allowed disabled:bg-gray-300"
                   >
-                    {isCompleting ? '처리 중...' : '거래 완료 처리 🎉'}
+                    {isCompleting ? '처리 중...' : '교환 완료'}
                   </button>
                 </div>
               )}
