@@ -41,7 +41,9 @@ function Header() {
 
   const navItems = [
     { name: '홈', path: '/' },
-    { name: '카테고리', path: '/category/chiikawa' },
+    { name: '이용 가이드', path: '/guide' },
+    { name: '1:1 문의', path: '/inquiry' },
+    { name: '설정', path: '/settings' },
   ]
 
   const handleLogout = () => {
