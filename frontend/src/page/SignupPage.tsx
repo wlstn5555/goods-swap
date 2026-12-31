@@ -162,14 +162,21 @@ function SignupPage() {
   }
 
   return (
-    <main className="flex min-h-[80vh] items-center justify-center bg-[#FFF9F5] px-5 py-12">
-      <div className="w-full max-w-md rounded-[32px] border border-pink-100 bg-white px-7 py-10 shadow-sm sm:px-10">
+    <main className="flex min-h-[80vh] items-center justify-center bg-white px-5 py-12">
+      <div className="w-full max-w-md rounded-3xl border border-gray-100 bg-white px-7 py-10 shadow-sm sm:px-10">
         <div className="text-center">
-          <Link to="/" className="text-3xl font-black text-[#E78BAE]">
+          <Link
+            to="/"
+            className="inline-flex items-center gap-1.5 text-2xl font-black tracking-tight text-[#1C1A1E]"
+          >
             GOODS SWAP
+            <span
+              aria-hidden="true"
+              className="mt-0.5 inline-block h-1.5 w-1.5 rounded-full bg-[#E78BAE]"
+            />
           </Link>
 
-          <h1 className="mt-8 text-2xl font-black text-[#51434A]">
+          <h1 className="mt-8 text-2xl font-black text-[#1C1A1E]">
             회원가입
           </h1>
 
@@ -177,7 +184,7 @@ function SignupPage() {
             굿즈 교환의 즐거움을 함께해요!
           </p>
 
-          <p className="mt-6 rounded-2xl bg-[#FFF4F7] px-4 py-3 text-xs font-semibold leading-relaxed text-[#D9789D]">
+          <p className="mt-6 rounded-2xl bg-[#FDF4F8] px-4 py-3 text-xs font-semibold leading-relaxed text-[#B8507A]">
             🔒 이메일·생년월일·전화번호를 받지 않아요! 아이디와 닉네임만으로
             안전하게 시작하세요.
           </p>
@@ -188,7 +195,7 @@ function SignupPage() {
           <div>
             <label
               htmlFor="signupUsername"
-              className="mb-2 block text-sm font-bold"
+              className="mb-2 block text-sm font-bold text-[#1C1A1E]"
             >
               아이디
             </label>
@@ -204,14 +211,14 @@ function SignupPage() {
                 spellCheck={false}
                 maxLength={20}
                 required
-                className="min-w-0 flex-1 rounded-2xl border border-pink-100 bg-[#FFFCFA] px-4 py-4 text-sm outline-none focus:border-pink-400"
+                className="min-w-0 flex-1 rounded-2xl border border-gray-200 bg-white px-4 py-4 text-sm text-[#1C1A1E] outline-none placeholder:text-gray-400 focus:border-[#D66A94]"
               />
 
               <button
                 type="button"
                 onClick={handleUsernameCheck}
                 disabled={isCheckingUsername}
-                className="shrink-0 rounded-2xl bg-[#FCE8EF] px-4 text-sm font-bold text-pink-600 hover:bg-pink-100 disabled:cursor-not-allowed disabled:opacity-60"
+                className="shrink-0 rounded-2xl bg-[#FCE8EF] px-4 text-sm font-bold text-[#D66A94] transition hover:bg-[#F9DCE8] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {isCheckingUsername ? '확인 중...' : '중복확인'}
               </button>
@@ -237,7 +244,7 @@ function SignupPage() {
           <div>
             <label
               htmlFor="signupNickname"
-              className="mb-2 block text-sm font-bold"
+              className="mb-2 block text-sm font-bold text-[#1C1A1E]"
             >
               닉네임
             </label>
@@ -250,14 +257,14 @@ function SignupPage() {
                 placeholder="사용할 닉네임 (2~15자)"
                 maxLength={15}
                 required
-                className="min-w-0 flex-1 rounded-2xl border border-pink-100 bg-[#FFFCFA] px-4 py-4 text-sm outline-none focus:border-pink-400"
+                className="min-w-0 flex-1 rounded-2xl border border-gray-200 bg-white px-4 py-4 text-sm text-[#1C1A1E] outline-none placeholder:text-gray-400 focus:border-[#D66A94]"
               />
 
               <button
                 type="button"
                 onClick={handleNicknameCheck}
                 disabled={isCheckingNickname}
-                className="shrink-0 rounded-2xl bg-[#FCE8EF] px-4 text-sm font-bold text-pink-600 hover:bg-pink-100 disabled:cursor-not-allowed disabled:opacity-60"
+                className="shrink-0 rounded-2xl bg-[#FCE8EF] px-4 text-sm font-bold text-[#D66A94] transition hover:bg-[#F9DCE8] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {isCheckingNickname ? '확인 중...' : '중복확인'}
               </button>
@@ -278,7 +285,7 @@ function SignupPage() {
           <div>
             <label
               htmlFor="signupPassword"
-              className="mb-2 block text-sm font-bold"
+              className="mb-2 block text-sm font-bold text-[#1C1A1E]"
             >
               비밀번호
             </label>
@@ -293,13 +300,13 @@ function SignupPage() {
                 required
                 minLength={8}
                 maxLength={72}
-                className="w-full rounded-2xl border border-pink-100 bg-[#FFFCFA] px-4 py-4 pr-16 text-sm outline-none focus:border-pink-400"
+                className="w-full rounded-2xl border border-gray-200 bg-white px-4 py-4 pr-16 text-sm text-[#1C1A1E] outline-none placeholder:text-gray-400 focus:border-[#D66A94]"
               />
 
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-pink-500"
+                className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-[#D66A94] hover:text-[#B8507A]"
               >
                 {showPassword ? '숨기기' : '보기'}
               </button>
@@ -310,7 +317,7 @@ function SignupPage() {
           <div>
             <label
               htmlFor="signupConfirmPassword"
-              className="mb-2 block text-sm font-bold"
+              className="mb-2 block text-sm font-bold text-[#1C1A1E]"
             >
               비밀번호 확인
             </label>
@@ -324,7 +331,7 @@ function SignupPage() {
                 placeholder="비밀번호를 다시 입력해 주세요."
                 required
                 maxLength={72}
-                className="w-full rounded-2xl border border-pink-100 bg-[#FFFCFA] px-4 py-4 pr-16 text-sm outline-none focus:border-pink-400"
+                className="w-full rounded-2xl border border-gray-200 bg-white px-4 py-4 pr-16 text-sm text-[#1C1A1E] outline-none placeholder:text-gray-400 focus:border-[#D66A94]"
               />
 
               <button
@@ -332,7 +339,7 @@ function SignupPage() {
                 onClick={() =>
                   setShowConfirmPassword(!showConfirmPassword)
                 }
-                className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-pink-500"
+                className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-[#D66A94] hover:text-[#B8507A]"
               >
                 {showConfirmPassword ? '숨기기' : '보기'}
               </button>
@@ -340,22 +347,22 @@ function SignupPage() {
           </div>
 
           {/* 이용약관 · 개인정보처리방침 동의 */}
-          <div className="rounded-2xl border border-pink-100 bg-[#FFFCFA] px-4 py-4">
+          <div className="rounded-2xl border border-gray-100 bg-[#FAF9FB] px-4 py-4">
             <label className="flex cursor-pointer items-start gap-3">
               <input
                 type="checkbox"
                 checked={agreed}
                 onChange={(e) => setAgreed(e.target.checked)}
-                className="mt-0.5 h-4 w-4 shrink-0 accent-pink-400"
+                className="mt-0.5 h-4 w-4 shrink-0 accent-[#D66A94]"
               />
 
-              <span className="text-xs leading-relaxed text-[#51434A]">
-                <span className="font-bold text-pink-500">[필수]</span>{' '}
+              <span className="text-xs leading-relaxed text-[#1C1A1E]">
+                <span className="font-bold text-[#D66A94]">[필수]</span>{' '}
                 <Link
                   to="/terms"
                   target="_blank"
                   rel="noreferrer"
-                  className="font-bold text-[#E78BAE] underline"
+                  className="font-bold text-[#D66A94] underline hover:text-[#B8507A]"
                 >
                   이용약관
                 </Link>
@@ -364,7 +371,7 @@ function SignupPage() {
                   to="/privacy"
                   target="_blank"
                   rel="noreferrer"
-                  className="font-bold text-[#E78BAE] underline"
+                  className="font-bold text-[#D66A94] underline hover:text-[#B8507A]"
                 >
                   개인정보처리방침
                 </Link>
@@ -376,7 +383,7 @@ function SignupPage() {
           <button
             type="submit"
             disabled={isLoading || !agreed}
-            className="w-full rounded-2xl bg-pink-400 py-4 font-bold text-white hover:bg-pink-500 disabled:cursor-not-allowed disabled:opacity-60"
+            className="w-full rounded-full bg-[#D66A94] py-4 font-bold text-white transition hover:bg-[#C25C86] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isLoading ? '가입 처리 중...' : '회원가입'}
           </button>
@@ -391,7 +398,7 @@ function SignupPage() {
 
         <p className="mt-7 text-center text-sm text-gray-400">
           이미 계정이 있으신가요?{' '}
-          <Link to="/login" className="font-bold text-pink-500">
+          <Link to="/login" className="font-bold text-[#D66A94] hover:text-[#B8507A]">
             로그인
           </Link>
         </p>

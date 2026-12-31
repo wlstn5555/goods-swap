@@ -86,11 +86,11 @@ function InquiryPage() {
 
   if (isDone) {
     return (
-      <main className="flex min-h-[80vh] items-center justify-center bg-[#FFF9F5] px-5 py-12">
-        <div className="w-full max-w-lg rounded-[32px] border border-pink-100 bg-white px-7 py-12 text-center shadow-sm sm:px-10">
+      <main className="flex min-h-[80vh] items-center justify-center bg-white px-5 py-12">
+        <div className="w-full max-w-lg rounded-3xl border border-gray-100 bg-white px-7 py-12 text-center shadow-sm sm:px-10">
           <p className="text-5xl">💌</p>
 
-          <h1 className="mt-6 text-2xl font-black text-[#51434A]">
+          <h1 className="mt-6 text-2xl font-black text-[#1C1A1E]">
             문의가 접수됐어요!
           </h1>
 
@@ -103,14 +103,14 @@ function InquiryPage() {
           <div className="mt-8 flex flex-col gap-3">
             <Link
               to="/"
-              className="flex w-full items-center justify-center rounded-2xl bg-[#E78BAE] px-4 py-4 text-sm font-bold text-white transition hover:bg-[#D9789D]"
+              className="flex w-full items-center justify-center rounded-full bg-[#D66A94] px-4 py-4 text-sm font-bold text-white transition hover:bg-[#C25C86]"
             >
               홈으로
             </Link>
 
             <Link
               to="/login"
-              className="flex w-full items-center justify-center rounded-2xl border border-pink-200 bg-white px-4 py-4 text-sm font-bold text-pink-500 transition hover:bg-[#FFF5F8]"
+              className="flex w-full items-center justify-center rounded-full border border-[#E9C6D5] bg-white px-4 py-4 text-sm font-bold text-[#D66A94] transition hover:bg-[#FDF4F8]"
             >
               로그인으로
             </Link>
@@ -121,17 +121,21 @@ function InquiryPage() {
   }
 
   return (
-    <main className="flex min-h-[80vh] items-center justify-center bg-[#FFF9F5] px-5 py-12">
-      <div className="w-full max-w-lg rounded-[32px] border border-pink-100 bg-white px-7 py-10 shadow-sm sm:px-10">
+    <main className="flex min-h-[80vh] items-center justify-center bg-white px-5 py-12">
+      <div className="w-full max-w-lg rounded-3xl border border-gray-100 bg-white px-7 py-10 shadow-sm sm:px-10">
         <div className="text-center">
           <Link
             to="/"
-            className="text-3xl font-black tracking-tight text-[#E78BAE]"
+            className="inline-flex items-center gap-1.5 text-2xl font-black tracking-tight text-[#1C1A1E]"
           >
             GOODS SWAP
+            <span
+              aria-hidden="true"
+              className="mt-0.5 inline-block h-1.5 w-1.5 rounded-full bg-[#E78BAE]"
+            />
           </Link>
 
-          <h1 className="mt-8 text-2xl font-black text-[#51434A]">
+          <h1 className="mt-8 text-2xl font-black text-[#1C1A1E]">
             1:1 문의하기
           </h1>
 
@@ -144,8 +148,8 @@ function InquiryPage() {
         <form onSubmit={handleSubmit} className="mt-8 space-y-5">
           {/* 문의 유형 */}
           <div>
-            <p className="mb-2 block text-sm font-bold text-[#51434A]">
-              문의 유형 <span className="text-pink-500">*</span>
+            <p className="mb-2 block text-sm font-bold text-[#1C1A1E]">
+              문의 유형 <span className="text-[#D66A94]">*</span>
             </p>
 
             <div className="grid grid-cols-2 gap-2">
@@ -160,8 +164,8 @@ function InquiryPage() {
                   aria-pressed={category === option.value}
                   className={`rounded-2xl border px-4 py-3.5 text-sm font-bold transition ${
                     category === option.value
-                      ? 'border-[#E78BAE] bg-[#E78BAE] text-white'
-                      : 'border-pink-100 bg-[#FFFCFA] text-gray-500 hover:border-pink-200 hover:text-[#E78BAE]'
+                      ? 'border-[#D66A94] bg-[#D66A94] text-white'
+                      : 'border-gray-200 bg-white text-gray-500 hover:border-[#E9C6D5] hover:text-[#D66A94]'
                   }`}
                 >
                   {option.label}
@@ -174,9 +178,9 @@ function InquiryPage() {
           <div>
             <label
               htmlFor="inquiryContact"
-              className="mb-2 block text-sm font-bold text-[#51434A]"
+              className="mb-2 block text-sm font-bold text-[#1C1A1E]"
             >
-              답변받을 연락처 <span className="text-pink-500">*</span>
+              답변받을 연락처 <span className="text-[#D66A94]">*</span>
             </label>
 
             <input
@@ -189,7 +193,7 @@ function InquiryPage() {
               placeholder="예: 이메일 주소, 카카오톡 오픈채팅 링크 등"
               maxLength={CONTACT_MAX_LENGTH}
               required
-              className="w-full rounded-2xl border border-pink-100 bg-[#FFFCFA] px-4 py-4 text-sm outline-none focus:border-pink-400"
+              className="w-full rounded-2xl border border-gray-200 bg-white px-4 py-4 text-sm text-[#1C1A1E] outline-none placeholder:text-gray-400 focus:border-[#D66A94]"
             />
 
             <p className="mt-2 text-xs text-gray-400">
@@ -201,7 +205,7 @@ function InquiryPage() {
           <div>
             <label
               htmlFor="inquiryNickname"
-              className="mb-2 block text-sm font-bold text-[#51434A]"
+              className="mb-2 block text-sm font-bold text-[#1C1A1E]"
             >
               기억나는 닉네임 / 아이디{' '}
               <span className="font-medium text-gray-400">(선택)</span>
@@ -216,7 +220,7 @@ function InquiryPage() {
               }}
               placeholder="예: 사용하던 닉네임 또는 아이디"
               maxLength={NICKNAME_MAX_LENGTH}
-              className="w-full rounded-2xl border border-pink-100 bg-[#FFFCFA] px-4 py-4 text-sm outline-none focus:border-pink-400"
+              className="w-full rounded-2xl border border-gray-200 bg-white px-4 py-4 text-sm text-[#1C1A1E] outline-none placeholder:text-gray-400 focus:border-[#D66A94]"
             />
 
             <p className="mt-2 text-xs text-gray-400">
@@ -229,9 +233,9 @@ function InquiryPage() {
           <div>
             <label
               htmlFor="inquiryContent"
-              className="mb-2 block text-sm font-bold text-[#51434A]"
+              className="mb-2 block text-sm font-bold text-[#1C1A1E]"
             >
-              문의 내용 <span className="text-pink-500">*</span>
+              문의 내용 <span className="text-[#D66A94]">*</span>
             </label>
 
             <textarea
@@ -245,7 +249,7 @@ function InquiryPage() {
               maxLength={CONTENT_MAX_LENGTH}
               required
               placeholder="문의하실 내용을 자세히 적어 주세요. (예: 가입 대략 시점, 작성한 글 제목 등)"
-              className="w-full resize-none rounded-2xl border border-pink-100 bg-[#FFFCFA] px-4 py-4 text-sm leading-6 outline-none focus:border-pink-400"
+              className="w-full resize-none rounded-2xl border border-gray-200 bg-white px-4 py-4 text-sm leading-6 text-[#1C1A1E] outline-none placeholder:text-gray-400 focus:border-[#D66A94]"
             />
 
             <p className="mt-2 text-right text-xs text-gray-400">
@@ -262,7 +266,7 @@ function InquiryPage() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full rounded-2xl bg-[#E78BAE] py-4 text-sm font-bold text-white transition hover:bg-[#D9789D] disabled:cursor-not-allowed disabled:opacity-60"
+            className="w-full rounded-full bg-[#D66A94] py-4 text-sm font-bold text-white transition hover:bg-[#C25C86] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isSubmitting ? '접수 중...' : '문의 남기기'}
           </button>
@@ -274,7 +278,7 @@ function InquiryPage() {
         </p>
 
         <p className="mt-4 text-center text-sm text-gray-400">
-          <Link to="/login" className="font-bold text-pink-500">
+          <Link to="/login" className="font-bold text-[#D66A94] hover:text-[#B8507A]">
             로그인으로 돌아가기
           </Link>
         </p>

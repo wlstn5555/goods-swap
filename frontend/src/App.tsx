@@ -45,7 +45,7 @@ function App() {
 
   return (
     <BrowserRouter>
-      <div className="flex min-h-screen flex-col bg-[#FFF9F5]">
+      <div className="flex min-h-screen flex-col bg-white text-[#1C1A1E]">
         <Header />
 
         <main className="flex-1">
@@ -86,10 +86,10 @@ function App() {
               element={
                 <div className="flex min-h-[60vh] flex-col items-center justify-center text-center">
                   <p className="text-6xl">🔍</p>
-                  <h2 className="mt-5 text-2xl font-black text-[#51434A]">
+                  <h2 className="mt-5 text-2xl font-black text-[#1C1A1E]">
                     페이지를 찾을 수 없어요.
                   </h2>
-                  <a href="/" className="mt-5 font-bold text-[#E78BAE]">
+                  <a href="/" className="mt-5 font-bold text-[#D66A94] hover:text-[#B8507A]">
                     홈으로 돌아가기 →
                   </a>
                 </div>
