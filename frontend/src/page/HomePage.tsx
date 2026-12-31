@@ -1,44 +1,23 @@
-
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { isTradeCompleted, type TradePost } from '../utils/tradePostStorage'
 import { fetchTradePosts } from '../utils/tradePostApi'
-import {
-  fetchMyJjimsApi,
-  toggleJjimApi,
-} from '../utils/jjimApi'
+import { fetchMyJjimsApi, toggleJjimApi } from '../utils/jjimApi'
 import { createNotification } from '../utils/notificationStorage'
-import {
-  getCurrentUser,
-} from '../utils/authStorage'
+import { getCurrentUser } from '../utils/authStorage'
 
-const categories = [
-  {
-    name: '치이카와',
-    description: '귀여운 캐릭터 굿즈',
-    emoji: '🐰',
-    path: '/category/chiikawa',
-  },
-  {
-    name: '아이돌',
-    description: '포토카드 · 앨범 · 특전',
-    emoji: '🎤',
-    path: '/category/idol',
-  },
-  {
-    name: '쿠지',
-    description: '제일복권 · 랜덤 경품',
-    emoji: '🎁',
-    path: '/category/kuji',
-  },
-  {
-    name: '애니',
-    description: '애니메이션 굿즈',
-    emoji: '🌸',
-    path: '/category/anime',
-  },
+type CategoryFilter = 'all' | 'chiikawa' | 'idol' | 'kuji' | 'anime'
+type SortOption = 'latest' | 'applicants'
+
+const categoryTabs: { key: CategoryFilter; label: string }[] = [
+  { key: 'all', label: '전체' },
+  { key: 'chiikawa', label: '치이카와' },
+  { key: 'idol', label: '아이돌' },
+  { key: 'kuji', label: '쿠지' },
+  { key: 'anime', label: '애니' },
 ]
 
+// 게시글의 category 값은 영문 키(chiikawa 등)와 한글명(치이카와 등) 둘 다 올 수 있다.
 const categoryNames: Record<string, string> = {
   chiikawa: '치이카와',
   idol: '아이돌',
@@ -50,15 +29,137 @@ const categoryNames: Record<string, string> = {
   애니: '애니',
 }
 
-const categoryColors: Record<string, string> = {
-  chiikawa: 'bg-pink-100',
-  idol: 'bg-purple-100',
-  kuji: 'bg-orange-100',
-  anime: 'bg-blue-100',
-  치이카와: 'bg-pink-100',
-  아이돌: 'bg-purple-100',
-  쿠지: 'bg-orange-100',
-  애니: 'bg-blue-100',
+const categoryKeys: Record<string, Exclude<CategoryFilter, 'all'>> = {
+  chiikawa: 'chiikawa',
+  idol: 'idol',
+  kuji: 'kuji',
+  anime: 'anime',
+  치이카와: 'chiikawa',
+  아이돌: 'idol',
+  쿠지: 'kuji',
+  애니: 'anime',
+}
+
+// createdAt이 ISO 문자열이 아니거나 비어 있어도 정렬이 깨지지 않게 한다.
+function toTimestamp(date?: string): number {
+  if (!date) return 0
+
+  const time = Date.parse(date)
+
+  return Number.isNaN(time) ? 0 : time
+}
+
+function MagnifierIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <circle cx="11" cy="11" r="7" />
+      <path d="m20 20-3.5-3.5" />
+    </svg>
+  )
+}
+
+function PackageIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+      <path d="m3.3 7 8.7 5 8.7-5" />
+      <path d="M12 22V12" />
+    </svg>
+  )
+}
+
+function PinIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+      <circle cx="12" cy="10" r="3" />
+    </svg>
+  )
+}
+
+function HeartIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+    </svg>
+  )
+}
+
+function ChevronDownIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <path d="m6 9 6 6 6-6" />
+    </svg>
+  )
+}
+
+function SpinnerIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      className={className}
+    >
+      <circle
+        cx="12"
+        cy="12"
+        r="10"
+        stroke="currentColor"
+        strokeWidth="3"
+        className="opacity-25"
+      />
+      <path
+        d="M12 2a10 10 0 0 1 10 10"
+        stroke="currentColor"
+        strokeWidth="3"
+        strokeLinecap="round"
+      />
+    </svg>
+  )
 }
 
 function HomePage() {
@@ -66,9 +167,10 @@ function HomePage() {
 
   const [posts, setPosts] = useState<TradePost[]>([])
   const [jjimPostIds, setJjimPostIds] = useState<number[]>([])
-  const [profileRefresh] = useState(0)
   const [isLoadingPosts, setIsLoadingPosts] = useState(true)
   const [search, setSearch] = useState('')
+  const [activeCategory, setActiveCategory] = useState<CategoryFilter>('all')
+  const [sort, setSort] = useState<SortOption>('latest')
 
   useEffect(() => {
   const loadPosts = async () => {
@@ -95,19 +197,45 @@ function HomePage() {
   }
 }, [])
 
-  // 제목·작성자 닉네임·희망 굿즈 키워드로 실시간 필터링
+  // 카테고리 탭 + 검색어(제목·작성자·희망 굿즈·카테고리명)를 함께 적용하고 클라이언트 정렬
   const filteredPosts = useMemo(() => {
     const keyword = search.trim().toLowerCase()
 
-    if (!keyword) return posts
+    const filtered = posts.filter((post) => {
+      if (
+        activeCategory !== 'all' &&
+        categoryKeys[post.category] !== activeCategory
+      ) {
+        return false
+      }
 
-    return posts.filter((post) => {
+      if (!keyword) return true
+
+      const categoryLabel = categoryNames[post.category] ?? post.category ?? ''
       const target =
-        `${post.title ?? ''} ${post.authorNickname ?? ''} ${post.wanted ?? ''}`.toLowerCase()
+        `${post.title ?? ''} ${post.wanted ?? ''} ${post.authorNickname ?? ''} ${categoryLabel}`.toLowerCase()
 
       return target.includes(keyword)
     })
-  }, [posts, search])
+
+    return [...filtered].sort((a, b) => {
+      if (sort === 'applicants') {
+        const countDiff =
+          (b.applicationCount ?? 0) - (a.applicationCount ?? 0)
+
+        if (countDiff !== 0) return countDiff
+      }
+
+      return toTimestamp(b.createdAt) - toTimestamp(a.createdAt)
+    })
+  }, [posts, search, activeCategory, sort])
+
+  const hasActiveFilter = search.trim() !== '' || activeCategory !== 'all'
+
+  const resetFilters = () => {
+    setSearch('')
+    setActiveCategory('all')
+  }
 
   const handleJjim = async (
     event: React.MouseEvent<HTMLButtonElement>,
@@ -158,245 +286,225 @@ function HomePage() {
     }
   }
 
-  void profileRefresh
-
   return (
-    <main className="min-h-screen bg-[#FFF9F5] text-[#51434A]">
-      <section className="mx-auto grid max-w-7xl items-center gap-10 px-5 py-16 md:grid-cols-2 md:py-24">
-        <div>
-          <span className="inline-block rounded-full bg-pink-100 px-4 py-2 text-sm font-bold text-pink-500">
-            ✨ 덕질하는 우리들의 교환 공간
-          </span>
-
-          <h1 className="mt-6 text-4xl font-black leading-tight md:text-6xl">
-            내가 가진 굿즈로
-            <br />
-            <span className="text-[#E78BAE]">원하는 굿즈</span>를
-            <br />
-            만나보세요!
-          </h1>
-
-          <p className="mt-5 leading-7 text-gray-500">
-            소중하게 모은 굿즈, 이제 서로 교환해 봐요.
-            <br />
-            나에게 필요한 굿즈를 새로운 주인과 연결해 드려요.
-          </p>
-
-          <Link
-            to="/create"
-            className="mt-8 inline-block rounded-full bg-[#F5A8C7] px-8 py-4 font-bold text-white shadow-lg shadow-pink-100 transition hover:-translate-y-1 hover:bg-[#E78BAE]"
-          >
-            교환 게시글 작성하기 →
-          </Link>
+    <main className="min-h-screen bg-white text-[#1C1A1E]">
+      <div className="mx-auto max-w-7xl px-4 pb-16 pt-4 md:px-6 md:pt-6">
+        {/* 검색바 */}
+        <div className="flex items-center gap-2.5 rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 transition focus-within:border-[#D66A94]">
+          <MagnifierIcon className="h-4 w-4 shrink-0 text-gray-400" />
+          <input
+            type="text"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="캐릭터, 굿즈명, 희망 굿즈 검색"
+            aria-label="교환 게시글 검색"
+            className="w-full min-w-0 bg-transparent text-sm text-[#1C1A1E] outline-none placeholder:text-gray-400"
+          />
+          {search && (
+            <button
+              type="button"
+              onClick={() => setSearch('')}
+              aria-label="검색어 지우기"
+              className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-lg leading-none text-gray-400 transition hover:bg-gray-100 hover:text-[#D66A94]"
+            >
+              ×
+            </button>
+          )}
         </div>
 
-        <div className="flex min-h-72 items-center justify-center rounded-[3rem] bg-gradient-to-br from-pink-100 via-purple-100 to-yellow-100 p-8">
-          <div className="text-center">
-            <div className="text-8xl">🎀</div>
-            <p className="mt-5 text-xl font-black text-pink-500">
-              YOUR GOODS, YOUR WISH!
-            </p>
-            <p className="mt-2 text-sm text-pink-400">
-              소중한 굿즈를 서로 교환해요 ♡
-            </p>
-          </div>
-        </div>
-      </section>
+        {/* 밑줄 탭 카테고리 필터 */}
+        <div
+          role="group"
+          aria-label="카테고리 필터"
+          className="mt-1 flex items-center gap-5 border-b border-gray-100"
+        >
+          {categoryTabs.map((tab) => {
+            const isActive = activeCategory === tab.key
 
-      <section className="bg-white py-16">
-        <div className="mx-auto max-w-7xl px-5">
-          <div className="text-center">
-            <p className="font-bold text-[#E78BAE]">CATEGORY</p>
-            <h2 className="mt-2 text-3xl font-black">
-              어떤 굿즈를 찾으세요?
-            </h2>
-            <p className="mt-3 text-sm text-gray-400">
-              취향에 맞는 카테고리를 골라보세요.
-            </p>
-          </div>
-
-          <div className="mt-10 grid grid-cols-2 gap-4 md:grid-cols-4">
-            {categories.map((category) => (
-              <Link
-                key={category.name}
-                to={category.path}
-                className="rounded-3xl border border-pink-100 bg-[#FFF9F5] p-6 text-center transition hover:-translate-y-2 hover:border-pink-300 hover:shadow-lg"
-              >
-                <div className="text-5xl">{category.emoji}</div>
-                <h3 className="mt-4 font-black">{category.name}</h3>
-                <p className="mt-1 text-xs text-gray-400">
-                  {category.description}
-                </p>
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section id="products" className="mx-auto max-w-7xl px-5 py-16">
-        <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-          <div>
-            <p className="font-bold text-[#E78BAE]">TRADE GOODS</p>
-            <h2 className="mt-2 text-3xl font-black">
-              새로운 교환 게시글
-            </h2>
-            <p className="mt-2 text-sm text-gray-400">
-              다른 덕후들은 어떤 굿즈를 교환할까요?
-            </p>
-          </div>
-
-          <div className="flex w-full items-center gap-2 rounded-full border border-pink-100 bg-white px-5 py-3 focus-within:border-[#E78BAE] md:w-80">
-            <span aria-hidden="true">🔍</span>
-            <input
-              type="text"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="제목·작성자·희망 굿즈 검색"
-              aria-label="교환 게시글 검색"
-              className="w-full bg-transparent text-sm text-[#51434A] outline-none placeholder:text-gray-400"
-            />
-            {search && (
+            return (
               <button
+                key={tab.key}
                 type="button"
-                onClick={() => setSearch('')}
-                aria-label="검색어 지우기"
-                className="shrink-0 px-1 text-lg leading-none text-gray-400 transition hover:text-[#E78BAE]"
+                aria-pressed={isActive}
+                onClick={() => setActiveCategory(tab.key)}
+                className={`-mb-px whitespace-nowrap border-b-2 pb-2.5 pt-3 text-sm font-bold transition ${
+                  isActive
+                    ? 'border-[#D66A94] text-[#1C1A1E]'
+                    : 'border-transparent text-gray-400 hover:text-[#1C1A1E]'
+                }`}
               >
-                ×
+                {tab.label}
               </button>
-            )}
+            )
+          })}
+        </div>
+
+        {/* 1줄 슬림 안내 바 */}
+        <div className="mt-3 rounded-lg bg-[#FDF4F8] px-3.5 py-2 text-[11px] text-[#7A6470] md:text-xs">
+          <p className="truncate">
+            <strong className="font-bold text-[#D66A94]">수수료 0원</strong>
+            <span className="mx-1.5 text-[#D9BFCB]">·</span>
+            1:1 매칭 후 오픈채팅으로 편하게 교환해요
+          </p>
+        </div>
+
+        {/* 섹션 타이틀 + 정렬 */}
+        <div className="mt-5 flex items-center justify-between gap-3">
+          <h2 className="min-w-0 truncate text-base font-extrabold tracking-tight text-[#1C1A1E] md:text-lg">
+            방금 올라온 교환글
+          </h2>
+
+          <div className="flex shrink-0 items-center gap-3">
+            <Link
+              to="/create"
+              className="whitespace-nowrap text-xs font-bold text-[#D66A94] transition hover:text-[#B8507A]"
+            >
+              + 글쓰기
+            </Link>
+
+            <div className="relative">
+              <select
+                value={sort}
+                onChange={(event) =>
+                  setSort(event.target.value as SortOption)
+                }
+                aria-label="교환글 정렬"
+                className="cursor-pointer appearance-none rounded-lg border border-gray-200 bg-white py-1.5 pl-2.5 pr-7 text-xs font-semibold text-gray-600 outline-none transition focus:border-[#D66A94]"
+              >
+                <option value="latest">최신순</option>
+                <option value="applicants">신청 많은 순</option>
+              </select>
+              <ChevronDownIcon className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
+            </div>
           </div>
         </div>
+
+        {hasActiveFilter && !isLoadingPosts && posts.length > 0 && (
+          <p className="mt-2.5 text-xs text-gray-500">
+            조건에 맞는 교환글{' '}
+            <strong className="font-bold text-[#D66A94]">
+              {filteredPosts.length}
+            </strong>
+            개
+          </p>
+        )}
 
         {isLoadingPosts ? (
-          <div className="mt-8 rounded-3xl border border-pink-100 bg-white px-6 py-16 text-center">
-            <div className="text-5xl">⏳</div>
-            <h3 className="mt-5 font-bold text-[#51434A]">
+          <div
+            role="status"
+            className="mt-4 rounded-2xl border border-gray-100 bg-[#FAF9FB] px-6 py-14 text-center"
+          >
+            <SpinnerIcon className="mx-auto h-6 w-6 animate-spin text-[#D66A94]" />
+            <p className="mt-3 text-sm font-semibold text-gray-500">
               게시글을 불러오는 중이에요...
-            </h3>
-            <p className="mt-2 text-sm text-gray-400">
-              잠시만 기다려 주세요!
             </p>
           </div>
         ) : posts.length === 0 ? (
-          <div className="mt-8 rounded-3xl border border-pink-100 bg-white px-6 py-16 text-center">
-            <div className="text-5xl">📦</div>
-            <h3 className="mt-5 font-bold text-[#51434A]">
+          <div className="mt-4 rounded-2xl border border-gray-100 bg-[#FAF9FB] px-6 py-14 text-center">
+            <PackageIcon className="mx-auto h-9 w-9 text-[#D8C8D2]" />
+            <h3 className="mt-4 text-sm font-bold text-[#1C1A1E]">
               아직 등록된 교환 게시글이 없어요.
             </h3>
-            <p className="mt-2 text-sm text-gray-400">
+            <p className="mt-1.5 text-xs text-gray-500">
               첫 번째 교환 게시글을 작성해 보세요!
             </p>
             <Link
               to="/create"
-              className="mt-6 inline-block rounded-full bg-pink-400 px-6 py-3 text-sm font-bold text-white hover:bg-pink-500"
+              className="mt-5 inline-block rounded-full bg-[#D66A94] px-5 py-2.5 text-xs font-bold text-white transition hover:bg-[#C25C86]"
             >
               게시글 작성하기
             </Link>
           </div>
         ) : filteredPosts.length === 0 ? (
-          <div className="mt-8 rounded-3xl border border-pink-100 bg-white px-6 py-16 text-center">
-            <div className="text-5xl">🔍</div>
-            <h3 className="mt-5 font-bold text-[#51434A]">
-              검색 결과가 없어요.
+          <div className="mt-4 rounded-2xl border border-gray-100 bg-[#FAF9FB] px-6 py-14 text-center">
+            <MagnifierIcon className="mx-auto h-8 w-8 text-[#D8C8D2]" />
+            <h3 className="mt-4 text-sm font-bold text-[#1C1A1E]">
+              조건에 맞는 교환글이 없어요.
             </h3>
-            <p className="mt-2 text-sm text-gray-400">
-              다른 검색어를 입력하거나 검색어를 지워 보세요.
+            <p className="mt-1.5 text-xs text-gray-500">
+              검색어나 카테고리를 바꿔 보세요.
             </p>
             <button
               type="button"
-              onClick={() => setSearch('')}
-              className="mt-6 inline-block rounded-full bg-pink-400 px-6 py-3 text-sm font-bold text-white hover:bg-pink-500"
+              onClick={resetFilters}
+              className="mt-5 inline-block rounded-full border border-[#E9C6D5] bg-white px-5 py-2.5 text-xs font-bold text-[#D66A94] transition hover:bg-[#FDF4F8]"
             >
-              검색어 지우기
+              필터 초기화
             </button>
           </div>
         ) : (
-          <>
-            {search.trim() && (
-              <p className="mt-6 text-sm text-gray-500">
-                <strong className="text-[#E78BAE]">
-                  &lsquo;{search.trim()}&rsquo;
-                </strong>{' '}
-                검색 결과 {filteredPosts.length}개
-              </p>
-            )}
-
-            <div className="mt-8 grid grid-cols-2 gap-4 md:grid-cols-4">
-              {filteredPosts.map((post) => {
+          <div className="mt-4 grid grid-cols-2 gap-3.5 md:mt-5 md:grid-cols-4 md:gap-5">
+            {filteredPosts.map((post) => {
               const isJjim = jjimPostIds.includes(post.id)
-
-              const authorNickname = post.authorNickname ?? '굿즈 스왑 회원'
+              const isCompleted = isTradeCompleted(post)
+              const categoryLabel =
+                categoryNames[post.category] ?? post.category
+              const locationLabel = post.location
+                ? post.location
+                : '택배 거래'
+              const isDelivery = locationLabel === '택배 거래'
 
               return (
-                <div
+                <article
                   key={post.id}
-                  className="relative overflow-hidden rounded-3xl border border-pink-100 bg-white transition hover:-translate-y-1 hover:shadow-lg"
+                  className="group relative min-w-0"
                 >
-                  {isTradeCompleted(post) && (
-                    <span className="pointer-events-none absolute left-3 top-3 z-10 rounded-full bg-[#493C42] px-2.5 py-1 text-[11px] font-bold text-white shadow-sm">
-                      교환 완료
-                    </span>
-                  )}
-
-                  <Link
-                    to={`/product/${post.id}`}
-                    className="block"
-                  >
-                    <div
-                      className={`flex aspect-square items-center justify-center overflow-hidden ${
-                        categoryColors[post.category] ?? 'bg-pink-100'
-                      }`}
-                    >
+                  <Link to={`/product/${post.id}`} className="block">
+                    <div className="relative aspect-square overflow-hidden rounded-2xl border border-gray-100 bg-[#FAF9FB]">
                       {post.images[0] ? (
                         <img
                           src={post.images[0]}
                           alt={post.title}
-                          className="h-full w-full object-cover"
+                          loading="lazy"
+                          className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
                         />
                       ) : (
-                        <span className="text-7xl">🎁</span>
+                        <div className="flex h-full w-full items-center justify-center">
+                          <PackageIcon className="h-10 w-10 text-[#E3D6DE]" />
+                        </div>
+                      )}
+
+                      {isCompleted && (
+                        <>
+                          <div
+                            aria-hidden="true"
+                            className="absolute inset-0 bg-white/45"
+                          />
+                          <span className="absolute left-2.5 top-2.5 rounded-md bg-[#3F363C]/85 px-2 py-1 text-[10px] font-bold leading-none text-white">
+                            교환 완료
+                          </span>
+                        </>
                       )}
                     </div>
 
-                    <div className="p-4">
-                      <div className="mb-3 flex min-w-0 items-center gap-2">
-                        <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-pink-100 text-sm">
-                          {post.authorProfileImage ? (
-                            <img
-                              src={post.authorProfileImage}
-                              alt={`${authorNickname} 프로필`}
-                              className="h-full w-full object-cover"
-                            />
-                          ) : (
-                            '🌸'
-                          )}
-                        </div>
+                    <div className="mt-2.5 px-0.5 pb-1">
+                      <p className="text-[11px] font-bold leading-none text-[#D66A94]">
+                        {categoryLabel}
+                      </p>
 
-                        <span className="truncate text-xs font-semibold text-gray-500">
-                          {authorNickname}
-                        </span>
-                      </div>
-
-                      <span className="text-xs font-bold text-[#E78BAE]">
-                        {categoryNames[post.category] ?? post.category}
-                      </span>
-
-                      <h3 className="mt-2 truncate font-bold">
+                      <h3 className="mt-1.5 truncate text-[13px] font-bold leading-snug text-[#1C1A1E] md:text-sm">
                         {post.title}
                       </h3>
 
-                      <p className="mt-2 truncate text-xs text-gray-500">
-                        교환 희망: {post.wanted}
+                      <p className="mt-1 truncate text-[11px] text-gray-500 md:text-xs">
+                        희망 · {post.wanted}
                       </p>
 
-                      <p className="mt-3 text-xs text-gray-400">
-                        {post.location ? `📍 ${post.location}` : '📦 택배 거래'}
-                      </p>
+                      <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-gray-100 pt-2">
+                        <span className="flex min-w-0 items-center gap-1 text-[11px] font-medium text-gray-500">
+                          {isDelivery ? (
+                            <PackageIcon className="h-3 w-3 shrink-0" />
+                          ) : (
+                            <PinIcon className="h-3 w-3 shrink-0" />
+                          )}
+                          <span className="truncate">{locationLabel}</span>
+                        </span>
 
-                      <div className="mt-3 flex items-center gap-1 border-t border-pink-50 pt-3 text-xs font-semibold text-[#E78BAE]">
-                        <span>👥</span>
-                        <span>
+                        <span
+                          className={`shrink-0 text-[11px] font-bold ${
+                            isCompleted ? 'text-gray-400' : 'text-[#D66A94]'
+                          }`}
+                        >
                           신청 {post.applicationCount ?? 0}명
                         </span>
                       </div>
@@ -407,30 +515,24 @@ function HomePage() {
                     type="button"
                     onClick={(event) => handleJjim(event, post.id)}
                     aria-label={isJjim ? '찜 취소' : '찜하기'}
+                    aria-pressed={isJjim}
                     title={isJjim ? '찜 취소' : '찜하기'}
-                    className="absolute right-3 top-3 flex h-10 w-10 items-center justify-center rounded-full bg-white/95 text-2xl shadow-md transition hover:scale-110"
+                    className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-white/95 shadow-sm ring-1 ring-black/5 transition hover:scale-105"
                   >
-                    <span className={isJjim ? 'text-pink-500' : 'text-gray-400'}>
-                      {isJjim ? '♥' : '♡'}
-                    </span>
+                    <HeartIcon
+                      className={`h-4 w-4 transition ${
+                        isJjim
+                          ? 'fill-[#D66A94] stroke-[#D66A94]'
+                          : 'fill-none stroke-gray-400'
+                      }`}
+                    />
                   </button>
-                </div>
+                </article>
               )
             })}
-            </div>
-          </>
+          </div>
         )}
-      </section>
-
-      <section className="bg-pink-50 px-5 py-16 text-center">
-        <p className="text-4xl">💗</p>
-        <h2 className="mt-4 text-2xl font-black">
-          나의 최애 굿즈, 새로운 주인을 만나다
-        </h2>
-        <p className="mt-3 text-sm text-gray-500">
-          GOODS SWAP에서 즐거운 굿즈 교환을 시작해 보세요!
-        </p>
-      </section>
+      </div>
     </main>
   )
 }
