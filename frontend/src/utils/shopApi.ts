@@ -84,7 +84,24 @@ async function parseResponse<T>(
   return text ? (JSON.parse(text) as T) : (undefined as T)
 }
 
-function parsePost(post: any): TradePost {
+type RawPost = Omit<Partial<TradePost>, 'images'> & {
+  id?: number | string
+  images?: string[] | string | null
+}
+
+type RawShopResponse = {
+  userId?: number | string
+  nickname?: string
+  profileImage?: string | null
+  posts?: RawPost[]
+  reviews?: TradeReview[]
+  reviewCount?: number
+  averageRating?: number
+  completedTradeCount?: number
+  trustBadge?: string
+}
+
+function parsePost(post: RawPost): TradePost {
   let images: string[] = []
 
   if (Array.isArray(post.images)) {
@@ -139,7 +156,7 @@ export async function fetchUserShopApi(
     method: 'GET',
   })
 
-  const data = await parseResponse<any>(
+  const data = await parseResponse<RawShopResponse>(
     response,
     '교환터를 불러오지 못했습니다.',
   )

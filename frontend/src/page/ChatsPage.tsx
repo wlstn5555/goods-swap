@@ -46,6 +46,7 @@ function formatChatTime(dateString?: string | null) {
 
 function ChatsPage() {
   const currentUser = getCurrentUser()
+  const currentUserId = currentUser?.id
 
   const [chatRooms, setChatRooms] = useState<ChatRoom[]>([])
   const [isLoading, setIsLoading] = useState(true)
@@ -68,7 +69,7 @@ function ChatsPage() {
   }, [])
 
   useEffect(() => {
-    if (!currentUser) return
+    if (currentUserId == null) return
 
     let cancelled = false
 
@@ -101,7 +102,7 @@ function ChatsPage() {
       cancelled = true
       window.clearInterval(intervalId)
     }
-  }, [currentUser?.id, refreshKey])
+  }, [currentUserId, refreshKey])
 
   if (!currentUser) {
     return (

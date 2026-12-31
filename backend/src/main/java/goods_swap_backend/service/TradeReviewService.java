@@ -28,19 +28,22 @@ public class TradeReviewService {
     private final TradePostRepository postRepository;
     private final TradeApplicationRepository applicationRepository;
     private final UserRepository userRepository;
+    private final AuthorProfileSyncService authorProfileSyncService;
 
     public TradeReviewService(
             TradeReviewRepository reviewRepository,
             TradeMatchRepository matchRepository,
             TradePostRepository postRepository,
             TradeApplicationRepository applicationRepository,
-            UserRepository userRepository) {
+            UserRepository userRepository,
+            AuthorProfileSyncService authorProfileSyncService) {
 
         this.reviewRepository = reviewRepository;
         this.matchRepository = matchRepository;
         this.postRepository = postRepository;
         this.applicationRepository = applicationRepository;
         this.userRepository = userRepository;
+        this.authorProfileSyncService = authorProfileSyncService;
     }
 
     // 교환 후기 작성: 거래 완료된 매칭의 당사자만, 상대방에게 1회만 작성 가능
@@ -156,6 +159,10 @@ public class TradeReviewService {
 
         List<TradeReview> reviews = reviewRepository
                 .findByTargetUserIdOrderByCreatedAtDesc(targetUserId);
+
+        // 후기 작성자의 최신 닉네임을 findAllById 1회 조회로 채운다.
+        // (탈퇴·없는 회원이면 후기에 저장된 스냅샷 닉네임을 그대로 둔다)
+        authorProfileSyncService.syncReviewerNicknames(reviews);
 
         long completedTradeCount = countCompletedTrades(targetUserId);
 

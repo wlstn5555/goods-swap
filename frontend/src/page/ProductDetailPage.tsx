@@ -60,6 +60,8 @@ function ProductDetailPage() {
   const [isReporting, setIsReporting] = useState(false)
   useEffect(() => {
     const loadPost = async () => {
+      setIsLoading(true)
+
       try {
         if (!productId) {
           setPost(null)
@@ -76,7 +78,6 @@ function ProductDetailPage() {
       }
     }
 
-    setIsLoading(true)
     loadPost()
   }, [productId])
 

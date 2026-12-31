@@ -34,21 +34,26 @@ public class TradeApplicationService {
         private final UserRepository userRepository;
         private final TradeMatchRepository matchRepository;
         private final UserNotificationRepository notificationRepository;
+        private final AuthorProfileSyncService authorProfileSyncService;
 
         public TradeApplicationService(
                         TradeApplicationRepository applicationRepository,
                         TradePostRepository postRepository,
                         UserRepository userRepository,
                         TradeMatchRepository matchRepository,
-                        UserNotificationRepository notificationRepository) {
+                        UserNotificationRepository notificationRepository,
+                        AuthorProfileSyncService authorProfileSyncService) {
                 this.applicationRepository = applicationRepository;
                 this.postRepository = postRepository;
                 this.userRepository = userRepository;
                 this.matchRepository = matchRepository;
                 this.notificationRepository = notificationRepository;
+                this.authorProfileSyncService = authorProfileSyncService;
         }
 
         // 특정 게시글의 신청 목록 조회
+        // 신청자 최신 프로필 사진·닉네임을 findAllById 1회 조회로 채워 내려준다.
+        @Transactional(readOnly = true)
         public List<TradeApplication> getApplicationsByPost(
                         Long postId,
                         Long userId) {
@@ -62,8 +67,12 @@ public class TradeApplicationService {
                                         "게시글 작성자만 신청 목록을 조회할 수 있습니다.");
                 }
 
-                return applicationRepository
+                List<TradeApplication> applications = applicationRepository
                                 .findByPostIdOrderByCreatedAtDesc(postId);
+
+                authorProfileSyncService.syncApplicantProfiles(applications);
+
+                return applications;
         }
 
         // 특정 게시글의 신청 개수 조회 (공개)
@@ -77,10 +86,15 @@ public class TradeApplicationService {
         }
 
         // 특정 사용자의 신청 목록 조회
+        // 신청자(본인) 최신 프로필 사진·닉네임을 findAllById 1회 조회로 채워 내려준다.
         @Transactional(readOnly = true)
         public List<TradeApplication> getApplicationsByUser(Long userId) {
-                return applicationRepository
+                List<TradeApplication> applications = applicationRepository
                                 .findByUserIdOrderByCreatedAtDesc(userId);
+
+                authorProfileSyncService.syncApplicantProfiles(applications);
+
+                return applications;
         }
 
         // 교환 신청 등록
@@ -137,7 +151,12 @@ public class TradeApplicationService {
                 application.setNickname(nickname);
                 application.setStatus("pending");
 
-                return applicationRepository.save(application);
+                TradeApplication saved = applicationRepository.save(application);
+
+                // 응답에도 신청자 최신 프로필 사진을 채워 내려준다.
+                authorProfileSyncService.syncApplicantProfile(saved);
+
+                return saved;
         }
 
         // 신청 수락 및 나머지 신청 자동 거절
@@ -276,6 +295,9 @@ public class TradeApplicationService {
                         throw new IllegalArgumentException(
                                         "채팅방 접근 권한이 없습니다.");
                 }
+
+                // 채팅 화면에서 신청자 최신 프로필 사진·닉네임을 표시할 수 있게 채운다.
+                authorProfileSyncService.syncApplicantProfile(application);
 
                 return application;
         }
