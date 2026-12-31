@@ -11,7 +11,7 @@ import {
 import type { TradeApplication } from '../utils/applicationStorage'
 import type { TradePost } from '../utils/tradePostStorage'
 
-import { getCurrentUser, getUserById } from '../utils/authStorage'
+import { getCurrentUser } from '../utils/authStorage'
 import { sanitizeOpenChatUrl } from '../utils/openChatUrl'
 
 import {
@@ -22,12 +22,37 @@ import {
   type TradeReview,
 } from '../utils/shopApi'
 
+function ProfileImage({
+  image,
+  nickname,
+}: {
+  image?: string | null
+  nickname: string
+}) {
+  if (image) {
+    return (
+      <img
+        src={image}
+        alt={`${nickname} 프로필`}
+        className="h-9 w-9 shrink-0 rounded-full border border-pink-100 object-cover"
+      />
+    )
+  }
+
+  return (
+    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-pink-100 text-lg">
+      🌸
+    </div>
+  )
+}
+
 function ChatPage() {
   const { chatId } = useParams()
   const navigate = useNavigate()
 
   const applicationId = Number(chatId)
   const currentUser = getCurrentUser()
+  const currentUserId = currentUser?.id
 
   const [matchedApplication, setMatchedApplication] =
     useState<TradeApplication | null>(null)
@@ -41,14 +66,20 @@ function ChatPage() {
   const [match, setMatch] = useState<MatchWithOpenChat | null>(null)
   const [dealPanelOpen, setDealPanelOpen] = useState(true)
 
-  const [trackingCarrier, setTrackingCarrier] = useState('')
-  const [trackingNumber, setTrackingNumber] = useState('')
+  const [trackingCarrierDraft, setTrackingCarrierDraft] = useState<string | null>(
+    null,
+  )
+  const [trackingNumberDraft, setTrackingNumberDraft] = useState<string | null>(
+    null,
+  )
   const [isSavingTracking, setIsSavingTracking] = useState(false)
 
   const [isCompleting, setIsCompleting] = useState(false)
 
-  const [myReview, setMyReview] = useState<TradeReview | null>(null)
-  const [isReviewChecked, setIsReviewChecked] = useState(false)
+  const [reviewStatus, setReviewStatus] = useState<{
+    matchId: number
+    review: TradeReview | null
+  } | null>(null)
   const [reviewModalOpen, setReviewModalOpen] = useState(false)
   const [reviewRating, setReviewRating] = useState(0)
   const [reviewContent, setReviewContent] = useState('')
@@ -71,13 +102,14 @@ function ChatPage() {
     (isOwner || isApplicant)
 
   const otherNickname = isOwner
-    ? matchedApplication?.nickname
+    ? matchedApplication?.nickname ?? '교환 상대'
     : post?.authorNickname ?? '교환 상대'
 
-  const otherUser =
-    typeof otherUserId === 'number'
-      ? getUserById(otherUserId)
-      : null
+  // 서버가 users 테이블의 최신 값으로 채워 내려준 상대방 프로필 사진
+  // (내가 게시글 작성자면 신청자, 신청자면 게시글 작성자)
+  const otherProfileImage = isOwner
+    ? matchedApplication?.profileImage ?? null
+    : post?.authorProfileImage ?? null
 
   // 당사자에게만 내려오는 카카오톡 오픈채팅 링크 (표시 전 형식 검증)
   const myOpenChatUrl = sanitizeOpenChatUrl(match?.myOpenChatUrl)
@@ -89,6 +121,18 @@ function ChatPage() {
   const matchStatus = match?.status ?? 'matched'
   const isCompleted = matchStatus === 'completed'
 
+  const matchId = match?.id
+
+  const myReview =
+    reviewStatus && matchId !== undefined && reviewStatus.matchId === matchId
+      ? reviewStatus.review
+      : null
+
+  const isReviewChecked =
+    isCompleted &&
+    matchId !== undefined &&
+    reviewStatus?.matchId === matchId
+
   // 내 쪽 / 상대방 운송장 정보
   const myTrackingCarrier = isOwner
     ? match?.ownerTrackingCarrier ?? ''
@@ -97,6 +141,10 @@ function ChatPage() {
   const myTrackingNumber = isOwner
     ? match?.ownerTrackingNumber ?? ''
     : match?.applicantTrackingNumber ?? ''
+
+  // 입력 중인 값이 없으면 저장된 운송장 정보를 그대로 보여 준다.
+  const trackingCarrier = trackingCarrierDraft ?? myTrackingCarrier
+  const trackingNumber = trackingNumberDraft ?? myTrackingNumber
 
   const otherTrackingCarrier = isOwner
     ? match?.applicantTrackingCarrier ?? ''
@@ -109,7 +157,7 @@ function ChatPage() {
   // DB에서 교환 연결 정보 불러오기
   useEffect(() => {
     const loadChatRoom = async () => {
-      if (!currentUser) return
+      if (!currentUserId) return
 
       if (!Number.isInteger(applicationId) || applicationId <= 0) {
         setAccessError(true)
@@ -139,8 +187,8 @@ function ChatPage() {
           throw new Error('매칭 정보를 확인할 수 없습니다.')
         }
 
-        const owner = postData.userId === currentUser.id
-        const applicant = application.userId === currentUser.id
+        const owner = postData.userId === currentUserId
+        const applicant = application.userId === currentUserId
 
         if (!owner && !applicant) {
           throw new Error('교환 연결 접근 권한이 없습니다.')
@@ -149,6 +197,10 @@ function ChatPage() {
         setMatchedApplication(application)
         setPost(postData)
         setMatch(matchData)
+
+        // 다른 채팅방으로 이동했을 때 이전 운송장 입력값이 남지 않도록 초기화한다.
+        setTrackingCarrierDraft(null)
+        setTrackingNumberDraft(null)
 
         setOtherUserId(
           owner
@@ -164,27 +216,19 @@ function ChatPage() {
     }
 
     loadChatRoom()
-  }, [applicationId, currentUser?.id])
+  }, [applicationId, currentUserId])
 
   // 로그인 확인
   useEffect(() => {
-    if (!currentUser) {
+    if (!currentUserId) {
       alert('로그인이 필요한 서비스입니다.')
       navigate('/login')
     }
-  }, [currentUser?.id, navigate])
-
-  // 내 운송장 입력값을 저장된 운송장 정보로 채워 넣기
-  useEffect(() => {
-    if (!match) return
-
-    setTrackingCarrier(myTrackingCarrier)
-    setTrackingNumber(myTrackingNumber)
-  }, [match?.id, myTrackingCarrier, myTrackingNumber])
+  }, [currentUserId, navigate])
 
   // 거래 완료 후 내 후기 작성 여부 확인
   useEffect(() => {
-    if (!isCompleted || !match || !currentUser) {
+    if (!isCompleted || matchId === undefined || !currentUserId) {
       return
     }
 
@@ -192,27 +236,26 @@ function ChatPage() {
 
     const checkMyReview = async () => {
       try {
-        const status = await fetchMyReviewStatusApi(match.id)
+        const status = await fetchMyReviewStatusApi(matchId)
 
         if (!cancelled) {
-          setMyReview(status.review ?? null)
+          setReviewStatus({ matchId, review: status.review ?? null })
         }
       } catch (error) {
         console.error('후기 작성 여부 확인 실패:', error)
-      } finally {
+
         if (!cancelled) {
-          setIsReviewChecked(true)
+          setReviewStatus({ matchId, review: null })
         }
       }
     }
 
-    setIsReviewChecked(false)
     checkMyReview()
 
     return () => {
       cancelled = true
     }
-  }, [match?.id, isCompleted, currentUser?.id])
+  }, [matchId, isCompleted, currentUserId])
 
   // 운송장 정보 저장/수정
   const handleSaveTracking = async () => {
@@ -237,6 +280,8 @@ function ChatPage() {
       setMatch((previous) =>
         previous ? { ...previous, ...updated } : previous,
       )
+      setTrackingCarrierDraft(null)
+      setTrackingNumberDraft(null)
       alert('운송장 정보가 저장됐어요. 📦')
     } catch (error) {
       alert(
@@ -314,7 +359,7 @@ function ChatPage() {
         content: reviewContent.trim(),
       })
 
-      setMyReview(review)
+      setReviewStatus({ matchId: match.id, review })
       setReviewModalOpen(false)
       alert('교환 후기가 등록됐어요. 감사합니다! 💌')
     } catch (error) {
@@ -344,30 +389,6 @@ function ChatPage() {
       hour: '2-digit',
       minute: '2-digit',
     })
-  }
-
-  const ProfileImage = ({
-    image,
-    nickname,
-  }: {
-    image?: string | null
-    nickname: string
-  }) => {
-    if (image) {
-      return (
-        <img
-          src={image}
-          alt={`${nickname} 프로필`}
-          className="h-9 w-9 shrink-0 rounded-full border border-pink-100 object-cover"
-        />
-      )
-    }
-
-    return (
-      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-pink-100 text-lg">
-        🌸
-      </div>
-    )
   }
 
   if (!currentUser) return null
@@ -412,7 +433,7 @@ function ChatPage() {
           </Link>
 
           <ProfileImage
-            image={otherUser?.profileImage}
+            image={otherProfileImage}
             nickname={otherNickname ?? '교환 상대'}
           />
 
@@ -463,7 +484,10 @@ function ChatPage() {
           </div>
 
           <p className="mt-3 text-right text-xs text-gray-400">
-            신청일: {matchedApplication.date}
+            신청일:{' '}
+            {formatDateTime(
+              matchedApplication.date ?? matchedApplication.createdAt,
+            )}
           </p>
         </section>
 
@@ -594,7 +618,7 @@ function ChatPage() {
                   <input
                     value={trackingCarrier}
                     onChange={(event) =>
-                      setTrackingCarrier(event.target.value)
+                      setTrackingCarrierDraft(event.target.value)
                     }
                     placeholder="택배사 (예: CJ대한통운)"
                     maxLength={40}
@@ -604,7 +628,7 @@ function ChatPage() {
                   <input
                     value={trackingNumber}
                     onChange={(event) =>
-                      setTrackingNumber(event.target.value)
+                      setTrackingNumberDraft(event.target.value)
                     }
                     placeholder="운송장 번호"
                     maxLength={60}

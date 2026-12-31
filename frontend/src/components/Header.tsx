@@ -8,23 +8,28 @@ import {
 
 function Header() {
   const [menuOpen, setMenuOpen] = useState(false)
-  const [currentUser, setCurrentUser] = useState(getCurrentUser)
-  const [unreadCount, setUnreadCount] = useState(
-    getUnreadNotificationCount,
-  )
+  // storage 이벤트(다른 탭의 변경) 때 다시 렌더링하기 위한 값
+  const [, setRefreshTick] = useState(0)
 
   const location = useLocation()
   const navigate = useNavigate()
 
-  useEffect(() => {
-    setCurrentUser(getCurrentUser())
-    setUnreadCount(getUnreadNotificationCount())
+  // 로그인·알림 정보는 localStorage에서 매 렌더링마다 읽는다.
+  // (라우트 이동으로 다시 렌더링되므로 화면 이동 시 최신 상태로 갱신된다)
+  const currentUser = getCurrentUser()
+  const unreadCount = getUnreadNotificationCount()
+
+  // 라우트가 바뀌면 모바일 메뉴를 닫는다.
+  const [lastPathname, setLastPathname] = useState(location.pathname)
+
+  if (lastPathname !== location.pathname) {
+    setLastPathname(location.pathname)
     setMenuOpen(false)
-  }, [location.pathname])
+  }
 
   useEffect(() => {
     const updateNotifications = () => {
-      setUnreadCount(getUnreadNotificationCount())
+      setRefreshTick((previous) => previous + 1)
     }
 
     window.addEventListener('storage', updateNotifications)
@@ -45,8 +50,6 @@ function Header() {
     if (!confirmed) return
 
     logout()
-    setCurrentUser(null)
-    setUnreadCount(0)
     setMenuOpen(false)
 
     alert('로그아웃되었습니다.')

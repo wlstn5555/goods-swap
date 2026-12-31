@@ -5,6 +5,12 @@ import { getToken } from './authStorage'
 
 const API_URL = `${API_BASE_URL}/api/posts`
 
+// 서버에서 내려오는 게시글 원본 (images는 JSON 문자열일 수 있다)
+type RawTradePost = Omit<Partial<TradePost>, 'images'> & {
+  id?: number | string
+  images?: string[] | string | null
+}
+
 // 게시글 전체 조회
 export async function fetchTradePosts(): Promise<TradePost[]> {
   const response = await fetch(API_URL)
@@ -15,12 +21,17 @@ export async function fetchTradePosts(): Promise<TradePost[]> {
     throw new Error(data.message || '게시글을 불러오지 못했습니다.')
   }
 
-  return data.map((post: any) => ({
+  return data.map((post: RawTradePost) => ({
     ...post,
     id: Number(post.id),
-    images: post.images ? JSON.parse(post.images) : [],
+    images:
+      typeof post.images === 'string' && post.images
+        ? JSON.parse(post.images)
+        : Array.isArray(post.images)
+          ? post.images
+          : [],
     createdAt: post.createdAt,
-  }))
+  })) as TradePost[]
 }
 
 // 게시글 상세 조회

@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { isTradeCompleted, type TradePost } from '../utils/tradePostStorage'
 import { fetchTradePosts } from '../utils/tradePostApi'
@@ -68,6 +68,7 @@ function HomePage() {
   const [jjimPostIds, setJjimPostIds] = useState<number[]>([])
   const [profileRefresh] = useState(0)
   const [isLoadingPosts, setIsLoadingPosts] = useState(true)
+  const [search, setSearch] = useState('')
 
   useEffect(() => {
   const loadPosts = async () => {
@@ -93,6 +94,20 @@ function HomePage() {
     window.removeEventListener('storage', loadPosts)
   }
 }, [])
+
+  // 제목·작성자 닉네임·희망 굿즈 키워드로 실시간 필터링
+  const filteredPosts = useMemo(() => {
+    const keyword = search.trim().toLowerCase()
+
+    if (!keyword) return posts
+
+    return posts.filter((post) => {
+      const target =
+        `${post.title ?? ''} ${post.authorNickname ?? ''} ${post.wanted ?? ''}`.toLowerCase()
+
+      return target.includes(keyword)
+    })
+  }, [posts, search])
 
   const handleJjim = async (
     event: React.MouseEvent<HTMLButtonElement>,
@@ -219,7 +234,7 @@ function HomePage() {
       </section>
 
       <section id="products" className="mx-auto max-w-7xl px-5 py-16">
-        <div className="flex items-end justify-between">
+        <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div>
             <p className="font-bold text-[#E78BAE]">TRADE GOODS</p>
             <h2 className="mt-2 text-3xl font-black">
@@ -228,6 +243,28 @@ function HomePage() {
             <p className="mt-2 text-sm text-gray-400">
               다른 덕후들은 어떤 굿즈를 교환할까요?
             </p>
+          </div>
+
+          <div className="flex w-full items-center gap-2 rounded-full border border-pink-100 bg-white px-5 py-3 focus-within:border-[#E78BAE] md:w-80">
+            <span aria-hidden="true">🔍</span>
+            <input
+              type="text"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="제목·작성자·희망 굿즈 검색"
+              aria-label="교환 게시글 검색"
+              className="w-full bg-transparent text-sm text-[#51434A] outline-none placeholder:text-gray-400"
+            />
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch('')}
+                aria-label="검색어 지우기"
+                className="shrink-0 px-1 text-lg leading-none text-gray-400 transition hover:text-[#E78BAE]"
+              >
+                ×
+              </button>
+            )}
           </div>
         </div>
 
@@ -257,9 +294,36 @@ function HomePage() {
               게시글 작성하기
             </Link>
           </div>
+        ) : filteredPosts.length === 0 ? (
+          <div className="mt-8 rounded-3xl border border-pink-100 bg-white px-6 py-16 text-center">
+            <div className="text-5xl">🔍</div>
+            <h3 className="mt-5 font-bold text-[#51434A]">
+              검색 결과가 없어요.
+            </h3>
+            <p className="mt-2 text-sm text-gray-400">
+              다른 검색어를 입력하거나 검색어를 지워 보세요.
+            </p>
+            <button
+              type="button"
+              onClick={() => setSearch('')}
+              className="mt-6 inline-block rounded-full bg-pink-400 px-6 py-3 text-sm font-bold text-white hover:bg-pink-500"
+            >
+              검색어 지우기
+            </button>
+          </div>
         ) : (
-          <div className="mt-8 grid grid-cols-2 gap-4 md:grid-cols-4">
-            {posts.map((post) => {
+          <>
+            {search.trim() && (
+              <p className="mt-6 text-sm text-gray-500">
+                <strong className="text-[#E78BAE]">
+                  &lsquo;{search.trim()}&rsquo;
+                </strong>{' '}
+                검색 결과 {filteredPosts.length}개
+              </p>
+            )}
+
+            <div className="mt-8 grid grid-cols-2 gap-4 md:grid-cols-4">
+              {filteredPosts.map((post) => {
               const isJjim = jjimPostIds.includes(post.id)
 
               const authorNickname = post.authorNickname ?? '굿즈 스왑 회원'
@@ -353,7 +417,8 @@ function HomePage() {
                 </div>
               )
             })}
-          </div>
+            </div>
+          </>
         )}
       </section>
 

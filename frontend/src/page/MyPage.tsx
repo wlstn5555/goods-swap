@@ -35,7 +35,12 @@ function MyPage() {
   )
 
   const [myPosts, setMyPosts] = useState<TradePost[]>([])
-  const [myApplications, setMyApplications] = useState<TradeApplication[]>([])
+  const [myApplications, setMyApplications] = useState<TradeApplication[]>(
+    () => {
+      const user = getCurrentUser()
+      return user ? getApplicationsByUser(user.id) : []
+    },
+  )
   const [myJjimPosts, setMyJjimPosts] = useState<TradePost[]>([])
 
   const [isEditingProfile, setIsEditingProfile] = useState(false)
@@ -92,7 +97,6 @@ function MyPage() {
     }
 
     loadMyPagePosts()
-    setMyApplications(getApplicationsByUser(currentUser.id))
 
     fetchMyApplications()
       .then((applications) => {

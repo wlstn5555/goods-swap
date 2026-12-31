@@ -8,7 +8,7 @@ import {
   fetchApplicationsByPost,
   rejectApplicationApi,
 } from '../utils/applicationApi'
-import { getCurrentUser, getUserById } from '../utils/authStorage'
+import { getCurrentUser } from '../utils/authStorage'
 import {
   confirmMatchApi,
   fetchMatchByPost,
@@ -31,6 +31,51 @@ function parseApplicationImages(images?: string[] | string | null): string[] {
   }
 }
 
+function formatApplicationDate(application: TradeApplication): string {
+  // 서버는 createdAt을 내려주고, 예전 로컬 데이터는 date를 쓴다.
+  const value = application.date ?? application.createdAt ?? ''
+
+  if (!value) return ''
+
+  const parsed = new Date(value)
+
+  if (Number.isNaN(parsed.getTime())) {
+    return value
+  }
+
+  return parsed.toLocaleString('ko-KR', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
+
+function ProfileImage({
+  image,
+  nickname,
+}: {
+  image?: string | null
+  nickname: string
+}) {
+  if (image) {
+    return (
+      <img
+        src={image}
+        alt={`${nickname} 프로필`}
+        className="h-14 w-14 shrink-0 rounded-full border-2 border-pink-100 object-cover"
+      />
+    )
+  }
+
+  return (
+    <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-pink-100 text-2xl">
+      🌸
+    </div>
+  )
+}
+
 function ManageApplicationsPage() {
   const { postId } = useParams()
   const navigate = useNavigate()
@@ -45,12 +90,13 @@ function ManageApplicationsPage() {
 
   const [matched, setMatched] = useState<TradeMatch | undefined>(undefined)
 
-  const [profileRefresh, setProfileRefresh] = useState(0)
-
   const [post, setPost] = useState<TradePost | null>(null)
-  const [postLoading, setPostLoading] = useState(true)
+  const [postLoading, setPostLoading] = useState(
+    () => !Number.isNaN(numericPostId),
+  )
 
   const currentUser = getCurrentUser()
+  const currentUserId = currentUser?.id
 
   const isOwner =
     !!post &&
@@ -76,8 +122,6 @@ function ManageApplicationsPage() {
 
   if (!Number.isNaN(numericPostId)) {
     loadPost()
-  } else {
-    setPostLoading(false)
   }
 }, [numericPostId])
 
@@ -97,21 +141,7 @@ function ManageApplicationsPage() {
   }, [numericPostId])
 
   useEffect(() => {
-    const refreshProfiles = () => {
-      setProfileRefresh((previous) => previous + 1)
-    }
-
-    window.addEventListener('goods-swap-profile-update', refreshProfiles)
-    window.addEventListener('storage', refreshProfiles)
-
-    return () => {
-      window.removeEventListener('goods-swap-profile-update', refreshProfiles)
-      window.removeEventListener('storage', refreshProfiles)
-    }
-  }, [])
-
-  useEffect(() => {
-    if (!currentUser) {
+    if (!currentUserId) {
       alert('로그인이 필요한 서비스입니다.')
       navigate('/login')
       return
@@ -125,11 +155,11 @@ function ManageApplicationsPage() {
       return
     }
 
-    if (post.userId !== currentUser.id) {
+    if (post.userId !== currentUserId) {
       alert('게시글 작성자만 신청자를 관리할 수 있습니다.')
       navigate(`/product/${numericPostId}`)
     }
-  }, [currentUser?.id, postLoading, post, navigate, numericPostId])
+  }, [currentUserId, postLoading, post, navigate, numericPostId])
 
   useEffect(() => {
     const loadMatch = async () => {
@@ -268,33 +298,7 @@ function ManageApplicationsPage() {
     }
   }
 
-  const ProfileImage = ({
-    image,
-    nickname,
-  }: {
-    image?: string | null
-    nickname: string
-  }) => {
-    if (image) {
-      return (
-        <img
-          src={image}
-          alt={`${nickname} 프로필`}
-          className="h-14 w-14 shrink-0 rounded-full border-2 border-pink-100 object-cover"
-        />
-      )
-    }
-
-    return (
-      <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-pink-100 text-2xl">
-        🌸
-      </div>
-    )
-  }
-
   if (postLoading || !post || !isOwner) return null
-
-  void profileRefresh
 
   return (
     <main className="min-h-screen bg-[#FFF9F7] px-4 py-10">
@@ -354,11 +358,7 @@ function ManageApplicationsPage() {
               <div className="mt-6 rounded-2xl bg-pink-50 p-5">
                 <div className="flex items-center gap-3">
                   <ProfileImage
-                    image={
-                      typeof selectedApplication.userId === 'number'
-                        ? getUserById(selectedApplication.userId)?.profileImage
-                        : null
-                    }
+                    image={selectedApplication.profileImage}
                     nickname={selectedApplication.nickname}
                   />
 
@@ -426,11 +426,6 @@ function ManageApplicationsPage() {
                 const isRejected = application.status === 'rejected'
                 const isPending = !isAccepted && !isRejected
 
-                const applicant =
-                  typeof application.userId === 'number'
-                    ? getUserById(application.userId)
-                    : null
-
                 return (
                   <div
                     key={application.id}
@@ -452,14 +447,14 @@ function ManageApplicationsPage() {
                     >
                     <div className="flex items-start gap-4">
                       <ProfileImage
-                        image={applicant?.profileImage}
-                        nickname={applicant?.nickname ?? application.nickname}
+                        image={application.profileImage}
+                        nickname={application.nickname}
                       />
 
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center justify-between gap-2">
                           <h3 className="font-bold text-[#493C42]">
-                            {applicant?.nickname ?? application.nickname}
+                            {application.nickname}
                           </h3>
 
                           <span
@@ -515,7 +510,7 @@ function ManageApplicationsPage() {
                         </p>
 
                         <p className="mt-2 text-right text-xs text-gray-400">
-                          {application.date}
+                          {formatApplicationDate(application)}
                         </p>
                       </div>
                     </div>

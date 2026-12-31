@@ -97,10 +97,13 @@ function CategoryPage() {
       const postCategory = categoryKeys[post.category] ?? post.category
       const matchesCategory = postCategory === categoryId
 
+      const keyword = search.trim().toLowerCase()
+
       const matchesSearch =
-        `${post.title} ${post.wanted}`
+        !keyword ||
+        `${post.title} ${post.wanted} ${post.authorNickname ?? ''}`
           .toLowerCase()
-          .includes(search.toLowerCase())
+          .includes(keyword)
 
       return matchesCategory && matchesSearch
     })
@@ -218,14 +221,25 @@ function CategoryPage() {
           </div>
 
           <div className="flex items-center gap-2 rounded-full border border-pink-100 bg-white px-5 py-3 focus-within:border-pink-300">
-            <span>🔍</span>
+            <span aria-hidden="true">🔍</span>
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="굿즈 검색하기"
+              placeholder="제목·작성자·희망 굿즈 검색"
+              aria-label={`${category.name} 교환 게시글 검색`}
               className="w-full bg-transparent text-sm outline-none placeholder:text-gray-400 md:w-52"
             />
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch('')}
+                aria-label="검색어 지우기"
+                className="shrink-0 px-1 text-lg leading-none text-gray-400 transition hover:text-[#E78BAE]"
+              >
+                ×
+              </button>
+            )}
           </div>
         </div>
 

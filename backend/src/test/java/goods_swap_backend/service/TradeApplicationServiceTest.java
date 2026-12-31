@@ -28,6 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -48,6 +49,9 @@ class TradeApplicationServiceTest {
 
     @Mock
     private UserNotificationRepository notificationRepository;
+
+    @Mock
+    private AuthorProfileSyncService authorProfileSyncService;
 
     @InjectMocks
     private TradeApplicationService applicationService;
@@ -317,5 +321,58 @@ class TradeApplicationServiceTest {
                 1L, 5L, 10L);
 
         assertEquals("rejected", rejected.getStatus());
+    }
+
+    @Test
+    @DisplayName("게시글 신청 목록을 조회하면 신청자 최신 프로필 동기화를 한 번 호출한다")
+    void getApplicationsByPost_syncsApplicantProfiles() {
+        TradePost post = createPost(1L, 10L);
+        TradeApplication first = createApplication(1L, 1L, 20L, "pending");
+        TradeApplication second = createApplication(2L, 1L, 21L, "pending");
+
+        when(postRepository.findById(1L)).thenReturn(Optional.of(post));
+        when(applicationRepository.findByPostIdOrderByCreatedAtDesc(1L))
+                .thenReturn(List.of(first, second));
+
+        List<TradeApplication> result = applicationService
+                .getApplicationsByPost(1L, 10L);
+
+        assertEquals(List.of(first, second), result);
+        verify(authorProfileSyncService, times(1))
+                .syncApplicantProfiles(List.of(first, second));
+    }
+
+    @Test
+    @DisplayName("내 신청 목록을 조회하면 신청자 최신 프로필 동기화를 한 번 호출한다")
+    void getApplicationsByUser_syncsApplicantProfiles() {
+        TradeApplication application = createApplication(1L, 1L, 20L, "pending");
+
+        when(applicationRepository.findByUserIdOrderByCreatedAtDesc(20L))
+                .thenReturn(List.of(application));
+
+        List<TradeApplication> result = applicationService
+                .getApplicationsByUser(20L);
+
+        assertEquals(List.of(application), result);
+        verify(authorProfileSyncService, times(1))
+                .syncApplicantProfiles(List.of(application));
+    }
+
+    @Test
+    @DisplayName("채팅방 신청 정보를 조회하면 신청자 최신 프로필 동기화를 호출한다")
+    void getApplicationForChat_syncsApplicantProfile() {
+        TradePost post = createPost(1L, 10L);
+        TradeApplication application = createApplication(5L, 1L, 20L, "accepted");
+
+        when(applicationRepository.findById(5L))
+                .thenReturn(Optional.of(application));
+        when(postRepository.findById(1L)).thenReturn(Optional.of(post));
+
+        TradeApplication result = applicationService
+                .getApplicationForChat(5L, 10L);
+
+        assertEquals(application, result);
+        verify(authorProfileSyncService, times(1))
+                .syncApplicantProfile(application);
     }
 }

@@ -39,6 +39,11 @@ public class TradeApplication {
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 
+    // 응답용 파생 값: 신청자(User)의 최신 프로필 사진 (users.profile_image)
+    // (DB 컬럼이 아닌 @Transient 값 — 조회 시 AuthorProfileSyncService가 최신 값으로 채운다)
+    @Transient
+    private String profileImage;
+
     public TradeApplication() {
     }
 
@@ -129,5 +134,13 @@ public class TradeApplication {
 
     public void setImages(String images) {
         this.images = images;
+    }
+
+    public String getProfileImage() {
+        return profileImage;
+    }
+
+    public void setProfileImage(String profileImage) {
+        this.profileImage = profileImage;
     }
 }
