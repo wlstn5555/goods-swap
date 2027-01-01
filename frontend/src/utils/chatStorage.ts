@@ -1,6 +1,7 @@
 
 import { getApplications } from './applicationStorage'
 import { getTradePostById } from './tradePostStorage'
+import { toServerTimestamp } from './dateFormat'
 
 export type ChatMessage = {
   id: number
@@ -33,8 +34,7 @@ export function getMessagesByApplication(
     .filter((message) => message.applicationId === applicationId)
     .sort(
       (a, b) =>
-        new Date(a.createdAt).getTime() -
-        new Date(b.createdAt).getTime(),
+        toServerTimestamp(a.createdAt) - toServerTimestamp(b.createdAt),
     )
 }
 
@@ -77,10 +77,7 @@ export function getUnreadMessageCountByApplication(
 
     if (!lastReadAt) return true
 
-    return (
-      new Date(message.createdAt).getTime() >
-      new Date(lastReadAt).getTime()
-    )
+    return toServerTimestamp(message.createdAt) > toServerTimestamp(lastReadAt)
   }).length
 }
 
@@ -122,8 +119,7 @@ export function getUnreadMessageCount(userId: number): number {
 
     return (
       !lastReadAt ||
-      new Date(message.createdAt).getTime() >
-        new Date(lastReadAt).getTime()
+      toServerTimestamp(message.createdAt) > toServerTimestamp(lastReadAt)
     )
   }).length
 }

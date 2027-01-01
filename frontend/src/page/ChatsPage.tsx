@@ -4,45 +4,10 @@ import { Link } from 'react-router-dom'
 
 import { getCurrentUser } from '../utils/authStorage'
 import { fetchChatRoomsApi, type ChatRoom } from '../utils/chatApi'
-
-function formatChatTime(dateString?: string | null) {
-  if (!dateString) return ''
-
-  const date = new Date(dateString)
-
-  if (Number.isNaN(date.getTime())) return ''
-
-  const now = new Date()
-
-  const isToday =
-    date.getFullYear() === now.getFullYear() &&
-    date.getMonth() === now.getMonth() &&
-    date.getDate() === now.getDate()
-
-  const yesterday = new Date(now)
-  yesterday.setDate(now.getDate() - 1)
-
-  const isYesterday =
-    date.getFullYear() === yesterday.getFullYear() &&
-    date.getMonth() === yesterday.getMonth() &&
-    date.getDate() === yesterday.getDate()
-
-  if (isToday) {
-    return date.toLocaleTimeString('ko-KR', {
-      hour: 'numeric',
-      minute: '2-digit',
-    })
-  }
-
-  if (isYesterday) {
-    return '어제'
-  }
-
-  return date.toLocaleDateString('ko-KR', {
-    month: 'numeric',
-    day: 'numeric',
-  })
-}
+import {
+  formatKstChatTime,
+  toServerTimestamp,
+} from '../utils/dateFormat'
 
 function ChatsPage() {
   const currentUser = getCurrentUser()
@@ -131,12 +96,12 @@ function ChatsPage() {
     if (a.unreadCount > 0 && b.unreadCount === 0) return -1
     if (a.unreadCount === 0 && b.unreadCount > 0) return 1
 
-    const aTime = new Date(
-      a.lastMessageAt ?? a.applicationCreatedAt ?? 0,
-    ).getTime()
-    const bTime = new Date(
-      b.lastMessageAt ?? b.applicationCreatedAt ?? 0,
-    ).getTime()
+    const aTime = toServerTimestamp(
+      a.lastMessageAt ?? a.applicationCreatedAt,
+    )
+    const bTime = toServerTimestamp(
+      b.lastMessageAt ?? b.applicationCreatedAt,
+    )
 
     return bTime - aTime
   })
@@ -207,7 +172,7 @@ function ChatsPage() {
                   </h3>
 
                   <span className="shrink-0 text-xs text-gray-400">
-                    {formatChatTime(
+                    {formatKstChatTime(
                       room.lastMessageAt ?? room.applicationCreatedAt,
                     )}
                   </span>

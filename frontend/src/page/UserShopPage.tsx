@@ -5,6 +5,7 @@ import { Link, useParams } from 'react-router-dom'
 import { fetchUserShopApi, type UserShop } from '../utils/shopApi'
 import { getCurrentUser } from '../utils/authStorage'
 import { isTradeCompleted } from '../utils/tradePostStorage'
+import { formatKstDate } from '../utils/dateFormat'
 
 const categoryNames: Record<string, string> = {
   chiikawa: '치이카와',
@@ -43,20 +44,6 @@ const trustBadgeEmoji: Record<string, string> = {
 }
 
 type ShopTab = 'goods' | 'reviews'
-
-function formatDate(date: string): string {
-  const parsed = new Date(date)
-
-  if (Number.isNaN(parsed.getTime())) {
-    return date
-  }
-
-  return parsed.toLocaleDateString('ko-KR', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  })
-}
 
 function StarRating({ rating }: { rating: number }) {
   const rounded = Math.max(0, Math.min(5, Math.round(rating)))
@@ -365,7 +352,7 @@ function UserShopPage() {
                   <StarRating rating={review.rating} />
 
                   <span className="text-xs text-gray-400">
-                    {formatDate(review.createdAt)}
+                    {formatKstDate(review.createdAt)}
                   </span>
                 </div>
 
