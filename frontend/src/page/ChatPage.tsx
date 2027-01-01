@@ -482,87 +482,161 @@ function ChatPage() {
         </section>
 
         <section className="mb-5 rounded-2xl border border-gray-100 bg-[#FAF9FB] p-4 sm:p-5">
-          <div className="flex items-center gap-2">
-            <span className="text-lg">💬</span>
-
-            <div>
-              <p className="text-sm font-bold text-[#1C1A1E]">
-                카카오톡 오픈채팅으로 교환하기
-              </p>
-
-              <p className="mt-0.5 text-xs text-gray-500">
-                매칭이 확정된 {otherNickname}님과 카카오톡
-                오픈채팅에서 이야기를 나눠 보세요.
-              </p>
-            </div>
-          </div>
-
-          {partnerOpenChatUrl ? (
+          {isOwner ? (
             <>
-              <a
-                href={partnerOpenChatUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-[#FEE500] px-5 py-4 text-base font-black text-[#3C1E1E] shadow-sm transition hover:brightness-95"
-              >
-                <span className="text-xl">💬</span>
-                카카오톡 오픈채팅 열기
-              </a>
+              <div className="flex items-center gap-2">
+                <span className="text-lg">💬</span>
 
-              <p className="mt-2 text-center text-xs text-gray-400">
-                새 창에서 카카오톡 오픈채팅으로 연결돼요.
-              </p>
+                <div>
+                  <p className="text-sm font-bold text-[#1C1A1E]">
+                    카카오톡 오픈채팅 연결
+                  </p>
+
+                  <p className="mt-0.5 text-xs text-gray-500">
+                    신청인이 글 작성자인 내 오픈채팅방으로 들어와요.
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-4 rounded-2xl border border-[#F3DCE6] bg-white p-4 text-center">
+                <p className="text-sm font-bold text-[#1C1A1E]">
+                  신청인 {otherNickname}님이 내 오픈채팅방으로 들어올
+                  예정이에요!
+                </p>
+
+                <p className="mt-1 text-xs leading-5 text-gray-500">
+                  알림을 켜 두고 기다려 주세요. 신청인이 들어오면
+                  오픈채팅방에서 배송 · 일정을 조율할 수 있어요.
+                </p>
+              </div>
+
+              {myOpenChatUrl ? (
+                <>
+                  <a
+                    href={myOpenChatUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl border border-[#D66A94] bg-white px-5 py-3 text-sm font-bold text-[#D66A94] transition hover:bg-[#FDF4F8]"
+                  >
+                    <span className="text-base">💬</span>
+                    내 오픈채팅방 열어 두기
+                  </a>
+
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gray-100 bg-white px-4 py-3">
+                    <p className="text-xs font-semibold text-gray-500">
+                      ✅ 내 오픈채팅 링크가 {otherNickname}님에게
+                      공유되고 있어요.
+                    </p>
+
+                    <Link
+                      to="/mypage"
+                      className="text-xs font-bold text-[#D66A94] hover:underline"
+                    >
+                      링크 변경 →
+                    </Link>
+                  </div>
+                </>
+              ) : (
+                <div className="mt-4 rounded-2xl border border-dashed border-[#E9C6D5] bg-white p-4 text-center">
+                  <p className="text-sm font-bold text-[#D66A94]">
+                    신청인님이 들어올 수 있게 내 오픈채팅 링크를 등록해
+                    주세요!
+                  </p>
+
+                  <p className="mt-1 text-xs leading-5 text-gray-400">
+                    링크를 등록하면 신청인에게만 내 오픈채팅방이 열려요.
+                  </p>
+
+                  <Link
+                    to="/mypage"
+                    className="mt-3 inline-block rounded-full bg-[#D66A94] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#C25C86]"
+                  >
+                    마이페이지에서 등록하기 →
+                  </Link>
+                </div>
+              )}
             </>
           ) : (
-            <div className="mt-4 rounded-2xl border border-dashed border-gray-200 bg-white p-4 text-center">
-              <p className="text-sm font-semibold text-[#1C1A1E]">
-                상대방이 아직 오픈채팅 링크를 등록하지 않았어요.
-              </p>
+            <>
+              <div className="flex items-center gap-2">
+                <span className="text-lg">💬</span>
 
-              <p className="mt-1 text-xs text-gray-400">
-                상대방이 마이페이지에서 링크를 등록하면 이곳에서 바로 열
-                수 있어요.
-              </p>
+                <div>
+                  <p className="text-sm font-bold text-[#1C1A1E]">
+                    글 작성자 {otherNickname}님의 오픈채팅으로
+                    들어가기
+                  </p>
 
-              <Link
-                to="/mypage"
-                className="mt-3 inline-block rounded-full bg-[#FEE500] px-5 py-2.5 text-sm font-bold text-[#3C1E1E] transition hover:brightness-95"
-              >
-                내 오픈채팅 링크 등록하기 →
-              </Link>
-            </div>
+                  <p className="mt-0.5 text-xs text-gray-500">
+                    글 올린 분의 오픈채팅방으로 들어가서 배송/일정을
+                    조율해 주세요!
+                  </p>
+                </div>
+              </div>
+
+              {partnerOpenChatUrl ? (
+                <>
+                  <a
+                    href={partnerOpenChatUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-[#FEE500] px-5 py-4 text-base font-black text-[#3C1E1E] shadow-sm transition hover:brightness-95"
+                  >
+                    <span className="text-xl">💬</span>
+                    카카오톡 오픈채팅 열기
+                  </a>
+
+                  <p className="mt-2 text-center text-xs text-gray-400">
+                    새 창에서 {otherNickname}님의 카카오톡
+                    오픈채팅방으로 연결돼요.
+                  </p>
+                </>
+              ) : (
+                <div className="mt-4 rounded-2xl border border-dashed border-gray-200 bg-white p-4 text-center">
+                  <p className="text-sm font-semibold text-[#1C1A1E]">
+                    아직 글 작성자가 오픈채팅 링크를 등록하지 않았어요.
+                    잠시 후 다시 확인해 주세요.
+                  </p>
+
+                  <p className="mt-1 text-xs leading-5 text-gray-400">
+                    {otherNickname}님이 마이페이지에서 링크를 등록하면 이
+                    화면에 자동으로 표시돼요.
+                  </p>
+                </div>
+              )}
+
+              <div className="mt-4 rounded-xl border border-gray-100 bg-white p-4">
+                {myOpenChatUrl ? (
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs font-semibold text-gray-500">
+                      ✅ 내 오픈채팅 링크가 {otherNickname}님에게
+                      공유되고 있어요.
+                    </p>
+
+                    <Link
+                      to="/mypage"
+                      className="text-xs font-bold text-[#D66A94] hover:underline"
+                    >
+                      링크 변경 →
+                    </Link>
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs font-semibold text-gray-500">
+                      아직 내 오픈채팅 링크를 등록하지 않았어요.
+                    </p>
+
+                    <Link
+                      to="/mypage"
+                      className="rounded-full bg-[#FCE8EF] px-4 py-2 text-xs font-bold text-[#D66A94] transition hover:bg-[#F9DCE8]"
+                    >
+                      내 링크 등록하러 가기 →
+                    </Link>
+                  </div>
+                )}
+              </div>
+            </>
           )}
-
-          <div className="mt-4 rounded-xl border border-gray-100 bg-white p-4">
-            {myOpenChatUrl ? (
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-xs font-semibold text-gray-500">
-                  ✅ 내 오픈채팅 링크가 {otherNickname}님에게 공유되고
-                  있어요.
-                </p>
-
-                <Link
-                  to="/mypage"
-                  className="text-xs font-bold text-[#D66A94] hover:underline"
-                >
-                  링크 변경 →
-                </Link>
-              </div>
-            ) : (
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-xs font-semibold text-gray-500">
-                  아직 내 오픈채팅 링크를 등록하지 않았어요.
-                </p>
-
-                <Link
-                  to="/mypage"
-                  className="rounded-full bg-[#FCE8EF] px-4 py-2 text-xs font-bold text-[#D66A94] transition hover:bg-[#F9DCE8]"
-                >
-                  내 링크 등록하러 가기 →
-                </Link>
-              </div>
-            )}
-          </div>
 
           <p className="mt-4 rounded-xl border border-[#F3DCE6] bg-[#FDF4F8] px-4 py-3 text-xs leading-5 text-[#B8507A]">
             GOODS SWAP은 대화 내용과 개인정보(이름·연락처·주소)를 저장하지
