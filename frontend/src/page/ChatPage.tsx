@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { fetchApplicationForChat } from '../utils/applicationApi'
 import { fetchTradePost } from '../utils/tradePostApi'
 import {
+  cancelMatchApi,
   fetchMatchByApplication,
   type MatchWithOpenChat,
 } from '../utils/matchApi'
@@ -13,7 +14,10 @@ import type { TradePost } from '../utils/tradePostStorage'
 
 import { getCurrentUser } from '../utils/authStorage'
 import { sanitizeOpenChatUrl } from '../utils/openChatUrl'
-import { formatKstDateTime } from '../utils/dateFormat'
+import {
+  formatKstDateTime,
+  toServerTimestamp,
+} from '../utils/dateFormat'
 
 import {
   completeMatchApi,
@@ -21,6 +25,9 @@ import {
   submitReviewApi,
   type TradeReview,
 } from '../utils/shopApi'
+
+// 글 작성자의 매칭 취소 버튼이 열리는 시간 (매칭 시각으로부터 1시간)
+const MATCH_CANCEL_DELAY_MS = 60 * 60 * 1000
 
 function ProfileImage({
   image,
@@ -71,6 +78,12 @@ function ChatPage() {
   const [completeMessage, setCompleteMessage] = useState('')
   const [completeError, setCompleteError] = useState('')
 
+  const [now, setNow] = useState(() => Date.now())
+  const [cancelConfirmOpen, setCancelConfirmOpen] = useState(false)
+  const [isCancelling, setIsCancelling] = useState(false)
+  const [cancelMessage, setCancelMessage] = useState('')
+  const [cancelError, setCancelError] = useState('')
+
   const [reviewStatus, setReviewStatus] = useState<{
     matchId: number
     review: TradeReview | null
@@ -115,10 +128,28 @@ function ChatPage() {
   )
 
   // 거래 상태 (기존 데이터는 status가 null일 수 있어 'matched'로 처리)
-  const matchStatus = match?.status ?? 'matched'
+  // 취소된 매칭은 새 신청자와 다시 매칭되면 match 정보가 없을 수 있어
+  // 신청 상태(cancelled)도 함께 확인한다.
+  const applicationCancelled = matchedApplication?.status === 'cancelled'
+  const matchStatus = applicationCancelled
+    ? 'cancelled'
+    : match?.status ?? 'matched'
   const isCompleted = matchStatus === 'completed'
+  const isCancelled = matchStatus === 'cancelled'
 
   const matchId = match?.id
+
+  // 글 작성자가 매칭을 취소할 수 있는 시점 (매칭 시각 + 1시간)
+  const matchCreatedAt = toServerTimestamp(match?.createdAt)
+  const cancelAvailableAt = matchCreatedAt + MATCH_CANCEL_DELAY_MS
+  const canCancelMatch =
+    isOwner && matchStatus === 'matched' && matchCreatedAt > 0
+  const cancelRemainingMs = Math.max(0, cancelAvailableAt - now)
+  const isCancelAvailable = canCancelMatch && cancelRemainingMs === 0
+  const cancelRemainingMinutes = Math.max(
+    1,
+    Math.ceil(cancelRemainingMs / 60000),
+  )
 
   const myReview =
     reviewStatus && matchId !== undefined && reviewStatus.matchId === matchId
@@ -169,19 +200,24 @@ function ChatPage() {
           fetchMatchByApplication(applicationId),
         ])
 
-        if (
-          application.status !== 'accepted' ||
-          !matchData ||
-          Number(matchData.applicationId) !== applicationId
-        ) {
-          throw new Error('매칭 정보를 확인할 수 없습니다.')
-        }
-
         const owner = postData.userId === currentUserId
         const applicant = application.userId === currentUserId
 
         if (!owner && !applicant) {
           throw new Error('교환 연결 접근 권한이 없습니다.')
+        }
+
+        // 취소된 매칭은 글 작성자가 다른 신청자를 다시 수락하면
+        // match 정보가 없을 수 있으므로 취소 안내 화면을 위해 그대로 진행한다.
+        const isCancelledApplication = application.status === 'cancelled'
+
+        if (
+          !isCancelledApplication &&
+          (application.status !== 'accepted' ||
+            !matchData ||
+            Number(matchData.applicationId) !== applicationId)
+        ) {
+          throw new Error('매칭 정보를 확인할 수 없습니다.')
         }
 
         setMatchedApplication(application)
@@ -246,7 +282,13 @@ function ChatPage() {
   // 상대방이 교환 완료를 누르면 자동으로 완료 카드·후기 버튼이 뜨도록
   // 10초 간격 폴링 + 탭 focus/visibilitychange 시 즉시 재조회 (완료되면 즉시 중단)
   useEffect(() => {
-    if (!currentUserId || matchId === undefined || isCompleted) return
+    if (
+      !currentUserId ||
+      matchId === undefined ||
+      isCompleted ||
+      isCancelled
+    )
+      return
 
     let cancelled = false
     let isFetching = false
@@ -267,7 +309,10 @@ function ChatPage() {
           return
         }
 
-        if (latest.status === 'completed') {
+        if (
+          latest.status === 'completed' ||
+          latest.status === 'cancelled'
+        ) {
           setCompleteConfirmOpen(false)
           setCompleteMessage('')
         }
@@ -303,7 +348,52 @@ function ChatPage() {
       window.removeEventListener('focus', handleFocus)
       document.removeEventListener('visibilitychange', handleVisibilityChange)
     }
-  }, [applicationId, currentUserId, matchId, isCompleted])
+  }, [applicationId, currentUserId, matchId, isCompleted, isCancelled])
+
+  // 매칭 취소 버튼이 열릴 때까지 남은 시간을 1초마다 갱신
+  // (버튼이 열리면 타이머를 멈춘다)
+  useEffect(() => {
+    if (!canCancelMatch || isCancelAvailable) return
+
+    const intervalId = window.setInterval(() => {
+      setNow(Date.now())
+    }, 1000)
+
+    return () => {
+      window.clearInterval(intervalId)
+    }
+  }, [canCancelMatch, isCancelAvailable])
+
+  // 매칭 취소 처리 (글 작성자 전용, 매칭 후 1시간 경과 후)
+  const handleCancelMatch = async () => {
+    if (!match || isCancelling || isCancelled || !isOwner) return
+
+    try {
+      setIsCancelling(true)
+      setCancelError('')
+
+      const updated = await cancelMatchApi(match.id)
+
+      setMatch((previous) =>
+        previous ? { ...previous, ...updated } : previous,
+      )
+      setMatchedApplication((previous) =>
+        previous ? { ...previous, status: 'cancelled' } : previous,
+      )
+      setCancelConfirmOpen(false)
+      setCancelMessage(
+        '매칭이 취소됐어요. 신청 관리에서 다른 신청자를 수락할 수 있어요.',
+      )
+    } catch (error) {
+      setCancelError(
+        error instanceof Error
+          ? error.message
+          : '매칭 취소에 실패했어요. 다시 시도해 주세요.',
+      )
+    } finally {
+      setIsCancelling(false)
+    }
+  }
 
   // 교환 완료 처리 (한쪽이 먼저 누르면 완료 대기, 양쪽 모두 누르면 거래 완료)
   const handleCompleteMatch = async () => {
@@ -439,12 +529,18 @@ function ChatPage() {
 
           <span
             className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${
-              isCompleted
-                ? 'bg-purple-50 text-purple-500'
-                : 'bg-green-50 text-green-600'
+              isCancelled
+                ? 'bg-gray-100 text-gray-500'
+                : isCompleted
+                  ? 'bg-purple-50 text-purple-500'
+                  : 'bg-green-50 text-green-600'
             }`}
           >
-            {isCompleted ? '거래 완료 🎉' : '1:1 매칭됨'}
+            {isCancelled
+              ? '매칭 취소됨'
+              : isCompleted
+                ? '거래 완료 🎉'
+                : '1:1 매칭됨'}
           </span>
         </div>
       </header>
@@ -481,6 +577,47 @@ function ChatPage() {
           </p>
         </section>
 
+        {isCancelled ? (
+          <section className="mb-5 rounded-2xl border border-gray-100 bg-[#FAF9FB] p-5 text-center sm:p-6">
+            <p className="text-4xl">💔</p>
+
+            <h2 className="mt-3 text-lg font-bold text-[#1C1A1E]">
+              취소된 매칭이에요
+            </h2>
+
+            <p className="mt-2 break-keep text-sm leading-6 text-gray-500">
+              {isOwner
+                ? '매칭 후 1시간 동안 연결이 확인되지 않아 이 매칭을 취소했어요. 신청 관리에서 다른 신청자를 수락할 수 있어요.'
+                : '매칭 후 1시간 동안 연결이 확인되지 않아 글 작성자가 매칭을 취소했어요. 아쉽지만 다른 굿즈를 찾아 교환을 신청해 보세요.'}
+            </p>
+
+            {cancelMessage && (
+              <p
+                role="status"
+                className="mt-4 rounded-2xl border border-[#F3DCE6] bg-white px-4 py-3 text-xs font-semibold leading-5 text-[#B8507A]"
+              >
+                {cancelMessage}
+              </p>
+            )}
+
+            {isOwner ? (
+              <Link
+                to={`/manage-applications/${post.id}`}
+                className="mt-5 inline-block rounded-full bg-[#D66A94] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#C25C86]"
+              >
+                신청 관리에서 다른 신청자 수락하기 →
+              </Link>
+            ) : (
+              <Link
+                to="/"
+                className="mt-5 inline-block rounded-full border border-[#E9C6D5] bg-white px-6 py-3 text-sm font-bold text-[#D66A94] transition hover:bg-[#FDF4F8]"
+              >
+                다른 굿즈 둘러보기 →
+              </Link>
+            )}
+          </section>
+        ) : (
+          <>
         <section className="mb-5 rounded-2xl border border-gray-100 bg-[#FAF9FB] p-4 sm:p-5">
           {isOwner ? (
             <>
@@ -841,6 +978,88 @@ function ChatPage() {
             </div>
           )}
         </section>
+
+        {isOwner && matchStatus === 'matched' && matchCreatedAt > 0 && (
+          <section className="mb-5 rounded-2xl border border-gray-100 bg-white p-4 sm:p-5">
+            <div className="flex items-center gap-2">
+              <span className="text-lg">⏱️</span>
+
+              <div>
+                <p className="text-sm font-bold text-[#1C1A1E]">
+                  매칭 취소 · 다른 신청자 받기
+                </p>
+
+                <p className="mt-0.5 text-xs leading-5 text-gray-500">
+                  매칭 후 1시간 동안 연결이 확인되지 않으면 다른 신청자를
+                  받을 수 있어요.
+                </p>
+              </div>
+            </div>
+
+            {cancelError && (
+              <p
+                role="alert"
+                className="mt-3 rounded-2xl border border-red-100 bg-red-50 px-4 py-3 text-xs font-semibold leading-5 text-red-500"
+              >
+                {cancelError}
+              </p>
+            )}
+
+            {!isCancelAvailable ? (
+              <p className="mt-4 rounded-xl border border-gray-100 bg-[#FAF9FB] px-4 py-3 text-xs leading-5 text-gray-500">
+                ⏳ {cancelRemainingMinutes}분 후 ‘매칭 취소(다른 신청자
+                받기)’ 버튼이 열려요.
+              </p>
+            ) : cancelConfirmOpen ? (
+              <div className="mt-4 rounded-2xl border border-[#F3DCE6] bg-[#FDF4F8] p-4">
+                <p className="text-sm font-bold text-[#1C1A1E]">
+                  정말 취소할까요?
+                </p>
+
+                <p className="mt-1 text-xs leading-5 text-gray-500">
+                  취소하면 다른 신청자를 수락할 수 있어요.
+                </p>
+
+                <div className="mt-3 flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCancelConfirmOpen(false)
+                      setCancelError('')
+                    }}
+                    disabled={isCancelling}
+                    className="flex-1 rounded-full border border-gray-200 bg-white py-2.5 text-sm font-semibold text-gray-600 transition hover:bg-[#FAF9FB] disabled:opacity-50"
+                  >
+                    유지
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleCancelMatch}
+                    disabled={isCancelling}
+                    className="flex-1 rounded-full bg-[#D66A94] py-2.5 text-sm font-bold text-white transition hover:bg-[#C25C86] disabled:cursor-not-allowed disabled:bg-gray-300"
+                  >
+                    {isCancelling ? '취소 중...' : '네, 취소할게요'}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setCancelError('')
+                  setCancelConfirmOpen(true)
+                }}
+                disabled={isCancelling}
+                className="mt-4 w-full rounded-full border border-[#D66A94] bg-white py-3 text-sm font-bold text-[#D66A94] transition hover:bg-[#FDF4F8] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                매칭 취소 (다른 신청자 받기)
+              </button>
+            )}
+          </section>
+        )}
+          </>
+        )}
       </main>
 
       {reviewModalOpen && (

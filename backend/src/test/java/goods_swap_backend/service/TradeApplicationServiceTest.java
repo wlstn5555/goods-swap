@@ -375,4 +375,63 @@ class TradeApplicationServiceTest {
         verify(authorProfileSyncService, times(1))
                 .syncApplicantProfile(application);
     }
+
+    @Test
+    @DisplayName("취소된 매칭의 신청도 채팅 화면에서 취소 안내를 위해 조회할 수 있다")
+    void getApplicationForChat_allowsCancelledApplication() {
+        TradePost post = createPost(1L, 10L);
+        TradeApplication application = createApplication(5L, 1L, 20L, "cancelled");
+
+        when(applicationRepository.findById(5L))
+                .thenReturn(Optional.of(application));
+        when(postRepository.findById(1L)).thenReturn(Optional.of(post));
+
+        TradeApplication result = applicationService
+                .getApplicationForChat(5L, 20L);
+
+        assertEquals(application, result);
+        verify(authorProfileSyncService, times(1))
+                .syncApplicantProfile(application);
+    }
+
+    @Test
+    @DisplayName("거절된 신청은 채팅 화면에서 조회할 수 없다")
+    void getApplicationForChat_rejectsRejectedApplication() {
+        TradePost post = createPost(1L, 10L);
+        TradeApplication application = createApplication(5L, 1L, 20L, "rejected");
+
+        when(applicationRepository.findById(5L))
+                .thenReturn(Optional.of(application));
+        when(postRepository.findById(1L)).thenReturn(Optional.of(post));
+
+        IllegalArgumentException error = assertThrows(
+                IllegalArgumentException.class,
+                () -> applicationService.getApplicationForChat(5L, 20L));
+
+        assertEquals(
+                "매칭이 완료된 신청만 채팅할 수 있습니다.",
+                error.getMessage());
+    }
+
+    @Test
+    @DisplayName("작성자가 새 신청을 수락해도 이전에 취소된 매칭의 신청은 매칭 취소됨 상태를 유지한다")
+    void acceptApplication_keepsCancelledApplicationStatus() {
+        TradePost post = createPost(1L, 10L);
+
+        TradeApplication cancelled = createApplication(1L, 1L, 20L, "cancelled");
+        TradeApplication selected = createApplication(2L, 1L, 21L, "pending");
+        TradeApplication pending = createApplication(3L, 1L, 22L, "pending");
+
+        when(postRepository.findById(1L)).thenReturn(Optional.of(post));
+        when(applicationRepository.findByPostIdOrderByCreatedAtDesc(1L))
+                .thenReturn(List.of(cancelled, selected, pending));
+
+        TradeApplication accepted = applicationService.acceptApplication(
+                1L, 2L, 10L);
+
+        assertEquals(2L, accepted.getId());
+        assertEquals("accepted", accepted.getStatus());
+        assertEquals("cancelled", cancelled.getStatus());
+        assertEquals("rejected", pending.getStatus());
+    }
 }

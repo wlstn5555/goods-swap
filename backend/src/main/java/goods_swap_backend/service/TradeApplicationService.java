@@ -184,16 +184,26 @@ public class TradeApplicationService {
                                 .orElseThrow(() -> new IllegalArgumentException(
                                                 "선택한 신청을 찾을 수 없습니다."));
 
-                if (!"pending".equals(selected.getStatus())) {
+                if (!TradeApplication.STATUS_PENDING.equals(
+                                selected.getStatus())) {
                         throw new IllegalArgumentException(
                                         "이미 처리된 신청입니다.");
                 }
 
                 for (TradeApplication application : applications) {
-                        application.setStatus(
-                                        application.getId().equals(applicationId)
-                                                        ? "accepted"
-                                                        : "rejected");
+                        if (application.getId().equals(applicationId)) {
+                                application.setStatus(
+                                                TradeApplication.STATUS_ACCEPTED);
+                                continue;
+                        }
+
+                        // 이전에 취소된 매칭의 신청은 '매칭 취소됨' 표시를 유지한다.
+                        if (TradeApplication.STATUS_CANCELLED.equals(
+                                        application.getStatus())) {
+                                continue;
+                        }
+
+                        application.setStatus(TradeApplication.STATUS_REJECTED);
                 }
 
                 return selected;
@@ -283,7 +293,12 @@ public class TradeApplicationService {
                                 .orElseThrow(() -> new IllegalArgumentException(
                                                 "게시글을 찾을 수 없습니다."));
 
-                if (!"accepted".equals(application.getStatus())) {
+                String status = application.getStatus();
+
+                // 채팅 화면은 매칭된(accepted) 신청과 함께, 취소된 매칭 안내를
+                // 보여 줄 수 있도록 취소된(cancelled) 신청도 열 수 있다.
+                if (!TradeApplication.STATUS_ACCEPTED.equals(status)
+                                && !TradeApplication.STATUS_CANCELLED.equals(status)) {
                         throw new IllegalArgumentException(
                                         "매칭이 완료된 신청만 채팅할 수 있습니다.");
                 }

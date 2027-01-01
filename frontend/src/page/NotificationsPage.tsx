@@ -255,6 +255,8 @@ function NotificationsPage() {
         return '🎉'
       case 'application_rejected':
         return '📌'
+      case 'match_cancelled':
+        return '💔'
       case 'new_message':
         return '💬'
       case 'new_jjim':

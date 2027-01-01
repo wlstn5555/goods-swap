@@ -763,16 +763,19 @@ function MyPage() {
                       className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold leading-none sm:px-3 sm:text-xs ${
                         application.status === 'accepted'
                           ? 'bg-green-100 text-green-700'
-                          : application.status === 'rejected'
+                          : application.status === 'rejected' ||
+                              application.status === 'cancelled'
                             ? 'bg-gray-100 text-gray-500'
                             : 'bg-[#FCE8EF] text-[#D66A94]'
                       }`}
                     >
                       {application.status === 'accepted'
                         ? '수락됨'
-                        : application.status === 'rejected'
-                          ? '거절됨'
-                          : '교환 신청'}
+                        : application.status === 'cancelled'
+                          ? '매칭 취소됨'
+                          : application.status === 'rejected'
+                            ? '거절됨'
+                            : '교환 신청'}
                     </span>
                     <span className="shrink-0 whitespace-nowrap text-[11px] text-gray-500 tabular-nums sm:text-xs">
                       {formatKstDate(application.date ?? application.createdAt ?? '')}

@@ -8,6 +8,16 @@ import java.time.LocalDateTime;
 @Table(name = "trade_applications")
 public class TradeApplication {
 
+    // 신청 상태 값
+    // pending: 글 작성자 선택 대기
+    // accepted: 교환 상대 확정
+    // rejected: 거절·마감
+    // cancelled: 매칭 후 1시간 경과로 글 작성자가 매칭을 취소함
+    public static final String STATUS_PENDING = "pending";
+    public static final String STATUS_ACCEPTED = "accepted";
+    public static final String STATUS_REJECTED = "rejected";
+    public static final String STATUS_CANCELLED = "cancelled";
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
