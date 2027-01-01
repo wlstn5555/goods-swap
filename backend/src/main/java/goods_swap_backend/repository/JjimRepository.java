@@ -19,4 +19,7 @@ public interface JjimRepository extends JpaRepository<Jjim, Long> {
 
     // 특정 게시글의 찜 개수
     long countByPostId(Long postId);
+
+    // 게시글 삭제 시 해당 게시글의 찜 삭제
+    void deleteByPostId(Long postId);
 }

@@ -24,6 +24,13 @@ public interface TradeApplicationRepository
     // 특정 게시글의 신청 개수
     long countByPostId(Long postId);
 
+    // 게시글 삭제 시 채팅 메시지 정리용: 해당 게시글 신청 id 목록
+    @Query("SELECT a.id FROM TradeApplication a WHERE a.postId = :postId")
+    List<Long> findIdsByPostId(@Param("postId") Long postId);
+
+    // 게시글 삭제 시 해당 게시글의 신청 전체 삭제
+    void deleteByPostId(Long postId);
+
     // 여러 게시글의 신청 건수를 한 번의 GROUP BY 조회로 집계한다. (목록 조회 N+1 방지)
     // 각 행은 [postId(Long), 신청 건수(Long)] 이다.
     // 기존 countByPostId(공개 count API)와 동일한 기준으로, 신청 상태(pending/accepted/rejected)와

@@ -16,4 +16,7 @@ public interface ReportRepository extends JpaRepository<Report, Long> {
 
     // 게시글의 신고 내역 (최신순)
     List<Report> findByPostIdOrderByCreatedAtDesc(Long postId);
+
+    // 게시글 삭제 시 해당 게시글의 신고 내역 삭제
+    void deleteByPostId(Long postId);
 }

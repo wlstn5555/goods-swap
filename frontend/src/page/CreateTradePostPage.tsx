@@ -1,5 +1,5 @@
 
-import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import {
   createTradePost,
@@ -9,6 +9,28 @@ import {
 import { getCurrentUser } from '../utils/authStorage'
 import { compressImageToDataUrl } from '../utils/imageCompress'
 import type { TradePost } from '../utils/tradePostStorage'
+
+const CATEGORY_KEYS = ['chiikawa', 'idol', 'kuji', 'anime']
+
+// 예전 한글 카테고리로 저장된 게시글도 수정 화면에서 영문 키로 정규화한다.
+const LEGACY_CATEGORY_MAP: Record<string, string> = {
+  치이카와: 'chiikawa',
+  아이돌: 'idol',
+  쿠지: 'kuji',
+  애니: 'anime',
+  애니메이션: 'anime',
+}
+
+function normalizeCategory(value?: string | null): string {
+  const raw = (value ?? '').trim()
+  if (!raw) return 'chiikawa'
+
+  const lower = raw.toLowerCase()
+
+  if (CATEGORY_KEYS.includes(lower)) return lower
+
+  return LEGACY_CATEGORY_MAP[raw] ?? LEGACY_CATEGORY_MAP[lower] ?? 'chiikawa'
+}
 
 function CreateTradePostPage() {
   const navigate = useNavigate()
@@ -28,6 +50,18 @@ function CreateTradePostPage() {
   const [images, setImages] = useState<string[]>([])
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isLoading, setIsLoading] = useState(isEditMode)
+  const [errorMessage, setErrorMessage] = useState('')
+  const [statusMessage, setStatusMessage] = useState('')
+  const [loadFailed, setLoadFailed] = useState(false)
+  const redirectTimerRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (redirectTimerRef.current !== null) {
+        window.clearTimeout(redirectTimerRef.current)
+      }
+    }
+  }, [])
 
   // 수정 모드일 때 기존 게시글 불러오기
   useEffect(() => {
@@ -36,30 +70,30 @@ function CreateTradePostPage() {
     const currentUser = getCurrentUser()
 
     if (!currentUser) {
-      alert('로그인이 필요합니다.')
       navigate('/login')
       return
     }
 
-    if (!Number.isInteger(parsedPostId) || parsedPostId <= 0) {
-      alert('잘못된 게시글 주소입니다.')
-      navigate('/')
-      return
-    }
-
     const loadPost = async () => {
+      if (!Number.isInteger(parsedPostId) || parsedPostId <= 0) {
+        setErrorMessage('잘못된 게시글 주소예요. 홈에서 다시 들어와 주세요.')
+        setLoadFailed(true)
+        setIsLoading(false)
+        return
+      }
+
       try {
         const post = await fetchTradePost(parsedPostId)
 
         // 본인이 작성한 게시글인지 확인
         if (Number(post.userId) !== Number(currentUser.id)) {
-          alert('본인이 작성한 게시글만 수정할 수 있습니다.')
-          navigate('/')
+          setErrorMessage('본인이 작성한 게시글만 수정할 수 있어요.')
+          setLoadFailed(true)
           return
         }
 
         setTitle(post.title)
-        setCategory(post.category)
+        setCategory(normalizeCategory(post.category))
         setCondition(post.condition)
         setWanted(post.wanted)
         setDescription(post.description)
@@ -68,12 +102,12 @@ function CreateTradePostPage() {
         setLocation(post.location || '')
         setImages(post.images || [])
       } catch (error) {
-        alert(
+        setErrorMessage(
           error instanceof Error
             ? error.message
-            : '게시글을 불러오지 못했습니다.',
+            : '게시글을 불러오지 못했어요.',
         )
-        navigate('/')
+        setLoadFailed(true)
       } finally {
         setIsLoading(false)
       }
@@ -87,8 +121,11 @@ function CreateTradePostPage() {
   ) => {
     const files = Array.from(e.target.files ?? [])
 
+    setErrorMessage('')
+    setStatusMessage('')
+
     if (images.length + files.length > 3) {
-      alert('사진은 최대 3장까지 등록할 수 있어요.')
+      setErrorMessage('사진은 최대 3장까지 등록할 수 있어요.')
       e.target.value = ''
       return
     }
@@ -100,7 +137,7 @@ function CreateTradePostPage() {
 
       setImages((prev) => [...prev, ...newImages])
     } catch {
-      alert('이미지를 불러오지 못했어요.')
+      setErrorMessage('이미지를 불러오지 못했어요. 다른 사진으로 다시 시도해 주세요.')
     }
 
     e.target.value = ''
@@ -115,26 +152,28 @@ function CreateTradePostPage() {
 
     if (isSubmitting) return
 
+    setErrorMessage('')
+    setStatusMessage('')
+
     const currentUser = getCurrentUser()
 
     if (!currentUser) {
-      alert('로그인 후 이용할 수 있어요.')
       navigate('/login')
       return
     }
 
     if (images.length === 0) {
-      alert('교환할 굿즈 사진을 한 장 이상 등록해 주세요.')
+      setErrorMessage('교환할 굿즈 사진을 한 장 이상 등록해 주세요.')
       return
     }
 
     if (!title.trim() || !wanted.trim()) {
-      alert('굿즈 이름과 원하는 교환 굿즈를 입력해 주세요.')
+      setErrorMessage('굿즈 이름과 원하는 교환 굿즈를 입력해 주세요.')
       return
     }
 
     if (tradeMethod !== 'delivery' && !location.trim()) {
-      alert('직거래 희망 지역을 입력해 주세요.')
+      setErrorMessage('직거래 희망 지역을 입력해 주세요.')
       return
     }
 
@@ -159,20 +198,23 @@ function CreateTradePostPage() {
 
       if (isEditMode) {
         await updateTradePost(parsedPostId, postData)
-        alert('게시글이 수정됐어요!')
-        navigate(`/product/${parsedPostId}`)
+        setStatusMessage('게시글이 수정됐어요! 상세 페이지로 이동할게요.')
+        redirectTimerRef.current = window.setTimeout(() => {
+          navigate(`/product/${parsedPostId}`)
+        }, 700)
       } else {
         await createTradePost(postData)
-        alert('교환 게시글이 등록됐어요!')
-        navigate('/')
+        setStatusMessage('교환 게시글이 등록됐어요! 홈으로 이동할게요.')
+        redirectTimerRef.current = window.setTimeout(() => {
+          navigate('/')
+        }, 700)
       }
     } catch (error) {
-      alert(
+      setErrorMessage(
         error instanceof Error
           ? error.message
           : '저장에 실패했어요. 사진 용량을 줄이고 다시 시도해 주세요.',
       )
-    } finally {
       setIsSubmitting(false)
     }
   }
@@ -181,6 +223,30 @@ function CreateTradePostPage() {
     return (
       <div className="flex min-h-[60vh] items-center justify-center text-gray-500">
         게시글 정보를 불러오는 중...
+      </div>
+    )
+  }
+
+  if (loadFailed) {
+    return (
+      <div className="min-h-screen bg-white px-4 py-20 text-center text-[#1C1A1E]">
+        <p className="text-5xl">🔎</p>
+        <h1 className="mt-5 text-xl font-bold">
+          게시글을 수정할 수 없어요.
+        </h1>
+        <p
+          role="alert"
+          className="mx-auto mt-4 max-w-md rounded-2xl border border-red-100 bg-red-50 px-4 py-3 text-sm font-semibold leading-6 text-red-500"
+        >
+          {errorMessage || '게시글을 불러오지 못했어요.'}
+        </p>
+        <button
+          type="button"
+          onClick={() => navigate('/')}
+          className="mt-6 rounded-full bg-[#D66A94] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#C25C86]"
+        >
+          홈으로 돌아가기
+        </button>
       </div>
     )
   }
@@ -203,6 +269,24 @@ function CreateTradePostPage() {
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-6">
+          {errorMessage && (
+            <p
+              role="alert"
+              className="rounded-2xl border border-red-100 bg-red-50 px-4 py-3 text-sm font-semibold leading-6 text-red-500"
+            >
+              {errorMessage}
+            </p>
+          )}
+
+          {statusMessage && (
+            <p
+              role="status"
+              className="rounded-2xl border border-[#F3DCE6] bg-[#FDF4F8] px-4 py-3 text-sm font-semibold leading-6 text-[#D66A94]"
+            >
+              {statusMessage}
+            </p>
+          )}
+
           <section className="rounded-3xl border border-gray-100 bg-white p-6 shadow-sm">
             <h2 className="mb-2 text-lg font-bold text-[#1C1A1E]">
               굿즈 사진
@@ -410,6 +494,18 @@ function CreateTradePostPage() {
               className="w-full resize-none rounded-2xl border border-gray-200 bg-white px-4 py-3 text-[#1C1A1E] outline-none placeholder:text-gray-400 focus:border-[#D66A94]"
             />
           </section>
+
+          {errorMessage && (
+            <p className="rounded-2xl border border-red-100 bg-red-50 px-4 py-3 text-center text-xs font-semibold leading-5 text-red-500">
+              {errorMessage}
+            </p>
+          )}
+
+          {statusMessage && (
+            <p className="rounded-2xl border border-[#F3DCE6] bg-[#FDF4F8] px-4 py-3 text-center text-xs font-semibold leading-5 text-[#D66A94]">
+              {statusMessage}
+            </p>
+          )}
 
           <button
             type="submit"

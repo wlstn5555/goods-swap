@@ -3,15 +3,20 @@ package goods_swap_backend.service;
 import goods_swap_backend.entity.TradeMatch;
 import goods_swap_backend.entity.TradePost;
 import goods_swap_backend.entity.User;
+import goods_swap_backend.repository.ChatMessageRepository;
+import goods_swap_backend.repository.JjimRepository;
+import goods_swap_backend.repository.ReportRepository;
 import goods_swap_backend.repository.TradeApplicationRepository;
 import goods_swap_backend.repository.TradeMatchRepository;
 import goods_swap_backend.repository.TradePostRepository;
+import goods_swap_backend.repository.TradeReviewRepository;
 import goods_swap_backend.repository.UserRepository;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -21,10 +26,12 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -48,6 +55,18 @@ class TradePostServiceTest {
     @Mock
     private TradeApplicationRepository applicationRepository;
 
+    @Mock
+    private TradeReviewRepository tradeReviewRepository;
+
+    @Mock
+    private ChatMessageRepository chatMessageRepository;
+
+    @Mock
+    private JjimRepository jjimRepository;
+
+    @Mock
+    private ReportRepository reportRepository;
+
     private TradePostService tradePostService;
 
     @BeforeEach
@@ -64,7 +83,13 @@ class TradePostServiceTest {
                 keywordAlertService,
                 tradeCompletionService,
                 tradeApplicationCountService,
-                authorProfileSyncService);
+                authorProfileSyncService,
+                applicationRepository,
+                matchRepository,
+                tradeReviewRepository,
+                chatMessageRepository,
+                jjimRepository,
+                reportRepository);
     }
 
     private TradePost createPost(Long postId, String status) {
@@ -315,5 +340,108 @@ class TradePostServiceTest {
         tradePostService.deletePost(2L, 10L);
 
         verify(tradePostRepository).delete(completed);
+    }
+
+    @Test
+    @DisplayName("게시글을 삭제하면 신청·채팅·후기·매칭·찜·신고를 순서대로 정리한 뒤 게시글을 삭제한다")
+    void deletePost_deletesRelatedDataInOrder() {
+        TradePost post = createPost(7L, "active");
+
+        when(tradePostRepository.findById(7L)).thenReturn(Optional.of(post));
+        when(applicationRepository.findIdsByPostId(7L))
+                .thenReturn(List.of(101L, 102L));
+
+        tradePostService.deletePost(7L, 10L);
+
+        InOrder order = inOrder(
+                applicationRepository,
+                chatMessageRepository,
+                tradeReviewRepository,
+                matchRepository,
+                jjimRepository,
+                reportRepository,
+                tradePostRepository);
+
+        order.verify(applicationRepository).findIdsByPostId(7L);
+        order.verify(chatMessageRepository)
+                .deleteByApplicationIdIn(List.of(101L, 102L));
+        order.verify(tradeReviewRepository).deleteByPostId(7L);
+        order.verify(matchRepository).deleteByPostId(7L);
+        order.verify(applicationRepository).deleteByPostId(7L);
+        order.verify(jjimRepository).deleteByPostId(7L);
+        order.verify(reportRepository).deleteByPostId(7L);
+        order.verify(tradePostRepository).delete(post);
+    }
+
+    @Test
+    @DisplayName("신청이 없는 게시글을 삭제하면 채팅 메시지 삭제는 호출하지 않는다")
+    void deletePost_skipsChatMessagesWhenNoApplications() {
+        TradePost post = createPost(8L, "active");
+
+        when(tradePostRepository.findById(8L)).thenReturn(Optional.of(post));
+        when(applicationRepository.findIdsByPostId(8L)).thenReturn(List.of());
+
+        tradePostService.deletePost(8L, 10L);
+
+        verify(chatMessageRepository, never()).deleteByApplicationIdIn(anyList());
+        verify(tradeReviewRepository).deleteByPostId(8L);
+        verify(matchRepository).deleteByPostId(8L);
+        verify(applicationRepository).deleteByPostId(8L);
+        verify(jjimRepository).deleteByPostId(8L);
+        verify(reportRepository).deleteByPostId(8L);
+        verify(tradePostRepository).delete(post);
+    }
+
+    @Test
+    @DisplayName("작성자가 아닌 사용자는 게시글을 삭제할 수 없고 연관 데이터도 지우지 않는다")
+    void deletePost_rejectsNonAuthor() {
+        TradePost post = createPost(7L, "active");
+
+        when(tradePostRepository.findById(7L)).thenReturn(Optional.of(post));
+
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> tradePostService.deletePost(7L, 99L));
+
+        assertEquals(TradePostService.FORBIDDEN_DELETE_MESSAGE, exception.getMessage());
+        verify(tradePostRepository, never()).delete(any(TradePost.class));
+        verify(applicationRepository, never()).findIdsByPostId(anyLong());
+        verify(chatMessageRepository, never()).deleteByApplicationIdIn(anyList());
+        verify(tradeReviewRepository, never()).deleteByPostId(anyLong());
+        verify(matchRepository, never()).deleteByPostId(anyLong());
+        verify(applicationRepository, never()).deleteByPostId(anyLong());
+        verify(jjimRepository, never()).deleteByPostId(anyLong());
+        verify(reportRepository, never()).deleteByPostId(anyLong());
+    }
+
+    @Test
+    @DisplayName("없는 게시글을 삭제하려 하면 찾을 수 없음 예외가 난다")
+    void deletePost_throwsWhenPostMissing() {
+        when(tradePostRepository.findById(404L)).thenReturn(Optional.empty());
+
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> tradePostService.deletePost(404L, 10L));
+
+        assertEquals(TradePostService.NOT_FOUND_POST_MESSAGE, exception.getMessage());
+        verify(tradePostRepository, never()).delete(any(TradePost.class));
+    }
+
+    @Test
+    @DisplayName("작성자가 아니면 게시글을 수정할 수 없다")
+    void updatePost_rejectsNonAuthor() {
+        TradePost post = createPost(7L, "active");
+
+        when(tradePostRepository.findById(7L)).thenReturn(Optional.of(post));
+
+        TradePost updated = createPost(7L, "active");
+        updated.setTitle("바뀐 제목");
+
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> tradePostService.updatePost(7L, 99L, updated));
+
+        assertEquals(TradePostService.FORBIDDEN_UPDATE_MESSAGE, exception.getMessage());
+        verify(tradePostRepository, never()).save(any(TradePost.class));
     }
 }

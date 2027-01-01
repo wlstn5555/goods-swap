@@ -102,6 +102,10 @@ function ProductDetailPage() {
   const [post, setPost] = useState<TradePost | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [isDeleting, setIsDeleting] = useState(false)
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
+  const [deleteError, setDeleteError] = useState('')
+  const [deleteSuccess, setDeleteSuccess] = useState(false)
+  const deleteRedirectTimerRef = useRef<number | null>(null)
 
   const [showApplyMessage, setShowApplyMessage] = useState(false)
   const [applyMessage, setApplyMessage] = useState('')
@@ -165,6 +169,10 @@ function ProductDetailPage() {
     return () => {
       if (shareToastTimerRef.current !== null) {
         window.clearTimeout(shareToastTimerRef.current)
+      }
+
+      if (deleteRedirectTimerRef.current !== null) {
+        window.clearTimeout(deleteRedirectTimerRef.current)
       }
     }
   }, [])
@@ -333,30 +341,27 @@ function ProductDetailPage() {
     }
   }
 
-  // 내 게시글 삭제
+  // 내 게시글 삭제 (카드 안 인라인 2단계 확인 후 실행)
   const handleDelete = async () => {
     if (!isMyPost || isDeleting) return
 
-    const confirmed = window.confirm(
-      '정말 이 게시글을 삭제하시겠어요?\n삭제한 게시글은 복구할 수 없습니다.',
-    )
-
-    if (!confirmed) return
+    setDeleteError('')
 
     try {
       setIsDeleting(true)
 
       await deleteTradePost(post.id)
 
-      alert('게시글이 삭제됐어요.')
-      navigate('/')
+      setDeleteSuccess(true)
+      deleteRedirectTimerRef.current = window.setTimeout(() => {
+        navigate('/')
+      }, 800)
     } catch (error) {
-      alert(
+      setDeleteError(
         error instanceof Error
           ? error.message
           : '게시글 삭제에 실패했습니다.',
       )
-    } finally {
       setIsDeleting(false)
     }
   }
@@ -796,24 +801,79 @@ const removeApplicationImage = (index: number) => {
 
               {/* 내 게시글에만 수정·삭제 버튼 표시 */}
               {isMyPost && (
-                <div className="mt-5 flex gap-3">
-                  <button
-                    type="button"
-                    onClick={() => navigate(`/edit/${post.id}`)}
-                    className="flex-1 rounded-full border border-[#E9C6D5] py-3 text-sm font-bold text-[#D66A94] transition hover:bg-[#FDF4F8]"
-                  >
-                    게시글 수정
-                  </button>
+                showDeleteConfirm ? (
+                  <div className="mt-5 rounded-2xl border border-[#F3DCE6] bg-[#FDF4F8] p-4">
+                    <p className="text-sm font-bold text-[#1C1A1E]">
+                      정말 이 게시글을 삭제할까요?
+                    </p>
+                    <p className="mt-1 text-xs leading-5 text-gray-500">
+                      삭제한 게시글은 복구할 수 없어요.
+                    </p>
 
-                  <button
-                    type="button"
-                    onClick={handleDelete}
-                    disabled={isDeleting}
-                    className="flex-1 rounded-xl bg-gray-100 py-3 text-sm font-bold text-gray-500 transition hover:bg-gray-200 disabled:opacity-50"
-                  >
-                    {isDeleting ? '삭제 중...' : '게시글 삭제'}
-                  </button>
-                </div>
+                    {deleteError && (
+                      <p
+                        role="alert"
+                        className="mt-3 rounded-2xl border border-red-100 bg-red-50 px-4 py-3 text-xs font-semibold leading-5 text-red-500"
+                      >
+                        {deleteError}
+                      </p>
+                    )}
+
+                    {deleteSuccess ? (
+                      <p
+                        role="status"
+                        className="mt-3 rounded-2xl border border-[#F3DCE6] bg-white px-4 py-3 text-xs font-semibold leading-5 text-[#D66A94]"
+                      >
+                        게시글이 삭제됐어요! 홈으로 이동할게요.
+                      </p>
+                    ) : (
+                      <div className="mt-3 flex gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowDeleteConfirm(false)
+                            setDeleteError('')
+                          }}
+                          disabled={isDeleting}
+                          className="flex-1 rounded-full border border-gray-200 bg-white py-2.5 text-sm font-semibold text-gray-600 transition hover:bg-[#FAF9FB] disabled:opacity-50"
+                        >
+                          취소
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={handleDelete}
+                          disabled={isDeleting}
+                          className="flex-1 rounded-full bg-[#D66A94] py-2.5 text-sm font-bold text-white transition hover:bg-[#C25C86] disabled:cursor-not-allowed disabled:bg-gray-300"
+                        >
+                          {isDeleting ? '삭제 중...' : '네, 삭제할게요'}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="mt-5 flex gap-3">
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/edit/${post.id}`)}
+                      className="flex-1 rounded-full border border-[#E9C6D5] py-3 text-sm font-bold text-[#D66A94] transition hover:bg-[#FDF4F8]"
+                    >
+                      게시글 수정
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDeleteError('')
+                        setDeleteSuccess(false)
+                        setShowDeleteConfirm(true)
+                      }}
+                      className="flex-1 rounded-xl bg-gray-100 py-3 text-sm font-bold text-gray-500 transition hover:bg-gray-200"
+                    >
+                      게시글 삭제
+                    </button>
+                  </div>
+                )
               )}
             </div>
           </div>
