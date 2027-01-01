@@ -6,6 +6,7 @@ export type NotificationType =
   | 'new_application'
   | 'application_accepted'
   | 'application_rejected'
+  | 'match_cancelled'
   | 'new_message'
   | 'new_jjim'
 

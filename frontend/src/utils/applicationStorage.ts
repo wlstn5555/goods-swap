@@ -5,6 +5,7 @@ export type ApplicationStatus =
   | 'pending'
   | 'accepted'
   | 'rejected'
+  | 'cancelled'
 
 export type TradeApplication = {
   id: number

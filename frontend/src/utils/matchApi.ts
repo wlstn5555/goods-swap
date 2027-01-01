@@ -101,3 +101,31 @@ export async function fetchMatchByPost(
 
   return response.json()
 }
+
+// 매칭 취소 (글 작성자 전용, 매칭 시각으로부터 1시간 경과 후)
+// 성공하면 status가 'cancelled'로 바뀐 매칭을 돌려준다.
+export async function cancelMatchApi(matchId: number): Promise<TradeMatch> {
+  const token = getToken()
+
+  const response = await fetch(`${API_URL}/${matchId}/cancel`, {
+    method: 'PUT',
+    headers: {
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+  })
+
+  if (!response.ok) {
+    let message = '매칭 취소에 실패했습니다.'
+
+    try {
+      const data = await response.json()
+      message = data.message || message
+    } catch {
+      // 일반 문자열 응답 처리
+    }
+
+    throw new Error(message)
+  }
+
+  return response.json()
+}

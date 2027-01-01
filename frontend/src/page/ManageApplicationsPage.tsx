@@ -152,7 +152,9 @@ function ManageApplicationsPage() {
     const loadMatch = async () => {
       try {
         const data = await fetchMatchByPost(numericPostId)
-        setMatched(data ?? undefined)
+
+        // 취소된 매칭은 다른 신청자를 다시 선택할 수 있도록 매칭 없음으로 처리한다.
+        setMatched(data && data.status !== 'cancelled' ? data : undefined)
       } catch (error) {
         console.error('매칭 정보 조회 실패:', error)
       }
@@ -184,7 +186,11 @@ function ManageApplicationsPage() {
       (application) => application.id === selectedId,
     )
 
-    if (!targetApplication || targetApplication.status === 'rejected') {
+    if (
+      !targetApplication ||
+      (targetApplication.status &&
+        targetApplication.status !== 'pending')
+    ) {
       alert('선택할 수 없는 신청입니다.')
       return
     }
@@ -205,6 +211,11 @@ function ManageApplicationsPage() {
 
       applications.forEach((application) => {
         if (typeof application.userId !== 'number') {
+          return
+        }
+
+        // 이전에 취소된 매칭의 신청에는 마감 알림을 다시 보내지 않는다.
+        if (application.status === 'cancelled') {
           return
         }
 
@@ -411,7 +422,9 @@ function ManageApplicationsPage() {
               {applications.map((application) => {
                 const isAccepted = application.status === 'accepted'
                 const isRejected = application.status === 'rejected'
-                const isPending = !isAccepted && !isRejected
+                const isCancelled = application.status === 'cancelled'
+                const isPending =
+                  !isAccepted && !isRejected && !isCancelled
 
                 return (
                   <div
@@ -419,7 +432,7 @@ function ManageApplicationsPage() {
                     className={`w-full rounded-3xl border-2 bg-white transition ${
                       isAccepted
                         ? 'border-green-300'
-                        : isRejected
+                        : isRejected || isCancelled
                           ? 'border-transparent opacity-60'
                           : selectedId === application.id
                             ? 'border-[#D66A94] shadow-md'
@@ -450,18 +463,22 @@ function ManageApplicationsPage() {
                                 ? 'bg-green-100 text-green-700'
                                 : isRejected
                                   ? 'bg-red-50 text-red-500'
-                                  : selectedId === application.id
-                                    ? 'bg-[#FCE8EF] text-[#D66A94]'
-                                    : 'bg-gray-100 text-gray-400'
+                                  : isCancelled
+                                    ? 'bg-gray-100 text-gray-500'
+                                    : selectedId === application.id
+                                      ? 'bg-[#FCE8EF] text-[#D66A94]'
+                                      : 'bg-gray-100 text-gray-400'
                             }`}
                           >
                             {isAccepted
                               ? '교환 상대 확정'
                               : isRejected
                                 ? '거절됨'
-                                : selectedId === application.id
-                                  ? '선택됨'
-                                  : '선택하기'}
+                                : isCancelled
+                                  ? '매칭 취소됨'
+                                  : selectedId === application.id
+                                    ? '선택됨'
+                                    : '선택하기'}
                           </span>
                         </div>
 

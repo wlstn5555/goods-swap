@@ -68,6 +68,8 @@ public class TradeMatchController {
             case "게시글을 찾을 수 없습니다.":
             case "매칭된 신청을 찾을 수 없습니다.":
                 return HttpStatus.NOT_FOUND;
+            case "게시글 작성자만 매칭을 확정할 수 있습니다.":
+            case "게시글 작성자만 매칭을 취소할 수 있습니다.":
             case "매칭된 거래 당사자만 운송장 정보를 입력할 수 있습니다.":
             case "매칭된 거래 당사자만 거래 완료 처리할 수 있습니다.":
             case "매칭된 거래 당사자만 매칭 정보를 조회할 수 있습니다.":
@@ -77,7 +79,7 @@ public class TradeMatchController {
         }
     }
 
-    private String errorMessage(IllegalArgumentException e) {
+    private String errorMessage(Exception e) {
         return e.getMessage() != null
                 ? e.getMessage()
                 : "매칭 처리에 실패했습니다.";
@@ -222,6 +224,35 @@ public class TradeMatchController {
         } catch (IllegalArgumentException e) {
             return ResponseEntity.status(resolveStatus(e.getMessage()))
                     .body(Map.of("message", errorMessage(e)));
+
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(Map.of("message", errorMessage(e)));
+        }
+    }
+
+    // 매칭 취소 (글 작성자 전용, 매칭 시각으로부터 1시간 경과 후)
+    @PutMapping("/{matchId}/cancel")
+    public ResponseEntity<?> cancelMatch(
+            @PathVariable Long matchId,
+            @RequestHeader(value = "Authorization", required = false) String authorization) {
+
+        try {
+            User user = getLoggedInUser(authorization);
+
+            TradeMatch match = matchService.cancelMatch(
+                    matchId,
+                    user.getId());
+
+            return ResponseEntity.ok(match);
+
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(resolveStatus(e.getMessage()))
+                    .body(Map.of("message", errorMessage(e)));
+
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(Map.of("message", errorMessage(e)));
         }
     }
 
@@ -242,6 +273,10 @@ public class TradeMatchController {
 
         } catch (IllegalArgumentException e) {
             return ResponseEntity.status(resolveStatus(e.getMessage()))
+                    .body(Map.of("message", errorMessage(e)));
+
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
                     .body(Map.of("message", errorMessage(e)));
         }
     }
