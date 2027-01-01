@@ -13,6 +13,7 @@ import type { TradePost } from '../utils/tradePostStorage'
 
 import { getCurrentUser } from '../utils/authStorage'
 import { sanitizeOpenChatUrl } from '../utils/openChatUrl'
+import { formatKstDateTime } from '../utils/dateFormat'
 
 import {
   completeMatchApi,
@@ -66,6 +67,9 @@ function ChatPage() {
   const [dealPanelOpen, setDealPanelOpen] = useState(true)
 
   const [isCompleting, setIsCompleting] = useState(false)
+  const [completeConfirmOpen, setCompleteConfirmOpen] = useState(false)
+  const [completeMessage, setCompleteMessage] = useState('')
+  const [completeError, setCompleteError] = useState('')
 
   const [reviewStatus, setReviewStatus] = useState<{
     matchId: number
@@ -75,6 +79,8 @@ function ChatPage() {
   const [reviewRating, setReviewRating] = useState(0)
   const [reviewContent, setReviewContent] = useState('')
   const [isSubmittingReview, setIsSubmittingReview] = useState(false)
+  const [reviewMessage, setReviewMessage] = useState('')
+  const [reviewError, setReviewError] = useState('')
 
   const isOwner =
     !!currentUser &&
@@ -237,30 +243,88 @@ function ChatPage() {
     }
   }, [matchId, isCompleted, currentUserId])
 
+  // 상대방이 교환 완료를 누르면 자동으로 완료 카드·후기 버튼이 뜨도록
+  // 10초 간격 폴링 + 탭 focus/visibilitychange 시 즉시 재조회 (완료되면 즉시 중단)
+  useEffect(() => {
+    if (!currentUserId || matchId === undefined || isCompleted) return
+
+    let cancelled = false
+    let isFetching = false
+
+    const refreshMatch = async () => {
+      if (cancelled || isFetching) return
+
+      isFetching = true
+
+      try {
+        const latest = await fetchMatchByApplication(applicationId)
+
+        if (
+          cancelled ||
+          !latest ||
+          Number(latest.applicationId) !== applicationId
+        ) {
+          return
+        }
+
+        if (latest.status === 'completed') {
+          setCompleteConfirmOpen(false)
+          setCompleteMessage('')
+        }
+
+        setMatch((previous) =>
+          previous ? { ...previous, ...latest } : previous,
+        )
+      } catch (error) {
+        console.error('매칭 상태 재조회 실패:', error)
+      } finally {
+        isFetching = false
+      }
+    }
+
+    const intervalId = window.setInterval(refreshMatch, 10000)
+
+    const handleFocus = () => {
+      refreshMatch()
+    }
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        refreshMatch()
+      }
+    }
+
+    window.addEventListener('focus', handleFocus)
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+
+    return () => {
+      cancelled = true
+      window.clearInterval(intervalId)
+      window.removeEventListener('focus', handleFocus)
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+    }
+  }, [applicationId, currentUserId, matchId, isCompleted])
+
   // 교환 완료 처리 (한쪽이 먼저 누르면 완료 대기, 양쪽 모두 누르면 거래 완료)
   const handleCompleteMatch = async () => {
     if (!match || isCompleting || isCompleted || myCompleted) return
 
-    const confirmed = window.confirm(
-      '교환 완료를 누르시겠어요?\n양쪽 모두 교환 완료를 누르면 거래가 완료되고 한 줄 후기를 작성할 수 있어요.',
-    )
-
-    if (!confirmed) return
-
     try {
       setIsCompleting(true)
+      setCompleteError('')
 
       const updated = await completeMatchApi(match.id)
       setMatch((previous) =>
         previous ? { ...previous, ...updated } : previous,
       )
-      alert(
+      setCompleteConfirmOpen(false)
+      setCompleteMessage(
         updated.status === 'completed'
           ? '거래가 완료됐어요! 🎉 이제 한 줄 후기를 작성할 수 있어요.'
           : '교환 완료를 눌렀어요! 상대방이 누르면 거래가 완료돼요. ⏳',
       )
     } catch (error) {
-      alert(
+      setCompleteError(
         error instanceof Error
           ? error.message
           : '교환 완료 처리에 실패했어요. 다시 시도해 주세요.',
@@ -272,13 +336,9 @@ function ChatPage() {
 
   // 후기 작성 모달 열기
   const handleOpenReviewModal = () => {
-    if (!isCompleted) {
-      alert('거래가 완료된 후에 후기를 작성할 수 있어요.')
-      return
-    }
+    if (!isCompleted || myReview) return
 
-    if (myReview) return
-
+    setReviewError('')
     setReviewRating(0)
     setReviewContent('')
     setReviewModalOpen(true)
@@ -289,17 +349,18 @@ function ChatPage() {
     if (!match || isSubmittingReview) return
 
     if (reviewRating < 1 || reviewRating > 5) {
-      alert('별점을 1점에서 5점 사이로 선택해 주세요.')
+      setReviewError('별점을 1점에서 5점 사이로 선택해 주세요.')
       return
     }
 
     if (!reviewContent.trim()) {
-      alert('후기 내용을 입력해 주세요.')
+      setReviewError('후기 내용을 입력해 주세요.')
       return
     }
 
     try {
       setIsSubmittingReview(true)
+      setReviewError('')
 
       const review = await submitReviewApi(match.id, {
         rating: reviewRating,
@@ -308,9 +369,9 @@ function ChatPage() {
 
       setReviewStatus({ matchId: match.id, review })
       setReviewModalOpen(false)
-      alert('교환 후기가 등록됐어요. 감사합니다! 💌')
+      setReviewMessage('교환 후기가 등록됐어요. 감사합니다! 💌')
     } catch (error) {
-      alert(
+      setReviewError(
         error instanceof Error
           ? error.message
           : '후기 등록에 실패했어요. 다시 시도해 주세요.',
@@ -318,24 +379,6 @@ function ChatPage() {
     } finally {
       setIsSubmittingReview(false)
     }
-  }
-
-  const formatDateTime = (date?: string | null) => {
-    if (!date) return ''
-
-    const parsed = new Date(date)
-
-    if (Number.isNaN(parsed.getTime())) {
-      return date
-    }
-
-    return parsed.toLocaleString('ko-KR', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    })
   }
 
   if (!currentUser) return null
@@ -432,7 +475,7 @@ function ChatPage() {
 
           <p className="mt-3 text-right text-xs text-gray-400">
             신청일:{' '}
-            {formatDateTime(
+            {formatKstDateTime(
               matchedApplication.date ?? matchedApplication.createdAt,
             )}
           </p>
@@ -559,13 +602,27 @@ function ChatPage() {
               <div className="rounded-2xl border border-gray-100 bg-[#FAF9FB] p-4">
                 <p className="text-xs leading-5 text-gray-600">
                   오픈채팅에서 배송 방법과 택배 인증 사진을 편하게 주고받은 뒤,
-                  서로 물건을 받으면 아래{' '}
-                  <strong className="font-bold text-[#D66A94]">
-                    교환 완료
-                  </strong>
-                  를 눌러 주세요!
+                  서로 물건을 받으면 아래 ‘교환 완료’ 버튼을 눌러 주세요.
                 </p>
               </div>
+
+              {completeError && (
+                <p
+                  role="alert"
+                  className="rounded-2xl border border-red-100 bg-red-50 px-4 py-3 text-xs font-semibold leading-5 text-red-500"
+                >
+                  {completeError}
+                </p>
+              )}
+
+              {completeMessage && (isCompleted || !myCompleted) && (
+                <p
+                  role="status"
+                  className="rounded-2xl border border-[#F3DCE6] bg-[#FDF4F8] px-4 py-3 text-xs font-semibold leading-5 text-[#B8507A]"
+                >
+                  {completeMessage}
+                </p>
+              )}
 
               {isCompleted ? (
                 <div className="rounded-2xl bg-purple-50 p-4">
@@ -576,7 +633,7 @@ function ChatPage() {
                       </p>
                       {match?.completedAt && (
                         <p className="mt-1 text-xs text-gray-400">
-                          완료 시각: {formatDateTime(match.completedAt)}
+                          완료 시각: {formatKstDateTime(match.completedAt)}
                         </p>
                       )}
                     </div>
@@ -590,6 +647,15 @@ function ChatPage() {
                       </Link>
                     )}
                   </div>
+
+                  {reviewMessage && (
+                    <p
+                      role="status"
+                      className="mt-3 rounded-xl border border-[#E9C6D5] bg-white px-4 py-3 text-xs font-semibold leading-5 text-[#B8507A]"
+                    >
+                      {reviewMessage}
+                    </p>
+                  )}
 
                   <div className="mt-4 rounded-xl border border-gray-100 bg-white p-4">
                     {myReview ? (
@@ -653,14 +719,49 @@ function ChatPage() {
                       : '양쪽 모두 교환 완료를 누르면 거래가 완료되고 서로 한 줄 후기를 남길 수 있어요.'}
                   </p>
 
-                  <button
-                    type="button"
-                    onClick={handleCompleteMatch}
-                    disabled={isCompleting}
-                    className="mt-3 w-full rounded-full bg-[#D66A94] py-3 text-sm font-bold text-white transition hover:bg-[#C25C86] disabled:cursor-not-allowed disabled:bg-gray-300"
-                  >
-                    {isCompleting ? '처리 중...' : '교환 완료'}
-                  </button>
+                  {completeConfirmOpen ? (
+                    <div className="mt-3 rounded-xl border border-[#F3DCE6] bg-white p-4">
+                      <p className="text-sm font-bold text-[#1C1A1E]">
+                        교환 완료를 누르시겠어요?
+                      </p>
+                      <p className="mt-1 text-xs leading-5 text-gray-500">
+                        양쪽 모두 누르면 거래가 완료돼요.
+                      </p>
+
+                      <div className="mt-3 flex gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setCompleteConfirmOpen(false)}
+                          disabled={isCompleting}
+                          className="flex-1 rounded-full border border-gray-200 bg-white py-2.5 text-sm font-semibold text-gray-600 transition hover:bg-[#FAF9FB] disabled:opacity-50"
+                        >
+                          취소
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={handleCompleteMatch}
+                          disabled={isCompleting}
+                          className="flex-1 rounded-full bg-[#D66A94] py-2.5 text-sm font-bold text-white transition hover:bg-[#C25C86] disabled:cursor-not-allowed disabled:bg-gray-300"
+                        >
+                          {isCompleting ? '처리 중...' : '네, 완료할게요'}
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCompleteError('')
+                        setCompleteMessage('')
+                        setCompleteConfirmOpen(true)
+                      }}
+                      disabled={isCompleting}
+                      className="mt-3 w-full rounded-full bg-[#D66A94] py-3 text-sm font-bold text-white transition hover:bg-[#C25C86] disabled:cursor-not-allowed disabled:bg-gray-300"
+                    >
+                      {isCompleting ? '처리 중...' : '교환 완료'}
+                    </button>
+                  )}
                 </div>
               )}
             </div>
@@ -699,7 +800,10 @@ function ChatPage() {
                 <button
                   key={score}
                   type="button"
-                  onClick={() => setReviewRating(score)}
+                  onClick={() => {
+                    setReviewRating(score)
+                    setReviewError('')
+                  }}
                   aria-label={`별점 ${score}점`}
                   className={`text-4xl transition hover:scale-110 ${
                     score <= reviewRating
@@ -733,7 +837,10 @@ function ChatPage() {
 
             <textarea
               value={reviewContent}
-              onChange={(event) => setReviewContent(event.target.value)}
+              onChange={(event) => {
+                setReviewContent(event.target.value)
+                setReviewError('')
+              }}
               placeholder="교환 경험을 짧고 따뜻하게 남겨 주세요."
               rows={3}
               maxLength={500}
@@ -743,6 +850,15 @@ function ChatPage() {
             <p className="mt-1 text-right text-[10px] text-gray-300">
               {reviewContent.length} / 500자
             </p>
+
+            {reviewError && (
+              <p
+                role="alert"
+                className="mt-3 rounded-xl border border-red-100 bg-red-50 px-4 py-2.5 text-xs font-semibold leading-5 text-red-500"
+              >
+                {reviewError}
+              </p>
+            )}
 
             <div className="mt-5 flex gap-2">
               <button

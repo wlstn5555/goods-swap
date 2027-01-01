@@ -16,6 +16,7 @@ import {
   resolveAdminInquiry,
   type AdminInquiry,
 } from '../utils/inquiryApi'
+import { formatKstDateTime } from '../utils/dateFormat'
 
 type StatusFilter = 'all' | 'hidden' | 'deleted' | 'active'
 
@@ -89,19 +90,7 @@ const inquiryFilterTabs: { key: InquiryStatusFilter; label: string }[] = [
 ]
 
 function formatDateTime(value: string | null): string {
-  if (!value) return '-'
-
-  const parsed = new Date(value)
-
-  if (Number.isNaN(parsed.getTime())) return value
-
-  return parsed.toLocaleString('ko-KR', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+  return formatKstDateTime(value, '-')
 }
 
 function AdminPage() {

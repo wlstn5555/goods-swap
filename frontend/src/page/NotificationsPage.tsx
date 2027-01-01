@@ -19,6 +19,10 @@ import {
   type KeywordAlert,
 } from '../utils/keywordApi'
 import { getToken } from '../utils/authStorage'
+import {
+  formatKstMonthDayTime,
+  toServerTimestamp,
+} from '../utils/dateFormat'
 
 const MAX_KEYWORD_COUNT = 10
 
@@ -161,8 +165,7 @@ function NotificationsPage() {
       isServer: false,
     })),
   ].sort(
-    (a, b) =>
-      new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+    (a, b) => toServerTimestamp(b.createdAt) - toServerTimestamp(a.createdAt),
   )
 
   const unreadCount = notifications.filter(
@@ -271,14 +274,7 @@ function NotificationsPage() {
     }
   }
 
-  const getTime = (date: string) => {
-    return new Date(date).toLocaleString('ko-KR', {
-      month: 'long',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    })
-  }
+  const getTime = (date: string) => formatKstMonthDayTime(date)
 
   return (
     <div className="min-h-screen bg-white px-4 py-10 text-[#1C1A1E]">

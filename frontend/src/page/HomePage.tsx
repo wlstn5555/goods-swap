@@ -5,6 +5,7 @@ import { fetchTradePosts } from '../utils/tradePostApi'
 import { fetchMyJjimsApi, toggleJjimApi } from '../utils/jjimApi'
 import { createNotification } from '../utils/notificationStorage'
 import { getCurrentUser } from '../utils/authStorage'
+import { toServerTimestamp } from '../utils/dateFormat'
 
 type CategoryFilter = 'all' | 'chiikawa' | 'idol' | 'kuji' | 'anime'
 type SortOption = 'latest' | 'applicants'
@@ -42,11 +43,7 @@ const categoryKeys: Record<string, Exclude<CategoryFilter, 'all'>> = {
 
 // createdAt이 ISO 문자열이 아니거나 비어 있어도 정렬이 깨지지 않게 한다.
 function toTimestamp(date?: string): number {
-  if (!date) return 0
-
-  const time = Date.parse(date)
-
-  return Number.isNaN(time) ? 0 : time
+  return toServerTimestamp(date)
 }
 
 function MagnifierIcon({ className }: { className?: string }) {

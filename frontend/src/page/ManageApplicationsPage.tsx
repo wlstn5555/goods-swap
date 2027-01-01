@@ -17,6 +17,7 @@ import {
 import { createNotification } from '../utils/notificationStorage'
 import { fetchTradePost } from '../utils/tradePostApi'
 import type { TradePost } from '../utils/tradePostStorage'
+import { formatKstDateTime } from '../utils/dateFormat'
 
 function parseApplicationImages(images?: string[] | string | null): string[] {
   if (!images) return []
@@ -35,21 +36,7 @@ function formatApplicationDate(application: TradeApplication): string {
   // 서버는 createdAt을 내려주고, 예전 로컬 데이터는 date를 쓴다.
   const value = application.date ?? application.createdAt ?? ''
 
-  if (!value) return ''
-
-  const parsed = new Date(value)
-
-  if (Number.isNaN(parsed.getTime())) {
-    return value
-  }
-
-  return parsed.toLocaleString('ko-KR', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+  return formatKstDateTime(value)
 }
 
 function ProfileImage({

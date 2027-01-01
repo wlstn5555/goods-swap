@@ -25,6 +25,7 @@ import {
   validateOpenChatUrl,
 } from '../utils/openChatUrl'
 import { compressImageToDataUrl } from '../utils/imageCompress'
+import { formatKstDate } from '../utils/dateFormat'
 
 function MyPage() {
   const navigate = useNavigate()
@@ -265,14 +266,6 @@ function MyPage() {
     } finally {
       setIsDeleting(false)
     }
-  }
-
-  const formatDate = (date: string) => {
-    const parsedDate = new Date(date)
-
-    if (Number.isNaN(parsedDate.getTime())) return date
-
-    return parsedDate.toLocaleDateString('ko-KR')
   }
 
   const getAuthorNickname = (post: TradePost) => {
@@ -717,7 +710,7 @@ function MyPage() {
                     </p>
                     <div className="mt-3 flex items-center justify-between gap-2 border-t border-gray-100 pt-3">
                       <span className="shrink-0 whitespace-nowrap text-[11px] text-gray-500 tabular-nums sm:text-xs">
-                        {formatDate(post.createdAt)}
+                        {formatKstDate(post.createdAt)}
                       </span>
                       <span className="inline-flex items-center gap-1 whitespace-nowrap text-[11px] font-semibold text-[#D66A94] tabular-nums sm:text-xs">
                         <span>👥</span>
@@ -782,7 +775,7 @@ function MyPage() {
                           : '교환 신청'}
                     </span>
                     <span className="shrink-0 whitespace-nowrap text-[11px] text-gray-500 tabular-nums sm:text-xs">
-                      {formatDate(application.date ?? application.createdAt ?? '')}
+                      {formatKstDate(application.date ?? application.createdAt ?? '')}
                     </span>
                   </div>
 

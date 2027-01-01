@@ -15,6 +15,7 @@ import {
 import { getCurrentUser } from '../utils/authStorage'
 import { submitReportApi } from '../utils/reportApi'
 import { compressImageToDataUrl } from '../utils/imageCompress'
+import { formatKstDate, formatKstDateTime } from '../utils/dateFormat'
 
 const categoryNames: Record<string, string> = {
   chiikawa: '치이카와',
@@ -264,21 +265,7 @@ function ProductDetailPage() {
     }
   }
 
-  const formatModeratedAt = (date: string) => {
-    const parsed = new Date(date)
-
-    if (Number.isNaN(parsed.getTime())) {
-      return date
-    }
-
-    return parsed.toLocaleString('ko-KR', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    })
-  }
+  const formatModeratedAt = (date: string) => formatKstDateTime(date)
 
   // 신고 패널 열기
   const handleOpenReport = () => {
@@ -648,7 +635,7 @@ const removeApplicationImage = (index: number) => {
                 {categoryNames[post.category] ?? post.category}
               </span>
               <span className="text-xs text-gray-400">
-                {post.createdAt}
+                {formatKstDate(post.createdAt)}
               </span>
             </div>
 

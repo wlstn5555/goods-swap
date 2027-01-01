@@ -1,5 +1,6 @@
 
 import { getCurrentUser } from './authStorage'
+import { toServerTimestamp } from './dateFormat'
 
 export type NotificationType =
   | 'new_application'
@@ -44,8 +45,7 @@ export function getMyNotifications(): AppNotification[] {
     .filter((notification) => notification.userId === currentUser.id)
     .sort(
       (a, b) =>
-        new Date(b.createdAt).getTime() -
-        new Date(a.createdAt).getTime(),
+        toServerTimestamp(b.createdAt) - toServerTimestamp(a.createdAt),
     )
 }
 
