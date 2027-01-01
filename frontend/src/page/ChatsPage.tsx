@@ -114,7 +114,7 @@ function ChatsPage() {
         </p>
 
         <h1 className="mt-2 text-3xl font-black text-[#1C1A1E]">
-          채팅 💬
+          교환 연결
         </h1>
 
         <p className="mt-2 text-sm text-gray-400">
