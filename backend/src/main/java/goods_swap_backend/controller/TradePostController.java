@@ -47,6 +47,37 @@ public class TradePostController {
         return userService.getUserInfo(email);
     }
 
+    // 오류 메시지별 HTTP 상태 코드
+    // 없는 글은 404, 작성자가 아니면 403, 그 밖의 잘못된 요청은 400으로 내려준다.
+    private HttpStatus resolveStatus(String message) {
+        if (message == null) {
+            return HttpStatus.BAD_REQUEST;
+        }
+
+        switch (message) {
+            case "로그인이 필요합니다.":
+            case "유효하지 않은 로그인 토큰입니다.":
+            case "회원 정보를 찾을 수 없습니다.":
+                return HttpStatus.UNAUTHORIZED;
+            case TradePostService.FORBIDDEN_UPDATE_MESSAGE:
+            case TradePostService.FORBIDDEN_DELETE_MESSAGE:
+                return HttpStatus.FORBIDDEN;
+            case TradePostService.NOT_FOUND_POST_MESSAGE:
+                return HttpStatus.NOT_FOUND;
+            default:
+                return HttpStatus.BAD_REQUEST;
+        }
+    }
+
+    private ResponseEntity<Map<String, String>> errorResponse(String message) {
+        String resolvedMessage = (message != null && !message.isBlank())
+                ? message
+                : "잘못된 요청입니다.";
+
+        return ResponseEntity.status(resolveStatus(resolvedMessage))
+                .body(Map.of("message", resolvedMessage));
+    }
+
     // 전체 게시글 조회
     @GetMapping
     public ResponseEntity<?> getAllPosts() {
@@ -112,8 +143,7 @@ public class TradePostController {
             return ResponseEntity.ok(savedPost);
 
         } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest()
-                    .body(Map.of("message", e.getMessage()));
+            return errorResponse(e.getMessage());
         }
     }
 
@@ -131,8 +161,7 @@ public class TradePostController {
                     Map.of("message", "게시글이 삭제되었습니다."));
 
         } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest()
-                    .body(Map.of("message", e.getMessage()));
+            return errorResponse(e.getMessage());
         }
     }
 }

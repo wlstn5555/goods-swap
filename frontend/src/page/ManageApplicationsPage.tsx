@@ -82,6 +82,12 @@ function ManageApplicationsPage() {
     () => !Number.isNaN(numericPostId),
   )
 
+  const [confirmAcceptOpen, setConfirmAcceptOpen] = useState(false)
+  const [confirmRejectId, setConfirmRejectId] = useState<number | null>(null)
+  const [isProcessing, setIsProcessing] = useState(false)
+  const [actionError, setActionError] = useState('')
+  const [actionMessage, setActionMessage] = useState('')
+
   const currentUser = getCurrentUser()
   const currentUserId = currentUser?.id
 
@@ -129,7 +135,6 @@ function ManageApplicationsPage() {
 
   useEffect(() => {
     if (!currentUserId) {
-      alert('로그인이 필요한 서비스입니다.')
       navigate('/login')
       return
     }
@@ -137,13 +142,11 @@ function ManageApplicationsPage() {
     if (postLoading) return
 
     if (!post) {
-      alert('게시글을 찾을 수 없습니다.')
       navigate('/')
       return
     }
 
     if (post.userId !== currentUserId) {
-      alert('게시글 작성자만 신청자를 관리할 수 있습니다.')
       navigate(`/product/${numericPostId}`)
     }
   }, [currentUserId, postLoading, post, navigate, numericPostId])
@@ -166,19 +169,24 @@ function ManageApplicationsPage() {
   }, [numericPostId])
 
   
-  const handleConfirm = async () => {
+  // 수락 전 1단계: 검증 후 인라인 확인 박스를 연다
+  const openAcceptConfirm = () => {
+    setActionError('')
+    setActionMessage('')
+    setConfirmRejectId(null)
+
     if (!isOwner) {
-      alert('게시글 작성자만 신청자를 선택할 수 있습니다.')
+      setActionError('게시글 작성자만 신청자를 선택할 수 있어요.')
       return
     }
 
     if (matched) {
-      alert('이미 매칭이 완료된 게시글입니다.')
+      setActionError('이미 매칭이 완료된 게시글이에요.')
       return
     }
 
     if (selectedId === null) {
-      alert('교환할 신청자를 먼저 선택해 주세요.')
+      setActionError('교환할 신청자를 먼저 선택해 주세요.')
       return
     }
 
@@ -191,19 +199,25 @@ function ManageApplicationsPage() {
       (targetApplication.status &&
         targetApplication.status !== 'pending')
     ) {
-      alert('선택할 수 없는 신청입니다.')
+      setActionError('선택할 수 없는 신청이에요.')
       return
     }
 
     if (!post) return
 
-    const confirmed = window.confirm(
-      '선택한 신청자와 교환을 진행할까요?\n수락하면 나머지 신청은 마감됩니다.',
-    )
+    setConfirmAcceptOpen(true)
+  }
 
-    if (!confirmed) return
+  // 수락 2단계: 인라인 확인 후 실제 매칭 확정 API 호출
+  const handleConfirm = async () => {
+    if (isProcessing || !post || selectedId === null) return
+
+    setActionError('')
+    setActionMessage('')
 
     try {
+      setIsProcessing(true)
+
       const result = await confirmMatchApi(
         numericPostId,
         selectedId,
@@ -245,38 +259,54 @@ function ManageApplicationsPage() {
 
       setApplications(updatedApplications)
       setSelectedId(null)
-
-      alert('교환 상대가 결정됐어요!')
+      setConfirmAcceptOpen(false)
+      setActionMessage('교환 상대가 결정됐어요!')
     } catch (error) {
-      alert(
+      setConfirmAcceptOpen(false)
+      setActionError(
         error instanceof Error
           ? error.message
           : '매칭 처리 중 오류가 발생했습니다.',
       )
+    } finally {
+      setIsProcessing(false)
     }
   }
 
-  const handleReject = async (application: TradeApplication) => {
+  // 거절 전 1단계: 검증 후 해당 신청 카드 안에 인라인 확인을 연다
+  const openRejectConfirm = (application: TradeApplication) => {
+    setActionError('')
+    setActionMessage('')
+    setConfirmAcceptOpen(false)
+
     if (!isOwner) {
-      alert('게시글 작성자만 신청을 거절할 수 있습니다.')
+      setActionError('게시글 작성자만 신청을 거절할 수 있어요.')
       return
     }
 
     if (matched) {
-      alert('이미 매칭이 완료된 게시글입니다.')
+      setActionError('이미 매칭이 완료된 게시글이에요.')
       return
     }
 
     if (application.status && application.status !== 'pending') {
-      alert('이미 처리된 신청입니다.')
+      setActionError('이미 처리된 신청이에요.')
       return
     }
 
-    const confirmed = window.confirm('이 교환 신청을 거절할까요?')
+    setConfirmRejectId(application.id)
+  }
 
-    if (!confirmed) return
+  // 거절 2단계: 인라인 확인 후 거절 API 호출
+  const handleReject = async (application: TradeApplication) => {
+    if (isProcessing) return
+
+    setActionError('')
+    setActionMessage('')
 
     try {
+      setIsProcessing(true)
+
       await rejectApplicationApi(numericPostId, application.id)
 
       const updatedApplications =
@@ -287,12 +317,18 @@ function ManageApplicationsPage() {
       if (selectedId === application.id) {
         setSelectedId(null)
       }
+
+      setConfirmRejectId(null)
+      setActionMessage('교환 신청을 거절했어요.')
     } catch (error) {
-      alert(
+      setConfirmRejectId(null)
+      setActionError(
         error instanceof Error
           ? error.message
           : '신청 거절 중 오류가 발생했습니다.',
       )
+    } finally {
+      setIsProcessing(false)
     }
   }
 
@@ -321,6 +357,24 @@ function ManageApplicationsPage() {
             신청자의 교환 굿즈와 메시지를 확인하고 한 명을 선택해 주세요.
           </p>
         </div>
+
+        {actionError && (
+          <p
+            role="alert"
+            className="mb-6 rounded-2xl border border-red-100 bg-red-50 px-4 py-3 text-sm font-semibold leading-6 text-red-500"
+          >
+            {actionError}
+          </p>
+        )}
+
+        {actionMessage && (
+          <p
+            role="status"
+            className="mb-6 rounded-2xl border border-[#F3DCE6] bg-[#FDF4F8] px-4 py-3 text-sm font-semibold leading-6 text-[#D66A94]"
+          >
+            {actionMessage}
+          </p>
+        )}
 
         <div className="mb-6 grid grid-cols-2 gap-3">
           <div className="rounded-2xl border border-gray-100 bg-[#FAF9FB] p-5">
@@ -442,7 +496,11 @@ function ManageApplicationsPage() {
                     <button
                       type="button"
                       disabled={!!matched || !isPending}
-                      onClick={() => setSelectedId(application.id)}
+                      onClick={() => {
+                        setSelectedId(application.id)
+                        setConfirmAcceptOpen(false)
+                        setActionError('')
+                      }}
                       className="w-full rounded-3xl p-5 text-left disabled:cursor-default"
                     >
                     <div className="flex items-start gap-4">
@@ -521,15 +579,47 @@ function ManageApplicationsPage() {
                     </button>
 
                     {isPending && !matched && (
-                      <div className="flex justify-end px-5 pb-5">
-                        <button
-                          type="button"
-                          onClick={() => handleReject(application)}
-                          className="rounded-xl border border-red-200 bg-red-50 px-4 py-2 text-xs font-bold text-red-500 transition hover:bg-red-100"
-                        >
-                          거절
-                        </button>
-                      </div>
+                      confirmRejectId === application.id ? (
+                        <div className="mx-5 mb-5 rounded-2xl border border-[#F3DCE6] bg-[#FDF4F8] p-4">
+                          <p className="text-sm font-bold text-[#1C1A1E]">
+                            이 교환 신청을 거절할까요?
+                          </p>
+                          <p className="mt-1 text-xs leading-5 text-gray-500">
+                            거절하면 이 신청은 되돌릴 수 없어요.
+                          </p>
+
+                          <div className="mt-3 flex gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setConfirmRejectId(null)}
+                              disabled={isProcessing}
+                              className="flex-1 rounded-full border border-gray-200 bg-white py-2.5 text-sm font-semibold text-gray-600 transition hover:bg-[#FAF9FB] disabled:opacity-50"
+                            >
+                              취소
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => handleReject(application)}
+                              disabled={isProcessing}
+                              className="flex-1 rounded-full bg-[#D66A94] py-2.5 text-sm font-bold text-white transition hover:bg-[#C25C86] disabled:cursor-not-allowed disabled:bg-gray-300"
+                            >
+                              {isProcessing ? '처리 중...' : '네, 거절할게요'}
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="flex justify-end px-5 pb-5">
+                          <button
+                            type="button"
+                            onClick={() => openRejectConfirm(application)}
+                            disabled={isProcessing}
+                            className="rounded-xl border border-red-200 bg-red-50 px-4 py-2 text-xs font-bold text-red-500 transition hover:bg-red-100 disabled:opacity-50"
+                          >
+                            거절
+                          </button>
+                        </div>
+                      )
                     )}
                   </div>
                 )
@@ -537,20 +627,51 @@ function ManageApplicationsPage() {
             </div>
 
             {!matched && (
-              <>
-                <button
-                  type="button"
-                  onClick={handleConfirm}
-                  disabled={selectedId === null}
-                  className="mt-8 w-full rounded-full bg-[#D66A94] py-4 font-bold text-white transition hover:bg-[#C25C86] disabled:cursor-not-allowed disabled:bg-gray-300"
-                >
-                  선택한 신청자와 교환 진행하기
-                </button>
+              confirmAcceptOpen ? (
+                <div className="mt-8 rounded-2xl border border-[#F3DCE6] bg-[#FDF4F8] p-4">
+                  <p className="text-sm font-bold text-[#1C1A1E]">
+                    선택한 신청자와 교환을 진행할까요?
+                  </p>
+                  <p className="mt-1 text-xs leading-5 text-gray-500">
+                    수락하면 나머지 신청은 자동으로 마감돼요.
+                  </p>
 
-                <p className="mt-3 text-center text-xs text-gray-400">
-                  한 명을 선택하면 나머지 신청은 자동으로 마감됩니다.
-                </p>
-              </>
+                  <div className="mt-3 flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setConfirmAcceptOpen(false)}
+                      disabled={isProcessing}
+                      className="flex-1 rounded-full border border-gray-200 bg-white py-2.5 text-sm font-semibold text-gray-600 transition hover:bg-[#FAF9FB] disabled:opacity-50"
+                    >
+                      취소
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleConfirm}
+                      disabled={isProcessing}
+                      className="flex-1 rounded-full bg-[#D66A94] py-2.5 text-sm font-bold text-white transition hover:bg-[#C25C86] disabled:cursor-not-allowed disabled:bg-gray-300"
+                    >
+                      {isProcessing ? '처리 중...' : '네, 수락할게요'}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={openAcceptConfirm}
+                    disabled={selectedId === null || isProcessing}
+                    className="mt-8 w-full rounded-full bg-[#D66A94] py-4 font-bold text-white transition hover:bg-[#C25C86] disabled:cursor-not-allowed disabled:bg-gray-300"
+                  >
+                    선택한 신청자와 교환 진행하기
+                  </button>
+
+                  <p className="mt-3 text-center text-xs text-gray-400">
+                    한 명을 선택하면 나머지 신청은 자동으로 마감됩니다.
+                  </p>
+                </>
+              )
             )}
           </>
         )}

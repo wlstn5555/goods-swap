@@ -3,7 +3,13 @@ package goods_swap_backend.service;
 
 import goods_swap_backend.entity.TradePost;
 import goods_swap_backend.entity.User;
+import goods_swap_backend.repository.ChatMessageRepository;
+import goods_swap_backend.repository.JjimRepository;
+import goods_swap_backend.repository.ReportRepository;
+import goods_swap_backend.repository.TradeApplicationRepository;
+import goods_swap_backend.repository.TradeMatchRepository;
 import goods_swap_backend.repository.TradePostRepository;
+import goods_swap_backend.repository.TradeReviewRepository;
 import goods_swap_backend.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,6 +21,10 @@ import java.util.List;
 @Service
 public class TradePostService {
 
+    public static final String NOT_FOUND_POST_MESSAGE = "게시글을 찾을 수 없습니다.";
+    public static final String FORBIDDEN_UPDATE_MESSAGE = "본인이 작성한 게시글만 수정할 수 있습니다.";
+    public static final String FORBIDDEN_DELETE_MESSAGE = "본인이 작성한 게시글만 삭제할 수 있습니다.";
+
     private static final DateTimeFormatter DATE_TIME_FORMATTER =
             DateTimeFormatter.ofPattern("yyyy년 M월 d일 HH:mm");
 
@@ -24,6 +34,12 @@ public class TradePostService {
     private final TradeCompletionService tradeCompletionService;
     private final TradeApplicationCountService tradeApplicationCountService;
     private final AuthorProfileSyncService authorProfileSyncService;
+    private final TradeApplicationRepository tradeApplicationRepository;
+    private final TradeMatchRepository tradeMatchRepository;
+    private final TradeReviewRepository tradeReviewRepository;
+    private final ChatMessageRepository chatMessageRepository;
+    private final JjimRepository jjimRepository;
+    private final ReportRepository reportRepository;
 
     public TradePostService(
             TradePostRepository tradePostRepository,
@@ -31,13 +47,25 @@ public class TradePostService {
             KeywordAlertService keywordAlertService,
             TradeCompletionService tradeCompletionService,
             TradeApplicationCountService tradeApplicationCountService,
-            AuthorProfileSyncService authorProfileSyncService) {
+            AuthorProfileSyncService authorProfileSyncService,
+            TradeApplicationRepository tradeApplicationRepository,
+            TradeMatchRepository tradeMatchRepository,
+            TradeReviewRepository tradeReviewRepository,
+            ChatMessageRepository chatMessageRepository,
+            JjimRepository jjimRepository,
+            ReportRepository reportRepository) {
         this.tradePostRepository = tradePostRepository;
         this.userRepository = userRepository;
         this.keywordAlertService = keywordAlertService;
         this.tradeCompletionService = tradeCompletionService;
         this.tradeApplicationCountService = tradeApplicationCountService;
         this.authorProfileSyncService = authorProfileSyncService;
+        this.tradeApplicationRepository = tradeApplicationRepository;
+        this.tradeMatchRepository = tradeMatchRepository;
+        this.tradeReviewRepository = tradeReviewRepository;
+        this.chatMessageRepository = chatMessageRepository;
+        this.jjimRepository = jjimRepository;
+        this.reportRepository = reportRepository;
     }
 
     // 전체 게시글 조회 (숨김·삭제 게시글 제외, 교환 완료 게시글은 유지)
@@ -60,7 +88,7 @@ public class TradePostService {
     public TradePost getPost(Long id) {
         TradePost post = tradePostRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException(
-                        "게시글을 찾을 수 없습니다."));
+                        NOT_FOUND_POST_MESSAGE));
 
         tradeCompletionService.markCompleted(post);
         tradeApplicationCountService.markApplicationCount(post);
@@ -136,8 +164,7 @@ public class TradePostService {
         TradePost post = getPost(postId);
 
         if (!post.getUserId().equals(userId)) {
-            throw new IllegalArgumentException(
-                    "본인이 작성한 게시글만 수정할 수 있습니다.");
+            throw new IllegalArgumentException(FORBIDDEN_UPDATE_MESSAGE);
         }
 
         post.setTitle(updatedPost.getTitle());
@@ -155,14 +182,29 @@ public class TradePostService {
     }
 
     // 게시글 삭제
+    // 글에 달린 신청·채팅·후기·매칭·찜·신고를 외래키 안전 순서대로 정리한 뒤 게시글을 삭제한다.
     @Transactional
     public void deletePost(Long postId, Long userId) {
         TradePost post = getPost(postId);
 
         if (!post.getUserId().equals(userId)) {
-            throw new IllegalArgumentException(
-                    "본인이 작성한 게시글만 삭제할 수 있습니다.");
+            throw new IllegalArgumentException(FORBIDDEN_DELETE_MESSAGE);
         }
+
+        // 1) 해당 글의 신청 id를 조회해 그 신청들의 채팅 메시지를 먼저 정리한다.
+        List<Long> applicationIds =
+                tradeApplicationRepository.findIdsByPostId(postId);
+
+        if (applicationIds != null && !applicationIds.isEmpty()) {
+            chatMessageRepository.deleteByApplicationIdIn(applicationIds);
+        }
+
+        // 2) 후기 → 3) 매칭 → 4) 신청 → 5) 찜 → 6) 신고 → 7) 게시글 순서로 삭제
+        tradeReviewRepository.deleteByPostId(postId);
+        tradeMatchRepository.deleteByPostId(postId);
+        tradeApplicationRepository.deleteByPostId(postId);
+        jjimRepository.deleteByPostId(postId);
+        reportRepository.deleteByPostId(postId);
 
         tradePostRepository.delete(post);
     }
