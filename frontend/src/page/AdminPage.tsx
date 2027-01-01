@@ -20,6 +20,16 @@ import { formatKstDateTime } from '../utils/dateFormat'
 
 type StatusFilter = 'all' | 'hidden' | 'deleted' | 'active'
 
+type AdminFeedback = {
+  type: 'alert' | 'status'
+  message: string
+}
+
+type AdminConfirmAction = {
+  type: 'restore' | 'delete' | 'unlock' | 'resolve'
+  id: number
+}
+
 const statusLabel: Record<string, string> = {
   active: '활성',
   hidden: '숨김',
@@ -105,7 +115,11 @@ function AdminPage() {
   const [filter, setFilter] = useState<StatusFilter>('all')
   const [deletingPostId, setDeletingPostId] = useState<number | null>(null)
   const [deleteReason, setDeleteReason] = useState('')
+  const [deleteReasonError, setDeleteReasonError] = useState('')
   const [busyKey, setBusyKey] = useState<string | null>(null)
+  const [feedback, setFeedback] = useState<AdminFeedback | null>(null)
+  const [confirmAction, setConfirmAction] =
+    useState<AdminConfirmAction | null>(null)
 
   const [section, setSection] = useState<AdminSection>('reports')
   const [inquiries, setInquiries] = useState<AdminInquiry[]>([])
@@ -302,108 +316,128 @@ function AdminPage() {
   }, [users, userSearch])
 
   const handleRestore = async (post: AdminReportedPost) => {
-    const confirmed = window.confirm(
-      `"${post.title}" 게시글을 복구하시겠어요?\n게시글이 다시 활성화되고 작성자에게 알림이 발송됩니다.`,
-    )
+    if (busyKey !== null) return
 
-    if (!confirmed) return
-
+    setConfirmAction(null)
+    setFeedback(null)
     setBusyKey(`restore-${post.postId}`)
 
     try {
       await restorePostAdminApi(post.postId)
-      alert('게시글이 복구되었습니다.')
+      setFeedback({ type: 'status', message: '게시글이 복구되었습니다.' })
       await loadReports()
     } catch (error) {
-      alert(
-        error instanceof Error
-          ? error.message
-          : '게시글 복구에 실패했어요.',
-      )
+      setFeedback({
+        type: 'alert',
+        message:
+          error instanceof Error
+            ? error.message
+            : '게시글 복구에 실패했어요.',
+      })
     } finally {
       setBusyKey(null)
     }
   }
 
-  const handleForceDelete = async (post: AdminReportedPost) => {
+  const handleRequestForceDelete = (post: AdminReportedPost) => {
     const reason = deleteReason.trim()
 
     if (!reason) {
-      alert('삭제 사유를 입력해 주세요.')
+      setDeleteReasonError('삭제 사유를 입력해 주세요.')
       return
     }
 
-    const confirmed = window.confirm(
-      `"${post.title}" 게시글을 강제 삭제하시겠어요?\n작성자 위반 횟수와 계정 제재가 함께 반영됩니다.`,
-    )
+    setDeleteReasonError('')
+    setFeedback(null)
+    setConfirmAction({ type: 'delete', id: post.postId })
+  }
 
-    if (!confirmed) return
+  const handleForceDelete = async (post: AdminReportedPost) => {
+    if (busyKey !== null) return
 
+    const reason = deleteReason.trim()
+
+    if (!reason) {
+      setDeleteReasonError('삭제 사유를 입력해 주세요.')
+      setConfirmAction(null)
+      return
+    }
+
+    setConfirmAction(null)
+    setFeedback(null)
     setBusyKey(`delete-${post.postId}`)
 
     try {
       await forceDeletePostAdminApi(post.postId, reason)
-      alert('게시글이 강제 삭제되었습니다.')
+      setFeedback({
+        type: 'status',
+        message: '게시글이 강제 삭제되었습니다.',
+      })
       setDeletingPostId(null)
       setDeleteReason('')
+      setDeleteReasonError('')
       await loadReports()
     } catch (error) {
-      alert(
-        error instanceof Error
-          ? error.message
-          : '게시글 강제 삭제에 실패했어요.',
-      )
+      setFeedback({
+        type: 'alert',
+        message:
+          error instanceof Error
+            ? error.message
+            : '게시글 강제 삭제에 실패했어요.',
+      })
     } finally {
       setBusyKey(null)
     }
   }
 
   const handleUnlock = async (post: AdminReportedPost) => {
-    if (!post.author) return
-
-    const confirmed = window.confirm(
-      `${post.author.nickname}님의 계정 이용 제한을 해제하시겠어요?\n계정이 정상 상태로 돌아가고 본인에게 알림이 발송됩니다.`,
-    )
-
-    if (!confirmed) return
+    if (!post.author || busyKey !== null) return
 
     const userId = post.author.id
+    setConfirmAction(null)
+    setFeedback(null)
     setBusyKey(`unlock-${userId}`)
 
     try {
       await unlockUserAdminApi(userId)
-      alert('계정 이용 제한이 해제되었습니다.')
+      setFeedback({
+        type: 'status',
+        message: '계정 이용 제한이 해제되었습니다.',
+      })
       await loadReports()
     } catch (error) {
-      alert(
-        error instanceof Error
-          ? error.message
-          : '계정 제한 해제에 실패했어요.',
-      )
+      setFeedback({
+        type: 'alert',
+        message:
+          error instanceof Error
+            ? error.message
+            : '계정 제한 해제에 실패했어요.',
+      })
     } finally {
       setBusyKey(null)
     }
   }
 
   const handleResolveInquiry = async (inquiry: AdminInquiry) => {
-    const confirmed = window.confirm(
-      `#${inquiry.id} 1:1 문의를 처리 완료로 변경하시겠어요?\n상태가 '처리 완료'로 바뀝니다.`,
-    )
+    if (inquiryBusyId !== null) return
 
-    if (!confirmed) return
-
+    setConfirmAction(null)
+    setFeedback(null)
     setInquiryBusyId(inquiry.id)
 
     try {
       await resolveAdminInquiry(inquiry.id)
-      alert('문의가 처리 완료되었습니다.')
+      setFeedback({
+        type: 'status',
+        message: '문의가 처리 완료되었습니다.',
+      })
       await loadInquiries()
     } catch (error) {
-      alert(
-        error instanceof Error
-          ? error.message
-          : '문의 처리에 실패했어요.',
-      )
+      setFeedback({
+        type: 'alert',
+        message:
+          error instanceof Error ? error.message : '문의 처리에 실패했어요.',
+      })
     } finally {
       setInquiryBusyId(null)
     }
@@ -462,12 +496,29 @@ function AdminPage() {
           </p>
         </div>
 
+        {feedback && (
+          <p
+            role={feedback.type}
+            className={`mb-6 rounded-2xl border px-4 py-3 text-xs font-semibold leading-5 ${
+              feedback.type === 'alert'
+                ? 'border-red-100 bg-red-50 text-red-500'
+                : 'border-[#F3DCE6] bg-[#FDF4F8] text-[#D66A94]'
+            }`}
+          >
+            {feedback.message}
+          </p>
+        )}
+
         <div className="mb-6 flex gap-2 overflow-x-auto rounded-full border border-gray-100 bg-white p-1.5 sm:w-fit">
           {sectionTabs.map((tab) => (
             <button
               key={tab.key}
               type="button"
-              onClick={() => setSection(tab.key)}
+              onClick={() => {
+                setSection(tab.key)
+                setFeedback(null)
+                setConfirmAction(null)
+              }}
               className={`flex-1 whitespace-nowrap rounded-full px-5 py-2.5 text-sm font-bold transition sm:flex-none sm:px-7 ${
                 section === tab.key
                   ? 'bg-[#D66A94] text-white'
@@ -704,8 +755,18 @@ function AdminPage() {
                     {post.status !== 'active' && (
                       <button
                         type="button"
-                        onClick={() => handleRestore(post)}
-                        disabled={busyKey !== null}
+                        onClick={() => {
+                          setFeedback(null)
+                          setConfirmAction({
+                            type: 'restore',
+                            id: post.postId,
+                          })
+                        }}
+                        disabled={
+                          busyKey !== null ||
+                          (confirmAction?.type === 'restore' &&
+                            confirmAction.id === post.postId)
+                        }
                         className="rounded-full bg-[#D66A94] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#C25C86] disabled:opacity-50"
                       >
                         {busyKey === `restore-${post.postId}`
@@ -724,6 +785,11 @@ function AdminPage() {
                               : post.postId,
                           )
                           setDeleteReason('')
+                          setDeleteReasonError('')
+
+                          if (confirmAction?.type === 'delete') {
+                            setConfirmAction(null)
+                          }
                         }}
                         disabled={busyKey !== null}
                         className="rounded-xl border border-red-200 bg-white px-5 py-2.5 text-sm font-bold text-red-500 transition hover:bg-red-50 disabled:opacity-50"
@@ -735,8 +801,18 @@ function AdminPage() {
                     {author && isRestricted && (
                       <button
                         type="button"
-                        onClick={() => handleUnlock(post)}
-                        disabled={busyKey !== null}
+                        onClick={() => {
+                          setFeedback(null)
+                          setConfirmAction({
+                            type: 'unlock',
+                            id: author.id,
+                          })
+                        }}
+                        disabled={
+                          busyKey !== null ||
+                          (confirmAction?.type === 'unlock' &&
+                            confirmAction.id === author.id)
+                        }
                         className="rounded-full border border-[#E9C6D5] bg-white px-5 py-2.5 text-sm font-bold text-[#D66A94] transition hover:bg-[#FDF4F8] disabled:opacity-50"
                       >
                         {busyKey === `unlock-${author.id}`
@@ -746,48 +822,172 @@ function AdminPage() {
                     )}
                   </div>
 
+                  {confirmAction?.type === 'restore' &&
+                    confirmAction.id === post.postId && (
+                      <div className="mt-4 rounded-2xl border border-[#F3DCE6] bg-[#FDF4F8] p-4">
+                        <p className="break-keep text-sm font-bold text-[#1C1A1E]">
+                          "{post.title}" 게시글을 복구할까요?
+                        </p>
+                        <p className="mt-1 break-keep text-xs leading-5 text-gray-500">
+                          게시글이 다시 활성화되고 작성자에게 알림이 발송됩니다.
+                        </p>
+
+                        <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                          <button
+                            type="button"
+                            onClick={() => setConfirmAction(null)}
+                            disabled={busyKey !== null}
+                            className="rounded-full border border-gray-200 bg-white px-5 py-2.5 text-sm font-semibold text-gray-600 transition hover:bg-[#FAF9FB] disabled:opacity-50"
+                          >
+                            취소
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleRestore(post)}
+                            disabled={busyKey !== null}
+                            className="rounded-full bg-[#D66A94] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#C25C86] disabled:opacity-50"
+                          >
+                            {busyKey === `restore-${post.postId}`
+                              ? '복구 중...'
+                              : '네, 복구할게요'}
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                  {confirmAction?.type === 'unlock' &&
+                    author &&
+                    confirmAction.id === author.id && (
+                      <div className="mt-4 rounded-2xl border border-[#F3DCE6] bg-[#FDF4F8] p-4">
+                        <p className="break-keep text-sm font-bold text-[#1C1A1E]">
+                          {author.nickname}님의 계정 이용 제한을 해제할까요?
+                        </p>
+                        <p className="mt-1 break-keep text-xs leading-5 text-gray-500">
+                          계정이 정상 상태로 돌아가고 본인에게 알림이 발송됩니다.
+                        </p>
+
+                        <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                          <button
+                            type="button"
+                            onClick={() => setConfirmAction(null)}
+                            disabled={busyKey !== null}
+                            className="rounded-full border border-gray-200 bg-white px-5 py-2.5 text-sm font-semibold text-gray-600 transition hover:bg-[#FAF9FB] disabled:opacity-50"
+                          >
+                            취소
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleUnlock(post)}
+                            disabled={busyKey !== null}
+                            className="rounded-full bg-[#D66A94] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#C25C86] disabled:opacity-50"
+                          >
+                            {busyKey === `unlock-${author.id}`
+                              ? '해제 중...'
+                              : '네, 해제할게요'}
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
                   {deletingPostId === post.postId && (
                     <div className="mt-4 rounded-2xl border border-red-100 bg-red-50/60 p-4">
-                      <label
-                        htmlFor={`delete-reason-${post.postId}`}
-                        className="block text-xs font-bold text-red-500"
-                      >
-                        강제 삭제 사유
-                      </label>
+                      {confirmAction?.type === 'delete' &&
+                      confirmAction.id === post.postId ? (
+                        <>
+                          <p className="break-keep text-sm font-bold text-red-600">
+                            "{post.title}" 게시글을 강제 삭제할까요?
+                          </p>
+                          <p className="mt-1 break-keep text-xs leading-5 text-gray-600">
+                            작성자 위반 횟수와 계정 제재가 함께 반영되며, 삭제한
+                            게시글은 복구할 수 없어요.
+                          </p>
 
-                      <textarea
-                        id={`delete-reason-${post.postId}`}
-                        value={deleteReason}
-                        onChange={(e) => setDeleteReason(e.target.value)}
-                        rows={2}
-                        maxLength={200}
-                        placeholder="예: 허위 매물 확인으로 운영정책에 따라 삭제합니다."
-                        className="mt-2 w-full rounded-xl border border-red-100 bg-white px-4 py-3 text-sm outline-none focus:border-red-300"
-                      />
+                          <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                            <button
+                              type="button"
+                              onClick={() => setConfirmAction(null)}
+                              disabled={busyKey !== null}
+                              className="rounded-xl border border-gray-200 bg-white px-5 py-2.5 text-sm font-bold text-gray-500 hover:bg-gray-50 disabled:opacity-50"
+                            >
+                              취소
+                            </button>
 
-                      <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-                        <button
-                          type="button"
-                          onClick={() => handleForceDelete(post)}
-                          disabled={busyKey !== null}
-                          className="rounded-xl bg-red-500 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-red-600 disabled:opacity-50"
-                        >
-                          {busyKey === `delete-${post.postId}`
-                            ? '삭제 중...'
-                            : '강제 삭제 확인'}
-                        </button>
+                            <button
+                              type="button"
+                              onClick={() => handleForceDelete(post)}
+                              disabled={busyKey !== null}
+                              className="rounded-xl bg-red-500 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-red-600 disabled:opacity-50"
+                            >
+                              {busyKey === `delete-${post.postId}`
+                                ? '삭제 중...'
+                                : '네, 강제 삭제할게요'}
+                            </button>
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          <label
+                            htmlFor={`delete-reason-${post.postId}`}
+                            className="block text-xs font-bold text-red-500"
+                          >
+                            강제 삭제 사유
+                          </label>
 
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setDeletingPostId(null)
-                            setDeleteReason('')
-                          }}
-                          className="rounded-xl border border-gray-200 bg-white px-5 py-2.5 text-sm font-bold text-gray-500 hover:bg-gray-50"
-                        >
-                          취소
-                        </button>
-                      </div>
+                          <textarea
+                            id={`delete-reason-${post.postId}`}
+                            value={deleteReason}
+                            onChange={(e) => {
+                              setDeleteReason(e.target.value)
+
+                              if (deleteReasonError) {
+                                setDeleteReasonError('')
+                              }
+                            }}
+                            rows={2}
+                            maxLength={200}
+                            placeholder="예: 허위 매물 확인으로 운영정책에 따라 삭제합니다."
+                            className="mt-2 w-full rounded-xl border border-red-100 bg-white px-4 py-3 text-sm outline-none focus:border-red-300"
+                          />
+
+                          {deleteReasonError && (
+                            <p
+                              role="alert"
+                              className="mt-2 rounded-xl border border-red-100 bg-white px-4 py-2.5 text-xs font-semibold leading-5 text-red-500"
+                            >
+                              {deleteReasonError}
+                            </p>
+                          )}
+
+                          <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                            <button
+                              type="button"
+                              onClick={() => handleRequestForceDelete(post)}
+                              disabled={busyKey !== null}
+                              className="rounded-xl bg-red-500 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-red-600 disabled:opacity-50"
+                            >
+                              강제 삭제 확인
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setDeletingPostId(null)
+                                setDeleteReason('')
+                                setDeleteReasonError('')
+
+                                if (confirmAction?.type === 'delete') {
+                                  setConfirmAction(null)
+                                }
+                              }}
+                              className="rounded-xl border border-gray-200 bg-white px-5 py-2.5 text-sm font-bold text-gray-500 hover:bg-gray-50"
+                            >
+                              취소
+                            </button>
+                          </div>
+                        </>
+                      )}
                     </div>
                   )}
                 </article>
@@ -952,14 +1152,58 @@ function AdminPage() {
                         <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                           <button
                             type="button"
-                            onClick={() => handleResolveInquiry(inquiry)}
-                            disabled={inquiryBusyId !== null}
+                            onClick={() => {
+                              setFeedback(null)
+                              setConfirmAction({
+                                type: 'resolve',
+                                id: inquiry.id,
+                              })
+                            }}
+                            disabled={
+                              inquiryBusyId !== null ||
+                              (confirmAction?.type === 'resolve' &&
+                                confirmAction.id === inquiry.id)
+                            }
                             className="rounded-full bg-[#D66A94] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#C25C86] disabled:opacity-50"
                           >
                             {inquiryBusyId === inquiry.id
                               ? '처리 중...'
                               : '처리 완료'}
                           </button>
+
+                          {confirmAction?.type === 'resolve' &&
+                            confirmAction.id === inquiry.id && (
+                              <div className="w-full rounded-2xl border border-[#F3DCE6] bg-[#FDF4F8] p-4">
+                                <p className="break-keep text-sm font-bold text-[#1C1A1E]">
+                                  #{inquiry.id} 1:1 문의를 처리 완료로 바꿀까요?
+                                </p>
+                                <p className="mt-1 break-keep text-xs leading-5 text-gray-500">
+                                  상태가 '처리 완료'로 바뀝니다.
+                                </p>
+
+                                <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                                  <button
+                                    type="button"
+                                    onClick={() => setConfirmAction(null)}
+                                    disabled={inquiryBusyId !== null}
+                                    className="rounded-full border border-gray-200 bg-white px-5 py-2.5 text-sm font-semibold text-gray-600 transition hover:bg-[#FAF9FB] disabled:opacity-50"
+                                  >
+                                    취소
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    onClick={() => handleResolveInquiry(inquiry)}
+                                    disabled={inquiryBusyId !== null}
+                                    className="rounded-full bg-[#D66A94] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#C25C86] disabled:opacity-50"
+                                  >
+                                    {inquiryBusyId === inquiry.id
+                                      ? '처리 중...'
+                                      : '네, 처리할게요'}
+                                  </button>
+                                </div>
+                              </div>
+                            )}
                         </div>
                       )}
                     </article>
