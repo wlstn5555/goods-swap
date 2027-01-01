@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react'
+import { useEffect, useRef, useState, type ReactElement } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   getCurrentUser,
@@ -241,14 +241,30 @@ function SettingsPage() {
   const currentUser = getCurrentUser()
   const displayAccountId = getDisplayAccountId(currentUser)
 
-  const handleLogout = () => {
-    const confirmed = window.confirm('로그아웃하시겠어요?')
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false)
+  const [logoutStatusMessage, setLogoutStatusMessage] = useState('')
+  const logoutRedirectTimerRef = useRef<number | null>(null)
 
-    if (!confirmed) return
+  useEffect(() => {
+    return () => {
+      if (logoutRedirectTimerRef.current !== null) {
+        window.clearTimeout(logoutRedirectTimerRef.current)
+      }
+    }
+  }, [])
 
+  const openLogoutConfirm = () => {
+    setLogoutStatusMessage('')
+    setLogoutConfirmOpen(true)
+  }
+
+  const handleConfirmLogout = () => {
     logout()
-    alert('로그아웃되었습니다.')
-    navigate('/')
+    setLogoutConfirmOpen(false)
+    setLogoutStatusMessage('로그아웃되었습니다. 홈으로 이동할게요.')
+    logoutRedirectTimerRef.current = window.setTimeout(() => {
+      navigate('/', { replace: true })
+    }, 800)
   }
 
   return (
@@ -270,6 +286,15 @@ function SettingsPage() {
           <h2 className="px-1 text-sm font-extrabold tracking-tight text-[#1C1A1E]">
             계정 · 거래 설정
           </h2>
+
+          {logoutStatusMessage && (
+            <p
+              role="status"
+              className="mt-3 rounded-2xl border border-[#F3DCE6] bg-[#FDF4F8] px-4 py-3 text-xs font-semibold leading-5 text-[#D66A94]"
+            >
+              {logoutStatusMessage}
+            </p>
+          )}
 
           {currentUser ? (
             <>
@@ -307,14 +332,43 @@ function SettingsPage() {
                   ))}
 
                   <li>
-                    <button
-                      type="button"
-                      onClick={handleLogout}
-                      className="flex w-full items-center justify-between gap-3 px-4 py-4 text-left text-sm font-bold text-gray-600 transition hover:bg-[#FAF9FB] hover:text-[#1C1A1E] md:px-5"
-                    >
-                      로그아웃
-                      <ChevronRightIcon className="h-4 w-4 shrink-0 text-gray-300" />
-                    </button>
+                    {logoutConfirmOpen ? (
+                      <div className="bg-[#FDF4F8] px-4 py-4 md:px-5">
+                        <p className="text-sm font-bold text-[#1C1A1E]">
+                          정말 로그아웃할까요?
+                        </p>
+                        <p className="mt-1 break-keep text-xs leading-5 text-gray-500">
+                          이 기기에서 로그아웃되고 홈으로 이동해요.
+                        </p>
+
+                        <div className="mt-3 flex gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setLogoutConfirmOpen(false)}
+                            className="flex-1 rounded-full border border-gray-200 bg-white py-2.5 text-sm font-semibold text-gray-600 transition hover:bg-[#FAF9FB]"
+                          >
+                            취소
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={handleConfirmLogout}
+                            className="flex-1 rounded-full bg-[#D66A94] py-2.5 text-sm font-bold text-white transition hover:bg-[#C25C86]"
+                          >
+                            네, 로그아웃
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={openLogoutConfirm}
+                        className="flex w-full items-center justify-between gap-3 px-4 py-4 text-left text-sm font-bold text-gray-600 transition hover:bg-[#FAF9FB] hover:text-[#1C1A1E] md:px-5"
+                      >
+                        로그아웃
+                        <ChevronRightIcon className="h-4 w-4 shrink-0 text-gray-300" />
+                      </button>
+                    )}
                   </li>
                 </ul>
               </div>

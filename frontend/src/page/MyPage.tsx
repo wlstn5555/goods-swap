@@ -56,15 +56,46 @@ function MyPage() {
 
   const [profileRefresh, setProfileRefresh] = useState(0)
   const [isPushLoading, setIsPushLoading] = useState(false)
+  const [pushStatusMessage, setPushStatusMessage] = useState('')
+
+  const [postsError, setPostsError] = useState('')
+  const [jjimError, setJjimError] = useState('')
+
+  const [profileError, setProfileError] = useState('')
+  const [profileStatusMessage, setProfileStatusMessage] = useState('')
+
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false)
+  const [logoutStatusMessage, setLogoutStatusMessage] = useState('')
+
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false)
+  const [deleteError, setDeleteError] = useState('')
+  const [deleteStatusMessage, setDeleteStatusMessage] = useState('')
+
+  const logoutRedirectTimerRef = useRef<number | null>(null)
+  const deleteRedirectTimerRef = useRef<number | null>(null)
+  const skipLoginRedirectRef = useRef(false)
+
+  useEffect(() => {
+    return () => {
+      if (logoutRedirectTimerRef.current !== null) {
+        window.clearTimeout(logoutRedirectTimerRef.current)
+      }
+
+      if (deleteRedirectTimerRef.current !== null) {
+        window.clearTimeout(deleteRedirectTimerRef.current)
+      }
+    }
+  }, [])
 
   const handleEnablePush = async () => {
     setIsPushLoading(true)
+    setPushStatusMessage('')
 
     try {
       const token = await requestPushPermission()
 
       if (token) {
-        alert('푸시 알림이 활성화되었습니다!')
+        setPushStatusMessage('푸시 알림이 활성화되었습니다!')
       }
     } finally {
       setIsPushLoading(false)
@@ -72,12 +103,16 @@ function MyPage() {
   }
   useEffect(() => {
     if (!currentUser) {
-      alert('로그인이 필요한 서비스입니다.')
-      navigate('/login')
+      if (!skipLoginRedirectRef.current) {
+        navigate('/login', { replace: true })
+      }
+
       return
     }
 
     const loadMyPagePosts = async () => {
+      setPostsError('')
+
       try {
         const allPosts = await fetchTradePosts()
 
@@ -93,7 +128,7 @@ function MyPage() {
         )
       } catch (error) {
         console.error('마이페이지 게시글 조회 실패:', error)
-        alert('게시글을 불러오지 못했어요.')
+        setPostsError('게시글을 불러오지 못했어요.')
       }
     }
 
@@ -141,6 +176,8 @@ function MyPage() {
     setEditProfileImage(currentUser.profileImage ?? null)
     setEditOpenChatUrl(currentUser.openChatUrl ?? '')
     setOpenChatUrlError('')
+    setProfileError('')
+    setProfileStatusMessage('')
     setIsEditingProfile(true)
   }
 
@@ -149,14 +186,16 @@ function MyPage() {
 
     if (!file) return
 
+    setProfileError('')
+
     if (!file.type.startsWith('image/')) {
-      alert('이미지 파일만 등록할 수 있어요.')
+      setProfileError('이미지 파일만 등록할 수 있어요.')
       e.target.value = ''
       return
     }
 
     if (file.size > 1024 * 1024) {
-      alert('프로필 사진은 1MB 이하의 이미지를 선택해 주세요.')
+      setProfileError('프로필 사진은 1MB 이하의 이미지를 선택해 주세요.')
       e.target.value = ''
       return
     }
@@ -169,7 +208,7 @@ function MyPage() {
 
       setEditProfileImage(dataUrl)
     } catch {
-      alert('이미지를 불러오지 못했어요.')
+      setProfileError('이미지를 불러오지 못했어요.')
     }
 
     e.target.value = ''
@@ -186,6 +225,7 @@ function MyPage() {
   }
 
   setOpenChatUrlError('')
+  setProfileError('')
 
   try {
     const updatedUser = await updateProfile(
@@ -196,9 +236,9 @@ function MyPage() {
 
     setCurrentUser(updatedUser)
     setIsEditingProfile(false)
-    alert('프로필이 변경되었습니다.')
+    setProfileStatusMessage('프로필이 변경되었습니다.')
   } catch (error) {
-    alert(
+    setProfileError(
       error instanceof Error
         ? error.message
         : '프로필 변경에 실패했어요.',
@@ -207,6 +247,8 @@ function MyPage() {
 }
 
   const handleRemoveJjim = async (postId: number) => {
+    setJjimError('')
+
     try {
       const result = await toggleJjimApi(postId)
 
@@ -216,7 +258,7 @@ function MyPage() {
         )
       }
     } catch (error) {
-      alert(
+      setJjimError(
         error instanceof Error
           ? error.message
           : '찜 취소에 실패했어요. 다시 시도해 주세요.',
@@ -224,41 +266,64 @@ function MyPage() {
     }
   }
 
-  const handleLogout = () => {
-    const confirmed = window.confirm('로그아웃하시겠어요?')
-
-    if (!confirmed) return
-
-    logout()
-    setCurrentUser(null)
-
-    alert('로그아웃되었습니다.')
-    navigate('/')
+  const openLogoutConfirm = () => {
+    setLogoutStatusMessage('')
+    setLogoutConfirmOpen(true)
   }
 
-  const handleDeleteAccount = async (e: FormEvent<HTMLFormElement>) => {
+  const handleConfirmLogout = () => {
+    if (logoutRedirectTimerRef.current !== null) return
+
+    skipLoginRedirectRef.current = true
+    logout()
+    setLogoutConfirmOpen(false)
+    setCurrentUser(null)
+    setLogoutStatusMessage('로그아웃되었습니다. 홈으로 이동할게요.')
+    logoutRedirectTimerRef.current = window.setTimeout(() => {
+      navigate('/', { replace: true })
+    }, 800)
+  }
+
+  const handleDeleteAccount = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
 
+    if (isDeleting) return
+
     if (!deletePassword) {
-      alert('비밀번호를 입력해 주세요.')
+      setDeleteError('비밀번호를 입력해 주세요.')
+      setDeleteConfirmOpen(false)
       return
     }
 
-    const confirmed = window.confirm(
-      '정말 회원탈퇴를 진행하시겠어요?\n탈퇴한 계정은 복구할 수 없습니다.',
-    )
+    setDeleteError('')
+    setDeleteConfirmOpen(true)
+  }
 
-    if (!confirmed) return
+  const handleCancelDeleteConfirm = () => {
+    setDeleteConfirmOpen(false)
+    setDeleteError('')
+  }
+
+  const handleConfirmDeleteAccount = async () => {
+    if (isDeleting) return
+
+    setDeleteError('')
 
     try {
       setIsDeleting(true)
       await deleteAccount(deletePassword)
 
-      alert('회원탈퇴가 완료되었습니다.')
+      skipLoginRedirectRef.current = true
+      setDeleteConfirmOpen(false)
+      setShowDeleteForm(false)
+      setDeletePassword('')
       setCurrentUser(null)
-      navigate('/')
+      setDeleteStatusMessage('회원탈퇴가 완료되었습니다. 홈으로 이동할게요.')
+      deleteRedirectTimerRef.current = window.setTimeout(() => {
+        navigate('/', { replace: true })
+      }, 800)
     } catch (error) {
-      alert(
+      setDeleteError(
         error instanceof Error
           ? error.message
           : '회원탈퇴 중 오류가 발생했습니다.',
@@ -296,7 +361,20 @@ function MyPage() {
     )
   }
 
-  if (!currentUser) return null
+  if (!currentUser) {
+    return (
+      <main className="flex min-h-[60vh] items-center justify-center bg-white px-4">
+        <p
+          role="status"
+          className="mx-auto max-w-md rounded-2xl border border-[#F3DCE6] bg-[#FDF4F8] px-4 py-3 text-center text-sm font-semibold leading-6 text-[#D66A94]"
+        >
+          {logoutStatusMessage ||
+            deleteStatusMessage ||
+            '로그인이 필요한 서비스입니다. 로그인 페이지로 이동할게요.'}
+        </p>
+      </main>
+    )
+  }
 
   // 신규 회원은 아이디를, 기존 이메일 회원은 이메일을 표시한다.
   // 내부 placeholder 이메일(@id.goodsswap)은 숨긴다.
@@ -319,6 +397,15 @@ function MyPage() {
             나의 굿즈 교환 활동을 관리해 보세요.
           </p>
         </div>
+
+        {postsError && (
+          <p
+            role="alert"
+            className="mb-6 rounded-2xl border border-red-100 bg-red-50 px-4 py-3 text-xs font-semibold leading-5 text-red-500"
+          >
+            {postsError}
+          </p>
+        )}
 
         <section className="rounded-3xl border border-gray-100 bg-white p-4 shadow-sm sm:p-9">
           <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center sm:gap-5">
@@ -380,6 +467,15 @@ function MyPage() {
             </div>
           </div>
 
+          {profileStatusMessage && (
+            <p
+              role="status"
+              className="mt-4 rounded-2xl border border-[#F3DCE6] bg-[#FDF4F8] px-4 py-3 text-xs font-semibold leading-5 text-[#D66A94] sm:mt-6"
+            >
+              {profileStatusMessage}
+            </p>
+          )}
+
           {isEditingProfile && (
             <form
               onSubmit={handleSaveProfile}
@@ -388,6 +484,15 @@ function MyPage() {
               <h3 className="text-base font-bold text-[#1C1A1E] sm:text-lg">
                 프로필 수정
               </h3>
+
+              {profileError && (
+                <p
+                  role="alert"
+                  className="mt-3 rounded-2xl border border-red-100 bg-red-50 px-4 py-3 text-xs font-semibold leading-5 text-red-500"
+                >
+                  {profileError}
+                </p>
+              )}
 
               <div className="mt-5 flex flex-col items-center sm:mt-6">
                 {editProfileImage ? (
@@ -558,6 +663,15 @@ function MyPage() {
               마음에 들어서 저장해 둔 굿즈
             </p>
           </div>
+
+          {jjimError && (
+            <p
+              role="alert"
+              className="mb-4 rounded-2xl border border-red-100 bg-red-50 px-4 py-3 text-xs font-semibold leading-5 text-red-500"
+            >
+              {jjimError}
+            </p>
+          )}
 
           {myJjimPosts.length === 0 ? (
             <div className="rounded-3xl border border-gray-100 bg-white px-5 py-10 text-center sm:py-12">
@@ -821,6 +935,15 @@ function MyPage() {
             >
               {isPushLoading ? '알림 설정 중...' : '푸시 알림 켜기'}
             </button>
+
+            {pushStatusMessage && (
+              <p
+                role="status"
+                className="mt-4 rounded-2xl border border-[#F3DCE6] bg-[#FDF4F8] px-4 py-3 text-xs font-semibold leading-5 text-[#D66A94]"
+              >
+                {pushStatusMessage}
+              </p>
+            )}
           </div>
 
           <h2 className="mt-6 text-lg font-bold text-[#1C1A1E] sm:mt-8 sm:text-xl">
@@ -830,63 +953,157 @@ function MyPage() {
           <div className="mt-4 flex flex-col gap-2 sm:mt-6 sm:flex-row sm:gap-4">
             <button
               type="button"
-              onClick={handleLogout}
-              className="w-full rounded-2xl border border-gray-200 px-6 py-3.5 text-sm font-bold text-[#1C1A1E] transition hover:border-gray-300 hover:bg-[#FAF9FB] sm:w-auto sm:py-4"
+              onClick={openLogoutConfirm}
+              disabled={logoutConfirmOpen}
+              className="w-full rounded-2xl border border-gray-200 px-6 py-3.5 text-sm font-bold text-[#1C1A1E] transition hover:border-gray-300 hover:bg-[#FAF9FB] disabled:opacity-50 sm:w-auto sm:py-4"
             >
               로그아웃
             </button>
 
             <button
               type="button"
-              onClick={() => setShowDeleteForm(!showDeleteForm)}
+              onClick={() => {
+                setShowDeleteForm((previous) => !previous)
+                setDeleteConfirmOpen(false)
+                setDeleteError('')
+                setDeletePassword('')
+              }}
               className="w-full rounded-2xl border border-red-200 px-6 py-3.5 text-sm font-bold text-red-500 hover:bg-red-50 sm:w-auto sm:py-4"
             >
               회원탈퇴
             </button>
           </div>
 
+          {logoutConfirmOpen && (
+            <div className="mt-4 rounded-2xl border border-[#F3DCE6] bg-[#FDF4F8] p-4 sm:mt-5 sm:p-5">
+              <p className="text-sm font-bold text-[#1C1A1E]">
+                정말 로그아웃할까요?
+              </p>
+              <p className="mt-1 break-keep text-xs leading-5 text-gray-500">
+                이 기기에서 로그아웃되고 홈으로 이동해요.
+              </p>
+
+              <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                <button
+                  type="button"
+                  onClick={() => setLogoutConfirmOpen(false)}
+                  className="w-full rounded-full border border-gray-200 bg-white py-2.5 text-sm font-semibold text-gray-600 transition hover:bg-[#FAF9FB] sm:w-auto sm:px-6"
+                >
+                  취소
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleConfirmLogout}
+                  className="w-full rounded-full bg-[#D66A94] py-2.5 text-sm font-bold text-white transition hover:bg-[#C25C86] sm:w-auto sm:px-6"
+                >
+                  네, 로그아웃
+                </button>
+              </div>
+            </div>
+          )}
+
           {showDeleteForm && (
             <form
               onSubmit={handleDeleteAccount}
               className="mt-6 rounded-2xl bg-red-50 p-4 sm:mt-7 sm:p-6"
             >
-              <h3 className="text-sm font-bold text-red-600 sm:text-base">
-                회원탈퇴 확인
-              </h3>
+              {deleteConfirmOpen ? (
+                <>
+                  <h3 className="text-sm font-bold text-red-600 sm:text-base">
+                    정말 회원탈퇴를 진행할까요?
+                  </h3>
 
-              <p className="mt-2 break-keep text-xs leading-5 text-gray-500 sm:text-sm sm:leading-6">
-                본인 확인을 위해 현재 비밀번호를 입력해 주세요.
-              </p>
+                  <p className="mt-2 break-keep text-xs leading-5 text-gray-600 sm:text-sm sm:leading-6">
+                    탈퇴한 계정은 복구할 수 없습니다.
+                  </p>
 
-              <input
-                type="password"
-                value={deletePassword}
-                onChange={(e) => setDeletePassword(e.target.value)}
-                placeholder="현재 비밀번호"
-                required
-                className="mt-4 w-full min-w-0 rounded-xl border border-red-100 bg-white px-4 py-3.5 text-sm outline-none focus:border-red-300 sm:mt-5 sm:py-4"
-              />
+                  {deleteError && (
+                    <p
+                      role="alert"
+                      className="mt-3 rounded-xl border border-red-100 bg-white px-4 py-3 text-xs font-semibold leading-5 text-red-500"
+                    >
+                      {deleteError}
+                    </p>
+                  )}
 
-              <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:gap-3">
-                <button
-                  type="submit"
-                  disabled={isDeleting}
-                  className="w-full rounded-xl bg-red-500 px-6 py-3 text-sm font-bold text-white hover:bg-red-600 disabled:opacity-50 sm:w-auto"
-                >
-                  {isDeleting ? '탈퇴 처리 중...' : '회원탈퇴 진행'}
-                </button>
+                  <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:gap-3">
+                    <button
+                      type="button"
+                      onClick={handleCancelDeleteConfirm}
+                      disabled={isDeleting}
+                      className="w-full rounded-xl border border-gray-200 bg-white px-6 py-3 text-sm font-bold text-gray-500 disabled:opacity-50 sm:w-auto"
+                    >
+                      취소
+                    </button>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowDeleteForm(false)
-                    setDeletePassword('')
-                  }}
-                  className="w-full rounded-xl border border-gray-200 bg-white px-6 py-3 text-sm font-bold text-gray-500 sm:w-auto"
-                >
-                  취소
-                </button>
-              </div>
+                    <button
+                      type="button"
+                      onClick={handleConfirmDeleteAccount}
+                      disabled={isDeleting}
+                      className="w-full rounded-xl bg-red-500 px-6 py-3 text-sm font-bold text-white hover:bg-red-600 disabled:opacity-50 sm:w-auto"
+                    >
+                      {isDeleting ? '탈퇴 처리 중...' : '네, 탈퇴할게요'}
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <h3 className="text-sm font-bold text-red-600 sm:text-base">
+                    회원탈퇴 확인
+                  </h3>
+
+                  <p className="mt-2 break-keep text-xs leading-5 text-gray-500 sm:text-sm sm:leading-6">
+                    본인 확인을 위해 현재 비밀번호를 입력해 주세요.
+                  </p>
+
+                  <input
+                    type="password"
+                    value={deletePassword}
+                    onChange={(e) => {
+                      setDeletePassword(e.target.value)
+
+                      if (deleteError) {
+                        setDeleteError('')
+                      }
+                    }}
+                    placeholder="현재 비밀번호"
+                    className="mt-4 w-full min-w-0 rounded-xl border border-red-100 bg-white px-4 py-3.5 text-sm outline-none focus:border-red-300 sm:mt-5 sm:py-4"
+                  />
+
+                  {deleteError && (
+                    <p
+                      role="alert"
+                      className="mt-3 rounded-xl border border-red-100 bg-white px-4 py-3 text-xs font-semibold leading-5 text-red-500"
+                    >
+                      {deleteError}
+                    </p>
+                  )}
+
+                  <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:gap-3">
+                    <button
+                      type="submit"
+                      disabled={isDeleting}
+                      className="w-full rounded-xl bg-red-500 px-6 py-3 text-sm font-bold text-white hover:bg-red-600 disabled:opacity-50 sm:w-auto"
+                    >
+                      회원탈퇴 진행
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowDeleteForm(false)
+                        setDeleteConfirmOpen(false)
+                        setDeleteError('')
+                        setDeletePassword('')
+                      }}
+                      className="w-full rounded-xl border border-gray-200 bg-white px-6 py-3 text-sm font-bold text-gray-500 sm:w-auto"
+                    >
+                      취소
+                    </button>
+                  </div>
+                </>
+              )}
             </form>
           )}
         </section>

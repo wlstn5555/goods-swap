@@ -13,6 +13,8 @@ function Header() {
 
   const location = useLocation()
   const navigate = useNavigate()
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false)
+  const [statusMessage, setStatusMessage] = useState('')
 
   // 로그인·알림 정보는 localStorage에서 매 렌더링마다 읽는다.
   // (라우트 이동으로 다시 렌더링되므로 화면 이동 시 최신 상태로 갱신된다)
@@ -46,15 +48,24 @@ function Header() {
     { name: '설정', path: '/settings' },
   ]
 
-  const handleLogout = () => {
-    const confirmed = window.confirm('로그아웃하시겠어요?')
+  useEffect(() => {
+    if (!statusMessage) return
 
-    if (!confirmed) return
+    const timer = window.setTimeout(() => setStatusMessage(''), 4000)
 
-    logout()
+    return () => window.clearTimeout(timer)
+  }, [statusMessage])
+
+  const openLogoutConfirm = () => {
     setMenuOpen(false)
+    setStatusMessage('')
+    setLogoutConfirmOpen(true)
+  }
 
-    alert('로그아웃되었습니다.')
+  const handleLogout = () => {
+    logout()
+    setLogoutConfirmOpen(false)
+    setStatusMessage('로그아웃되었습니다.')
     navigate('/')
   }
 
@@ -115,7 +126,7 @@ function Header() {
 
               <button
                 type="button"
-                onClick={handleLogout}
+                onClick={openLogoutConfirm}
                 className="rounded-full border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-600 transition hover:border-gray-300 hover:text-[#1C1A1E]"
               >
                 로그아웃
@@ -150,6 +161,45 @@ function Header() {
           {menuOpen ? '✕' : '☰'}
         </button>
       </div>
+
+      {logoutConfirmOpen && (
+        <div className="border-t border-[#F3DCE6] bg-[#FDF4F8]">
+          <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between md:px-6">
+            <p className="break-keep text-sm font-bold text-[#1C1A1E]">
+              정말 로그아웃할까요?
+            </p>
+
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setLogoutConfirmOpen(false)}
+                className="flex-1 rounded-full border border-gray-200 bg-white px-4 py-2 text-xs font-semibold text-gray-600 transition hover:bg-[#FAF9FB] sm:flex-none"
+              >
+                취소
+              </button>
+
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="flex-1 rounded-full bg-[#D66A94] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#C25C86] sm:flex-none"
+              >
+                네, 로그아웃
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {statusMessage && (
+        <div className="border-t border-[#F3DCE6] bg-[#FDF4F8]">
+          <p
+            role="status"
+            className="mx-auto max-w-7xl px-4 py-2.5 text-xs font-semibold text-[#D66A94] md:px-6"
+          >
+            {statusMessage}
+          </p>
+        </div>
+      )}
 
       {menuOpen && (
         <div className="border-t border-gray-100 bg-white px-4 py-4 md:hidden">
@@ -198,7 +248,7 @@ function Header() {
 
                   <button
                     type="button"
-                    onClick={handleLogout}
+                    onClick={openLogoutConfirm}
                     className="w-full rounded-full border border-gray-200 py-3 text-center text-sm font-semibold text-gray-600"
                   >
                     로그아웃
