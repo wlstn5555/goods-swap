@@ -218,6 +218,45 @@ export async function signupApi(
   }
 }
 
+// 로그인 실패 안내 문구 (아이디/비밀번호 중 어느 쪽이 틀렸는지는 구분하지 않는다)
+export const LOGIN_FAILED_MESSAGE =
+  '아이디 또는 비밀번호가 올바르지 않습니다.'
+
+export const LOGIN_SERVER_ERROR_MESSAGE =
+  '서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.'
+
+type LoginResponseBody = {
+  message?: unknown
+  token?: string
+  id?: number
+  username?: string | null
+  nickname?: string
+  email?: string | null
+  profileImage?: string | null
+  openChatUrl?: string | null
+  role?: string
+}
+
+// 응답 본문을 텍스트로 읽은 뒤 JSON이면 파싱한다.
+// 빈 본문·502 HTML 같은 비JSON 응답에서도 JSON 파싱 예외가 새지 않게 한다.
+async function readLoginResponse(
+  response: Response,
+): Promise<LoginResponseBody | null> {
+  try {
+    const text = await response.text()
+
+    if (!text.trim()) return null
+
+    const parsed: unknown = JSON.parse(text)
+
+    return parsed !== null && typeof parsed === 'object'
+      ? (parsed as LoginResponseBody)
+      : null
+  } catch {
+    return null
+  }
+}
+
 // 백엔드 로그인 (아이디 또는 기존 회원 이메일 + 비밀번호)
 export async function loginApi(
   identifier: string,
@@ -230,18 +269,40 @@ export async function loginApi(
     ? { email: trimmedIdentifier.toLowerCase(), password }
     : { username: trimmedIdentifier.toLowerCase(), password }
 
-  const response = await fetch(`${API_URL}/users/login`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(credentials),
-  })
+  let response: Response
 
-  const data = await response.json()
+  try {
+    response = await fetch(`${API_URL}/users/login`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(credentials),
+    })
+  } catch {
+    throw new Error(LOGIN_SERVER_ERROR_MESSAGE)
+  }
+
+  const data = await readLoginResponse(response)
+  const serverMessage =
+    data && typeof data.message === 'string' ? data.message.trim() : ''
 
   if (!response.ok) {
-    throw new Error(data.message || '로그인에 실패했습니다.')
+    if (response.status >= 500) {
+      throw new Error(LOGIN_SERVER_ERROR_MESSAGE)
+    }
+
+    if (response.status === 401 || response.status === 403) {
+      throw new Error(serverMessage || LOGIN_FAILED_MESSAGE)
+    }
+
+    throw new Error(
+      serverMessage || '로그인에 실패했어요. 잠시 후 다시 시도해 주세요.',
+    )
+  }
+
+  if (!data) {
+    throw new Error(LOGIN_SERVER_ERROR_MESSAGE)
   }
 
   if (!data.token || !data.id || !data.nickname) {

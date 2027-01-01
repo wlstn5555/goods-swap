@@ -1,7 +1,9 @@
-
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { loginApi } from '../utils/authStorage'
+
+const LOGIN_ERROR_FALLBACK =
+  '로그인 중 오류가 발생했어요. 잠시 후 다시 시도해 주세요.'
 
 function LoginPage() {
   const navigate = useNavigate()
@@ -9,12 +11,31 @@ function LoginPage() {
   const [identifier, setIdentifier] = useState('')
   const [password, setPassword] = useState('')
   const [isLoading, setIsLoading] = useState(false)
+  const [errorMessage, setErrorMessage] = useState('')
+  const [statusMessage, setStatusMessage] = useState('')
+
+  const redirectTimerRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (redirectTimerRef.current !== null) {
+        window.clearTimeout(redirectTimerRef.current)
+      }
+    }
+  }, [])
 
   const handleLogin = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
 
+    if (isLoading || statusMessage) {
+      return
+    }
+
+    setErrorMessage('')
+    setStatusMessage('')
+
     if (!identifier.trim() || !password) {
-      alert('아이디와 비밀번호를 입력해 주세요.')
+      setErrorMessage('아이디와 비밀번호를 입력해 주세요.')
       return
     }
 
@@ -23,13 +44,15 @@ function LoginPage() {
 
       await loginApi(identifier, password)
 
-      alert('로그인 성공! 반가워요.')
-      navigate('/')
+      setStatusMessage('로그인 성공! 반가워요.')
+      redirectTimerRef.current = window.setTimeout(() => {
+        navigate('/')
+      }, 700)
     } catch (error) {
-      alert(
-        error instanceof Error
+      setErrorMessage(
+        error instanceof Error && error.message
           ? error.message
-          : '로그인 중 오류가 발생했어요.',
+          : LOGIN_ERROR_FALLBACK,
       )
     } finally {
       setIsLoading(false)
@@ -65,7 +88,25 @@ function LoginPage() {
             </p>
           </div>
 
-          <form onSubmit={handleLogin} className="mt-9 space-y-5">
+          <form onSubmit={handleLogin} noValidate className="mt-9 space-y-5">
+            {errorMessage && (
+              <p
+                role="alert"
+                className="rounded-2xl border border-red-100 bg-red-50 px-4 py-3 text-sm font-semibold leading-6 text-red-500"
+              >
+                {errorMessage}
+              </p>
+            )}
+
+            {statusMessage && (
+              <p
+                role="status"
+                className="rounded-2xl border border-[#F3DCE6] bg-[#FDF4F8] px-4 py-3 text-sm font-semibold leading-6 text-[#D66A94]"
+              >
+                {statusMessage}
+              </p>
+            )}
+
             <div>
               <label
                 htmlFor="loginIdentifier"
@@ -78,10 +119,14 @@ function LoginPage() {
                 id="loginIdentifier"
                 type="text"
                 value={identifier}
-                onChange={(e) => setIdentifier(e.target.value)}
+                onChange={(e) => {
+                  setIdentifier(e.target.value)
+                  if (errorMessage) setErrorMessage('')
+                }}
                 placeholder="아이디 입력 (기존 회원은 이메일)"
                 autoCapitalize="none"
                 autoCorrect="off"
+                autoComplete="username"
                 spellCheck={false}
                 required
                 className="w-full rounded-2xl border border-gray-200 bg-white px-4 py-4 text-sm text-[#1C1A1E] outline-none transition placeholder:text-gray-400 focus:border-[#D66A94]"
@@ -100,8 +145,12 @@ function LoginPage() {
                 id="loginPassword"
                 type="password"
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                onChange={(e) => {
+                  setPassword(e.target.value)
+                  if (errorMessage) setErrorMessage('')
+                }}
                 placeholder="비밀번호를 입력해 주세요."
+                autoComplete="current-password"
                 required
                 className="w-full rounded-2xl border border-gray-200 bg-white px-4 py-4 text-sm text-[#1C1A1E] outline-none transition placeholder:text-gray-400 focus:border-[#D66A94]"
               />
@@ -109,10 +158,14 @@ function LoginPage() {
 
             <button
               type="submit"
-              disabled={isLoading}
+              disabled={isLoading || Boolean(statusMessage)}
               className="w-full rounded-full bg-[#D66A94] py-4 font-bold text-white transition hover:bg-[#C25C86] disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {isLoading ? '로그인 중...' : '로그인'}
+              {isLoading
+                ? '로그인 중...'
+                : statusMessage
+                  ? '로그인 성공!'
+                  : '로그인'}
             </button>
           </form>
 
